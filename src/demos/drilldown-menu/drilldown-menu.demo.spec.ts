@@ -102,6 +102,19 @@ describe('drilldown menu demo', () => {
     return { sync, trigger, overlay, press };
   }
 
+  it('returns focus to the first item when the root heading is clicked', async () => {
+    const { overlay } = await setupRootMenu();
+    const rootScreen = overlay.querySelector<HTMLElement>('[data-screen="root"]')!;
+    const firstItem = rootScreen.querySelector<HTMLElement>('[data-drilldown-target="columns"]')!;
+    const refresh = rootScreen.querySelector<HTMLElement>('[data-refresh-now]')!;
+    refresh.focus();
+    expect(document.activeElement).toBe(refresh);
+
+    rootScreen.querySelector<HTMLElement>('.drilldown-heading')!.click();
+
+    expect(document.activeElement).toBe(firstItem);
+  });
+
   async function setupIncidentFields() {
     const { sync, trigger, overlay, press } = await setupRootMenu();
     const opener = overlay.querySelector<HTMLButtonElement>(

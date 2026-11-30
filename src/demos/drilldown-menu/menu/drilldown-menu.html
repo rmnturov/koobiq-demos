@@ -39,12 +39,9 @@
                 </button>
               }
             </div>
-            <span
-              class="drilldown-heading"
-              [class.drilldown-heading-action]="screen.id !== rootScreen()"
-              (click)="onHeadingClick(screen.id)"
-              >{{ screen.definition.title() }}</span
-            >
+            <span class="drilldown-heading" (click)="onHeadingClick(screen.id)">
+              {{ screen.definition.title() }}
+            </span>
             <div class="drilldown-header-end">
               <ng-container
                 [ngTemplateOutlet]="screen.definition.headerActions() ?? null"

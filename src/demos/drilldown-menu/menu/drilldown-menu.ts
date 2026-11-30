@@ -212,7 +212,6 @@ export class DrilldownMenu {
   }
 
   onHeadingClick(id: string): void {
-    if (id === this.rootScreen()) return;
     const screen = this.screenElement(id);
     if (!screen) return;
     const viewport = this.viewportFor(screen);
@@ -220,7 +219,7 @@ export class DrilldownMenu {
     const list = findDrilldownList(listElement ?? null);
     if (list) {
       list.setViewport(viewport);
-      list.scrollToStart();
+      list.scrollToStart(this.animationsDisabled ? 'instant' : 'smooth');
       return;
     }
 

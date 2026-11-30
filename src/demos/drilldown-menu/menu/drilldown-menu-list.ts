@@ -9,10 +9,8 @@ import {
   inject,
   Injector,
   Renderer2,
-  runInInjectionContext,
   signal,
 } from '@angular/core';
-import { kbqAnimationsDisabled } from '@koobiq/components/core';
 import { KbqDropdownItem } from '@koobiq/components/dropdown';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 
@@ -172,7 +170,7 @@ export class DrilldownMenuList {
     this.viewport = viewport;
   }
 
-  scrollToStart(): void {
+  scrollToStart(behavior: 'instant' | 'smooth'): void {
     const options = this.options();
     const firstVisible = options.find((option) =>
       this.checker.isVisible(option.item.getHostElement()),
@@ -188,6 +186,7 @@ export class DrilldownMenuList {
     this.scrollToElement(
       firstVisible.item.getHostElement(),
       getDrilldownContentInsets(firstVisible.item.getHostElement()).top,
+      behavior,
     );
   }
 
@@ -285,7 +284,7 @@ export class DrilldownMenuList {
     }
   }
 
-  private scrollToElement(target: HTMLElement, topGap = 0): void {
+  private scrollToElement(target: HTMLElement, topGap: number, behavior: 'instant' | 'smooth'): void {
     const viewport = this.viewport;
     if (!viewport) return;
 
@@ -302,10 +301,7 @@ export class DrilldownMenuList {
     );
     if (Math.abs(targetTop - start) < 1) return;
 
-    if (
-      runInInjectionContext(this.injector, kbqAnimationsDisabled) ||
-      typeof requestAnimationFrame === 'undefined'
-    ) {
+    if (behavior === 'instant' || typeof requestAnimationFrame === 'undefined') {
       viewport.scrollTo({ top: targetTop, behavior: 'instant' });
       return;
     }
