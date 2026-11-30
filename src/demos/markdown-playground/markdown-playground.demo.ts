@@ -13,7 +13,7 @@ import { MarkdownScrollableBlocks } from './markdown-scrollable-blocks';
     selector: 'app-markdown-playground',
     imports: [KbqMarkdown, MarkdownScrollableBlocks, KbqButtonModule, KbqToggleModule, KbqLink, ArticleGridComponent],
     templateUrl: './markdown-playground.demo.html',
-    styleUrls: ['./markdown-playground.demo.scss', './markdown-hot-keys.scss', './markdown-tables.scss', './markdown-captions.scss'],
+    styleUrls: ['./markdown-playground.demo.scss', './markdown-heading-scale.scss', './markdown-hot-keys.scss', './markdown-tables.scss', './markdown-captions.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MarkdownPlaygroundDemo {
