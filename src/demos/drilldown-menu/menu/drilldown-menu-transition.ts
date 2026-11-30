@@ -1,33 +1,29 @@
 export type DrilldownTransitionMode = 'slide' | 'side-by-side';
 
 export interface DrilldownTransitionRequest {
-  panel: HTMLElement;
   from: HTMLElement | null;
   to: HTMLElement;
   direction: 'forward' | 'back';
   mode: DrilldownTransitionMode;
   targetWidth: number;
-  targetHeight: number;
   disabled: boolean;
   settled: () => void;
-  position?: () => void;
 }
 
 export class DrilldownTransition {
   private request?: DrilldownTransitionRequest;
   private readonly layers = new Set<HTMLElement>();
   private timer?: ReturnType<typeof setTimeout>;
-  private frame?: number;
   private removeListener?: () => void;
 
   run(request: DrilldownTransitionRequest): void {
     this.cancelPending();
     this.request = request;
-    const { panel, from, to, targetWidth, targetHeight, direction, mode, disabled } = request;
+    const { from, to, targetWidth, direction, mode, disabled } = request;
     const sign = direction === 'forward' ? 1 : -1;
     const sideBySide = mode === 'side-by-side' && !disabled;
     const distance = sideBySide ? 8 : targetWidth;
-    const duration = sideBySide ? 250 : 200;
+    const duration = sideBySide ? 200 : 150;
     const easing = sideBySide ? 'cubic-bezier(0.22, 1, 0.36, 1)' : 'var(--drilldown-easing)';
     const timing = `${duration}ms ${easing}`;
     const entering = !this.layers.has(to) || to.hidden;
@@ -44,11 +40,6 @@ export class DrilldownTransition {
       to.style.filter = sideBySide ? 'blur(3px)' : '';
       void to.offsetWidth;
     }
-    panel.style.transition = disabled
-      ? 'none'
-      : `width ${timing}, height ${timing}`;
-    panel.style.width = `${targetWidth}px`;
-    panel.style.height = `${targetHeight}px`;
     const screenTransition = sideBySide
       ? `transform ${timing}, opacity ${timing}, filter ${timing}`
       : `transform ${timing}`;
@@ -69,14 +60,6 @@ export class DrilldownTransition {
     to.addEventListener('transitionend', done);
     this.removeListener = () => to.removeEventListener('transitionend', done);
     this.timer = setTimeout(() => this.finish(), duration + 50);
-    if (request.position && typeof requestAnimationFrame !== 'undefined') {
-      const position = () => {
-        if (this.request !== request) return;
-        request.position!();
-        this.frame = requestAnimationFrame(position);
-      };
-      this.frame = requestAnimationFrame(position);
-    }
   }
 
   finish(): void {
@@ -91,7 +74,6 @@ export class DrilldownTransition {
       layer.style.filter = '';
       if (layer !== request.to) this.layers.delete(layer);
     }
-    request.position?.();
     request.settled();
   }
 
@@ -103,9 +85,7 @@ export class DrilldownTransition {
 
   private cancelPending(): void {
     clearTimeout(this.timer);
-    if (this.frame !== undefined) cancelAnimationFrame(this.frame);
     this.removeListener?.();
     this.removeListener = undefined;
-    this.frame = undefined;
   }
 }

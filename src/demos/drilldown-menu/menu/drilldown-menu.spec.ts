@@ -129,12 +129,12 @@ describe('drilldown screens', () => {
     menu.navigate('child');
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(root.querySelector<HTMLElement>('.drilldown-panel')!.style.transition).toBe('none');
+    expect(root.querySelector<HTMLElement>('[data-screen="child"]')!.style.transition).toBe('none');
     expect(document.activeElement?.id).toBe('child-item');
     expect(root.querySelector<HTMLElement>('[data-screen="root"]')!.hidden).toBe(true);
   });
 
-  it('animates back to the right even when navigation had no opener', async () => {
+  it('keeps the outgoing screen moving right when resized during a back transition', async () => {
     const { fixture, menu, root } = await render();
     menu.navigate('child');
     fixture.detectChanges();
@@ -142,9 +142,19 @@ describe('drilldown screens', () => {
     menu.back();
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(root.querySelector<HTMLElement>('[data-screen="child"]')!.style.transform).toBe(
-      'translateX(320px)',
-    );
+    const outgoing = root.querySelector<HTMLElement>('[data-screen="child"]')!;
+    expect(outgoing.style.transform).toBe('translateX(320px)');
+
+    vi.stubGlobal('innerWidth', 320);
+    try {
+      window.dispatchEvent(new Event('resize'));
+      const panel = root.querySelector<HTMLElement>('.drilldown-panel')!;
+      expect(panel.style.width).toBe('304px');
+      expect(outgoing.style.transform).toBe('translateX(320px)');
+      expect(panel.style.transition).toBe('');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('does not scroll the clipping panel horizontally while focusing a menu item', async () => {

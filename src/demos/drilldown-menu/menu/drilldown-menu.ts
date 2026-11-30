@@ -234,8 +234,7 @@ export class DrilldownMenu {
     search.select();
     this.revealTarget(search);
     if (viewport?.getNativeElement().scrollTop) {
-      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      viewport.scrollToTop(this.motionDisabled || reduceMotion ? 'instant' : 'smooth');
+      viewport.scrollToTop(this.animationsDisabled ? 'instant' : 'smooth');
     }
   }
 
@@ -248,7 +247,7 @@ export class DrilldownMenu {
     if (!viewport?.getNativeElement().contains(target)) return;
     revealDrilldownTarget(viewport, target, {
       topGap: INITIAL_MENU_ITEM_TOP_GAP,
-      behavior,
+      behavior: this.animationsDisabled ? 'instant' : behavior,
     });
   }
 
@@ -350,7 +349,17 @@ export class DrilldownMenu {
           this.guardedPanel = panel;
           panel.addEventListener('mouseenter', this.guardHover, true);
         }
-        this.layout(screen, this.screenElement(previousId), direction);
+        this.layout(screen);
+        const from = this.screenElement(previousId);
+        this.transition.run({
+          from,
+          to: screen,
+          direction,
+          mode: this.transitionMode(),
+          targetWidth: this.lastSize.width,
+          disabled: !from || this.animationsDisabled,
+          settled: () => {},
+        });
         const body = screen.querySelector<HTMLElement>('[kbqScrollbarViewport]')!;
         const frame = this.stack.at(-1)!;
         body.scrollTop = frame.scrollTop;
@@ -410,15 +419,10 @@ export class DrilldownMenu {
 
   private resizeCurrent(): void {
     const screen = this.screenElement();
-    if (screen && this.isOpen()) this.layout(screen, screen, 'forward', true);
+    if (screen && this.isOpen()) this.layout(screen, true);
   }
 
-  private layout(
-    screen: HTMLElement,
-    from: HTMLElement | null,
-    direction: 'forward' | 'back',
-    onlyIfChanged = false,
-  ): void {
+  private layout(screen: HTMLElement, onlyIfChanged = false): void {
     const panel = this.panelElement()?.nativeElement;
     const definition = this.screens.get(this.activeScreenId()!);
     if (!panel || !definition) return;
@@ -462,21 +466,8 @@ export class DrilldownMenu {
       return;
     this.lastSize = { width: targetWidth, height: targetHeight };
     screen.style.height = `${targetHeight}px`;
-    this.transition.run({
-      panel,
-      from,
-      to: screen,
-      direction,
-      mode: this.transitionMode(),
-      targetWidth,
-      targetHeight,
-      disabled:
-        this.motionDisabled ||
-        !from ||
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-      position: this.updatePosition,
-      settled: () => {},
-    });
+    panel.style.width = `${targetWidth}px`;
+    panel.style.height = `${targetHeight}px`;
     this.updatePosition();
   }
 
@@ -488,6 +479,10 @@ export class DrilldownMenu {
     frame.activeItemId =
       findDrilldownList(screen.querySelector<HTMLElement>('[drilldownMenuList]'))?.activeItemId() ??
       null;
+  }
+
+  private get animationsDisabled(): boolean {
+    return this.motionDisabled || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   }
 
   private positive(value: number, fallback: number): number {
