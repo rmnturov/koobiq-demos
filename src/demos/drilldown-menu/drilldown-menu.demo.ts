@@ -16,6 +16,7 @@ import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqToolTipModule } from '@koobiq/components/tooltip';
 import { KbqInputModule } from '@koobiq/components/input';
+import { KbqRadioModule } from '@koobiq/components/radio';
 import { KbqSkeletonTable } from '@koobiq/components/skeleton';
 import { KbqToggleModule } from '@koobiq/components/toggle';
 import { DateAdapter, DateFormatter, KbqFormattersModule } from '@koobiq/components/core';
@@ -28,6 +29,7 @@ import { IncidentFieldsMenu } from './incident-fields/incident-fields-menu';
 import { DrilldownMenu } from './menu/drilldown-menu';
 import { DrilldownMenuList } from './menu/drilldown-menu-list';
 import { DrilldownMenuScreen } from './menu/drilldown-menu-screen';
+import type { DrilldownTransitionMode } from './menu/drilldown-menu-transition';
 import { DrilldownMenuTrigger } from './menu/drilldown-menu-trigger';
 
 const DENSITY_OPTIONS = ['Низкая', 'Средняя', 'Высокая'] as const;
@@ -46,6 +48,7 @@ const DEFAULT_DENSITY = DENSITY_OPTIONS[1];
     KbqIconModule,
     KbqToolTipModule,
     KbqInputModule,
+    KbqRadioModule,
     KbqSkeletonTable,
     KbqToggleModule,
     DrilldownMenu,
@@ -69,9 +72,9 @@ export class DrilldownMenuDemo {
   }
   readonly period = signal<AutoRefreshPeriod>(300000);
   readonly maxHeight = signal<number | null>(480);
+  protected readonly transitionMode = signal<DrilldownTransitionMode>('side-by-side');
   readonly longPresets = signal(true);
   readonly includeAutoRefresh = signal(true);
-  readonly autoRefreshAfter = signal(false);
   readonly refreshCount = signal(0);
   readonly helpCount = signal(0);
   protected readonly densityOptions = DENSITY_OPTIONS;

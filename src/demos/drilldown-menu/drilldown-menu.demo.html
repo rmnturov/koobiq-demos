@@ -36,6 +36,13 @@
         />
         <kbq-stepper />
       </kbq-form-field>
+      <div class="demo-animation">
+        <div id="menu-animation-label" class="kbq-form__label">Анимация</div>
+        <kbq-radio-group aria-labelledby="menu-animation-label" [(ngModel)]="transitionMode">
+          <kbq-radio-button value="side-by-side">Сдвиг с затуханием</kbq-radio-button>
+          <kbq-radio-button value="slide">Сдвиг на всю ширину</kbq-radio-button>
+        </kbq-radio-group>
+      </div>
       <div class="demo-toggles">
         <kbq-toggle [checked]="longPresets()" (change)="longPresets.set($event.checked)">
           Длинный список периодов
@@ -43,19 +50,16 @@
         <kbq-toggle [checked]="includeAutoRefresh()" (change)="includeAutoRefresh.set($event.checked)">
           Раздел автообновления
         </kbq-toggle>
-        <kbq-toggle
-          [checked]="autoRefreshAfter()"
-          [disabled]="!includeAutoRefresh()"
-          (change)="autoRefreshAfter.set($event.checked)"
-        >
-          Автообновление после команды «Обновить»
-        </kbq-toggle>
       </div>
     </aside>
   </div>
 </div>
 
-<demo-drilldown-menu #menu="drilldownMenu" [maxHeight]="maxHeight() ?? 480">
+<demo-drilldown-menu
+  #menu="drilldownMenu"
+  [maxHeight]="maxHeight() ?? 480"
+  [transitionMode]="transitionMode()"
+>
   <ng-template #rootActions>
     <button
       kbq-button
@@ -129,7 +133,7 @@
         <i kbq-icon="kbq-text-wrap_16"></i>Перенос по словам
       </button>
       <kbq-divider />
-      @if (includeAutoRefresh() && !autoRefreshAfter()) {
+      @if (includeAutoRefresh()) {
         <demo-auto-refresh-menu
           [(value)]="period"
           [presets]="presets()"
@@ -148,15 +152,6 @@
       >
         <i kbq-icon="kbq-arrow-rotate-right_16"></i>Обновить
       </button>
-      @if (includeAutoRefresh() && autoRefreshAfter()) {
-        <demo-auto-refresh-menu
-          [(value)]="period"
-          [presets]="presets()"
-          [defaultValue]="300000"
-          [formatPeriod]="formatPeriod"
-          [formatShortPeriod]="formatShortPeriod"
-        />
-      }
       <kbq-divider />
       @for (item of trailingItems; track item.label; let index = $index) {
         <button

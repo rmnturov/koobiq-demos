@@ -59,14 +59,11 @@ describe('drilldown menu demo', () => {
     expect(overlay.querySelector('.drilldown-panel')).toBeNull();
   });
 
-  it('reorders and removes a ready section without modifying the container', async () => {
+  it('selects a period from the auto-refresh section above the refresh command', async () => {
     const fixture = TestBed.createComponent(DrilldownMenuDemo);
     fixture.detectChanges();
     await fixture.whenStable();
     const host = fixture.componentInstance;
-    host.autoRefreshAfter.set(true);
-    fixture.detectChanges();
-    await fixture.whenStable();
     (fixture.nativeElement.querySelector('[data-menu-trigger]') as HTMLElement).click();
     fixture.detectChanges();
     await fixture.whenStable();
@@ -74,7 +71,7 @@ describe('drilldown menu demo', () => {
     const refresh = overlay.querySelector<HTMLElement>('[data-refresh-now]')!;
     const section = overlay.querySelector<HTMLElement>('[data-refresh-trigger]')!;
     expect(
-      refresh.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING,
+      section.compareDocumentPosition(refresh) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(overlay.querySelectorAll('[role="menu"] button[tabindex="0"]')).toHaveLength(1);
     section.click();

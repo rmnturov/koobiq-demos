@@ -1,8 +1,11 @@
+export type DrilldownTransitionMode = 'slide' | 'side-by-side';
+
 export interface DrilldownTransitionRequest {
   panel: HTMLElement;
   from: HTMLElement | null;
   to: HTMLElement;
   direction: 'forward' | 'back';
+  mode: DrilldownTransitionMode;
   targetWidth: number;
   targetHeight: number;
   disabled: boolean;
@@ -20,8 +23,13 @@ export class DrilldownTransition {
   run(request: DrilldownTransitionRequest): void {
     this.cancelPending();
     this.request = request;
-    const { panel, from, to, targetWidth, targetHeight, direction, disabled } = request;
+    const { panel, from, to, targetWidth, targetHeight, direction, mode, disabled } = request;
     const sign = direction === 'forward' ? 1 : -1;
+    const sideBySide = mode === 'side-by-side' && !disabled;
+    const distance = sideBySide ? 8 : targetWidth;
+    const duration = sideBySide ? 250 : 200;
+    const easing = sideBySide ? 'cubic-bezier(0.22, 1, 0.36, 1)' : 'var(--drilldown-easing)';
+    const timing = `${duration}ms ${easing}`;
     const entering = !this.layers.has(to) || to.hidden;
     if (from) {
       this.layers.add(from);
@@ -31,18 +39,25 @@ export class DrilldownTransition {
     to.hidden = false;
     if (entering && from !== to && from && !disabled) {
       to.style.transition = 'none';
-      to.style.transform = `translateX(${sign * targetWidth}px)`;
+      to.style.transform = `translateX(${sign * distance}px)`;
+      to.style.opacity = sideBySide ? '0' : '';
+      to.style.filter = sideBySide ? 'blur(3px)' : '';
       void to.offsetWidth;
     }
     panel.style.transition = disabled
       ? 'none'
-      : 'width 200ms var(--drilldown-easing), height 200ms var(--drilldown-easing)';
+      : `width ${timing}, height ${timing}`;
     panel.style.width = `${targetWidth}px`;
     panel.style.height = `${targetHeight}px`;
+    const screenTransition = sideBySide
+      ? `transform ${timing}, opacity ${timing}, filter ${timing}`
+      : `transform ${timing}`;
     for (const layer of this.layers) {
-      layer.style.transition = disabled ? 'none' : 'transform 200ms var(--drilldown-easing)';
-      layer.style.transform =
-        layer === to ? 'translateX(0px)' : `translateX(${-sign * targetWidth}px)`;
+      const active = layer === to;
+      layer.style.transition = disabled ? 'none' : screenTransition;
+      layer.style.transform = `translateX(${active ? 0 : -sign * distance}px)`;
+      layer.style.opacity = sideBySide ? (active ? '1' : '0') : '';
+      layer.style.filter = sideBySide ? (active ? 'blur(0px)' : 'blur(3px)') : '';
     }
     if (disabled) {
       this.finish();
@@ -53,7 +68,7 @@ export class DrilldownTransition {
     };
     to.addEventListener('transitionend', done);
     this.removeListener = () => to.removeEventListener('transitionend', done);
-    this.timer = setTimeout(() => this.finish(), 250);
+    this.timer = setTimeout(() => this.finish(), duration + 50);
     if (request.position && typeof requestAnimationFrame !== 'undefined') {
       const position = () => {
         if (this.request !== request) return;
@@ -72,6 +87,8 @@ export class DrilldownTransition {
     for (const layer of this.layers) {
       layer.hidden = layer !== request.to;
       layer.style.transition = 'none';
+      layer.style.opacity = '';
+      layer.style.filter = '';
       if (layer !== request.to) this.layers.delete(layer);
     }
     request.position?.();

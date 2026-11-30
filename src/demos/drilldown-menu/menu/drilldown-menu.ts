@@ -26,7 +26,7 @@ import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { findDrilldownList, revealDrilldownTarget } from './drilldown-menu-list';
 import type { DrilldownMenuScreen } from './drilldown-menu-screen';
 import { DRILLDOWN_MENU, DrilldownCloseReason, DrilldownFrame } from './drilldown-menu.types';
-import { DrilldownTransition } from './drilldown-menu-transition';
+import { DrilldownTransition, type DrilldownTransitionMode } from './drilldown-menu-transition';
 
 const INITIAL_MENU_ITEM_TOP_GAP = 80;
 
@@ -54,6 +54,7 @@ export class DrilldownMenu {
   readonly rootScreen = input('root');
   readonly maxHeight = input(480);
   readonly width = input(320);
+  readonly transitionMode = input<DrilldownTransitionMode>('slide');
   readonly opened = output<void>();
   readonly closed = output<DrilldownCloseReason>();
   readonly isOpen = signal(false);
@@ -466,6 +467,7 @@ export class DrilldownMenu {
       from,
       to: screen,
       direction,
+      mode: this.transitionMode(),
       targetWidth,
       targetHeight,
       disabled:
