@@ -17,10 +17,7 @@
         border: none;
         @include corners.kbq-squircle(4px);
         color: var(--kbq-foreground-contrast);
-        font-family: var(--kbq-font-family-mono);
-        font-size: 14px;
-        font-weight: 600;
-        line-height: 24px;
+        font: inherit;
         text-align: center;
 
         &::before {
@@ -33,9 +30,4 @@
             pointer-events: none;
         }
     }
-}
-
-:host ::ng-deep .markdown-compact .docs-hot-key-button {
-    font-size: 12px;
-    line-height: 20px;
 }
