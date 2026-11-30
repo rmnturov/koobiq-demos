@@ -16,12 +16,17 @@
   box-shadow: var(--kbq-shadow-popup);
   overflow: clip;
   font: inherit;
+  user-select: none;
 }
 
 // Projected menu items belong to consumer views; keep Koobiq's theme inside this panel.
 .drilldown-panel ::ng-deep {
   @include dropdown.kbq-dropdown-theme();
   @include dropdown.kbq-dropdown-typography();
+
+  :is(input, textarea) {
+    user-select: text;
+  }
 
   .drilldown-submenu-trigger {
     padding-inline-end: calc(var(--kbq-size-s) - var(--kbq-size-3xs));
@@ -100,7 +105,6 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   cursor: pointer;
-  user-select: none;
 }
 .drilldown-icon-button {
   --kbq-button-size-horizontal-padding: 6px;
@@ -125,7 +129,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .drilldown-panel,
   .drilldown-screen {
     transition: none !important;
   }
