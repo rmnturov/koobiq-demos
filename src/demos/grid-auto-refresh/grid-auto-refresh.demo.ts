@@ -674,9 +674,9 @@ export class GridAutoRefreshDemo {
       defaultState: { sort: null },
     });
     this.syncing = false;
-    void this.state.setQuery({
-      ...applied,
-      sort: { field: next.colId as IncidentSortField, direction: next.sort },
+    void this.incidentFilters.changeSort({
+      field: next.colId as IncidentSortField,
+      direction: next.sort,
     });
   }
   rowClicked(event: RowClickedEvent<Incident>): void {

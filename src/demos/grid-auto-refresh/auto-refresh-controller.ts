@@ -19,7 +19,8 @@ export class AutoRefreshController {
   readonly query = signal<IncidentQuery>(DEFAULT_QUERY);
   readonly selectedIds = signal<readonly string[]>([]);
   readonly card = signal<Incident | null>(null);
-  readonly pendingCount = signal(0);
+  private readonly pendingIds = signal<ReadonlySet<string>>(new Set());
+  readonly pendingCount = computed(() => this.pendingIds().size);
   readonly exactCount = signal(true);
   readonly intervalMs = signal(5000);
   readonly busy = signal(false);
@@ -33,10 +34,14 @@ export class AutoRefreshController {
   private readonly visibleCount = signal(BLOCK_SIZE);
   private readonly interaction = signal<string | null>(null);
   private readonly hidden = signal(false);
-  private readonly dismissedPendingCount = signal(0);
-  readonly pendingNoticeVisible = computed(
-    () => this.pendingCount() > this.dismissedPendingCount(),
-  );
+  private readonly dismissedPendingIds = signal<ReadonlySet<string>>(new Set());
+  readonly pendingNoticeVisible = computed(() => {
+    const dismissed = this.dismissedPendingIds();
+    for (const id of this.pendingIds()) {
+      if (!dismissed.has(id)) return true;
+    }
+    return false;
+  });
   readonly visibleRows = computed(() => this.snapshot().slice(0, this.visibleCount()));
   readonly safeSort = computed(
     () => this.query().sort.field === 'createdAt' && this.query().sort.direction === 'desc',
@@ -112,7 +117,7 @@ export class AutoRefreshController {
   }
 
   dismissPendingNotice(): void {
-    this.dismissedPendingCount.set(this.pendingCount());
+    this.dismissedPendingIds.set(this.pendingIds());
   }
 
   setSelection(ids: readonly string[]): void {
@@ -205,7 +210,7 @@ export class AutoRefreshController {
         );
         if (newRows.length && this.intervalMs() && !this.hidden() && !this.protectedMode())
           this.applySnapshot(rows, query);
-        else this.pendingCount.set(newRows.length);
+        else this.pendingIds.set(new Set(newRows.map((row) => row.id)));
       }
       this.schedule();
       return true;
@@ -246,8 +251,8 @@ export class AutoRefreshController {
     this.query.set(query);
     this.snapshot.set(next);
     this.visibleCount.set(Math.ceil(visibleCount / BLOCK_SIZE) * BLOCK_SIZE);
-    this.pendingCount.set(0);
-    this.dismissedPendingCount.set(0);
+    this.pendingIds.set(new Set());
+    this.dismissedPendingIds.set(new Set());
     this.interaction.set(null);
     this.lastApplied.set(this.now());
     this.revision.update((value) => value + 1);

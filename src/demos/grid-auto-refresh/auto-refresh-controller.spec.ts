@@ -173,6 +173,44 @@ describe('auto-refresh controller', () => {
     expect(c.pendingNoticeVisible()).toBe(true);
   });
 
+  it.each([1, 3])(
+    'shows a fresh arrival after dismissed records expire, even when the new count is %i',
+    async (count) => {
+      let time = origin;
+      let rows = [createIncident(1, time)];
+      const c = new AutoRefreshController(
+        {
+          initialRows: rows,
+          catchUp() {},
+          read: async () => rows,
+        },
+        { now: () => time, query: { ...DEFAULT_QUERY, period: 'hour' } },
+      );
+      c.protect('Прокрутка таблицы');
+      time += 1000;
+      rows = [...rows, ...Array.from({ length: 3 }, (_, i) => createIncident(i + 2, time))];
+      await c.poll();
+      c.dismissPendingNotice();
+      expect(c.pendingCount()).toBe(3);
+      expect(c.pendingNoticeVisible()).toBe(false);
+
+      time += 3600001;
+      if (count === 1) {
+        await c.poll();
+        expect(c.pendingCount()).toBe(0);
+        expect(c.pendingNoticeVisible()).toBe(false);
+      }
+      rows = [...rows, ...Array.from({ length: count }, (_, i) => createIncident(i + 5, time))];
+      await c.poll();
+      expect(c.pendingCount()).toBe(count);
+      expect(c.pendingNoticeVisible()).toBe(true);
+
+      c.dismissPendingNotice();
+      await c.poll();
+      expect(c.pendingNoticeVisible()).toBe(false);
+    },
+  );
+
   it('only counts new records matching active filters', async () => {
     const { controller: c, append } = setup();
     await c.setQuery({ ...DEFAULT_QUERY, status: 'new' });
