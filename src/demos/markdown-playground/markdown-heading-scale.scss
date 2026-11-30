@@ -1,6 +1,12 @@
 @use 'sass:list';
 @use 'sass:math';
 
+@property --kbq-markdown-short-heading-scale {
+    syntax: '<integer>';
+    inherits: false;
+    initial-value: 0;
+}
+
 // Each column interpolates from its own body metrics to the H1 chosen by the host.
 @mixin heading-scale($body-size, $body-height, $sizes, $heights) {
     $h1-size: list.nth($sizes, 1);
@@ -34,6 +40,10 @@
 
 kbq-markdown {
     @include heading-scale(16, 24, 36 24 20 18 16 14, 44 32 28 26 24 20);
+
+    container-name: markdown-heading-scale;
+    // H2–H5 need four 2px steps between H1 and the body size.
+    --kbq-markdown-short-heading-scale: max(0, sign(var(--kbq-md-typography-md-body-font-size) + 8px - var(--_h1-size)));
 
     @for $level from 1 through 6 {
         --kbq-markdown-h#{$level}-size-margin-top: var(--kbq-md-typography-md-body-line-height);
@@ -98,5 +108,32 @@ kbq-markdown {
         margin-block-end: clamp(0px,
             round(nearest, calc(var(--_pair-base) * var(--_pair-factor, 1) + var(--kbq-markdown-heading-pair-adjustment, 0px)), 1px),
             var(--_pair-limit));
+    }
+}
+
+@container markdown-heading-scale style(--kbq-markdown-short-heading-scale: 1) {
+    :host ::ng-deep .kbq-markdown__output {
+        @for $level from 2 through 6 {
+            h#{$level} { --_heading-drop: #{2 * ($level - 1)}px; }
+        }
+
+        :is(h2, h3, h4, h5, h6) {
+            --_size-range: calc(var(--kbq-md-typography-md-h1-font-size) - var(--kbq-md-typography-md-body-font-size));
+            --_size-above-body: max(0px, var(--_size-range) - var(--_heading-drop));
+            // Interpolate line height over the same steps. At the body size the share is zero.
+            --_height-share: calc(var(--_size-above-body) / max(1px, var(--_size-range)));
+            --_height-range: calc(var(--kbq-md-typography-md-h1-line-height) - var(--kbq-md-typography-md-body-line-height));
+            font-size: round(nearest, var(--kbq-md-typography-md-body-font-size) + var(--_size-above-body), 1px);
+            line-height: round(nearest, var(--kbq-md-typography-md-body-line-height) + var(--_height-range) * var(--_height-share), 1px);
+            font-weight: var(--kbq-md-typography-md-h5-font-weight);
+            letter-spacing: var(--kbq-md-typography-md-h5-letter-spacing);
+            text-transform: var(--kbq-md-typography-md-h5-text-transform);
+            font-feature-settings: var(--kbq-md-typography-md-h5-font-feature-settings);
+        }
+
+        :is(h2, h3, h4, h5):has(+ :is(h2, h3, h4, h5, h6)) {
+            --_pair-base: 4px;
+            --_pair-factor: 1;
+        }
     }
 }
