@@ -25,6 +25,12 @@ export const DEMOS: readonly DemoEntry[] = [
         loadComponent: () => import('./grid-auto-refresh/grid-auto-refresh.demo').then(m => m.GridAutoRefreshDemo)
     },
     {
+        slug: 'list-auto-refresh',
+        title: 'Автообновление в List',
+        description: 'Новые записи, счётчик обновлений и сохранение позиции в списке',
+        loadComponent: () => import('./list-auto-refresh/list-auto-refresh.demo').then((m) => m.ListAutoRefreshDemo)
+    },
+    {
         slug: 'drilldown-menu',
         title: 'Меню настройки грида',
         description: 'Настройка автообновления с переходами между экранами',

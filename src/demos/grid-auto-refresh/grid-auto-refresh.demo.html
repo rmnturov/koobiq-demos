@@ -179,45 +179,15 @@
         <span class="visually-hidden" aria-live="polite" aria-atomic="true">{{
           state.pendingCount() ? state.pendingText() : ''
         }}</span>
-        <div
+        <incident-new-records-notice
           #newRecordsPanel
-          kbq-button-group
-          class="new-records"
-          [class.new-records-contrast-fade]="noticeStyle() === 'contrast-fade'"
-          [class.new-records-theme]="noticeStyle() === 'theme'"
-          [class.new-records-theme-fade]="
-            noticeStyle() === 'theme-fade' || noticeStyle() === 'theme-fade-shadow'
-          "
-          [class.new-records-theme-fade-shadow]="noticeStyle() === 'theme-fade-shadow'"
-          [class.new-records-visible]="state.pendingNoticeVisible()"
-          [class.new-records-instant]="instantNoticeExit()"
-          [attr.inert]="state.pendingNoticeVisible() ? null : ''"
-          [attr.aria-hidden]="!state.pendingNoticeVisible()"
-          [color]="'contrast'"
-          [kbqStyle]="'transparent'"
-          aria-label="Новые инциденты"
-        >
-          <button
-            kbq-button
-            type="button"
-            class="new-records-show"
-            [attr.aria-label]="'Показать: ' + noticeText()"
-            (click)="showNewRecords($event)"
-          >
-            <i kbq-icon="kbq-arrow-up_16" kbqButtonPrefix></i>
-            <incident-notice-text [text]="noticeText()" [active]="state.pendingNoticeVisible()" />
-          </button>
-          <button
-            kbq-button
-            type="button"
-            class="new-records-close"
-            aria-label="Скрыть уведомление о новых записях"
-            (mousedown)="$event.preventDefault()"
-            (click)="dismissNewRecords($event)"
-          >
-            <i kbq-icon="kbq-xmark_16"></i>
-          </button>
-        </div>
+          [appearance]="noticeStyle()"
+          [visible]="state.pendingNoticeVisible()"
+          [text]="state.pendingText()"
+          [instantExit]="instantNoticeExit()"
+          (showRecords)="showNewRecords($event)"
+          (dismiss)="dismissNewRecords($event)"
+        />
         <ag-grid-angular
           kbqAgGridTheme
           kbqAgGridThemeDisableCellFocusStyles
