@@ -1,11 +1,150 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { ElementRef, signal } from '@angular/core';
 import { findDemo } from '../demos.registry';
 import { filterFromQuery, queryFromFilter, IncidentFilters } from './incident-filters';
 import { AutoRefreshController } from './auto-refresh-controller';
 import { IncidentServer } from './incident-server';
-import { DEFAULT_QUERY, IncidentQuery } from './incident-model';
+import { createIncident, DEFAULT_QUERY, IncidentQuery } from './incident-model';
 import { GridAutoRefreshDemo } from './grid-auto-refresh.demo';
-import { SortChangedEvent } from 'ag-grid-community';
+import { RowClickedEvent, SelectionChangedEvent, SortChangedEvent } from 'ag-grid-community';
+import { IncidentIdCell } from './incident-grid-cells';
+
+describe('new records notice dismissal focus', () => {
+  let root: HTMLElement;
+  afterEach(() => root?.remove());
+
+  async function setup() {
+    root = document.createElement('div');
+    root.innerHTML = `
+      <div class="topbar"><button data-control="refresh">Обновить</button></div>
+      <input value="INC" aria-label="Поиск">
+      <div class="notice"><button>Скрыть уведомление</button></div>
+      <div role="columnheader" tabindex="0">ID</div>
+    `;
+    document.body.append(root);
+    const initialRows = [createIncident(1, Date.now() - 1000)];
+    const state = new AutoRefreshController({
+      initialRows,
+      catchUp() {},
+      read: async () => [...initialRows, createIncident(2, Date.now())],
+    });
+    state.protect('Работа со списком');
+    await state.poll();
+    const notice = root.querySelector<HTMLElement>('.notice')!;
+    const close = notice.querySelector('button')!;
+    const input = root.querySelector('input')!;
+    const header = root.querySelector<HTMLElement>('[role="columnheader"]')!;
+    const demo = Object.assign(Object.create(GridAutoRefreshDemo.prototype), {
+      state,
+      host: new ElementRef(root),
+      noticePanel: () => new ElementRef(notice),
+      instantNoticeExit: signal(false),
+      noticeActivation: 0,
+      grid: () => ({
+        isDestroyed: () => false,
+        getAllDisplayedColumns: () => ['selection'],
+        setFocusedHeader: () => header.focus(),
+      }),
+    }) as GridAutoRefreshDemo;
+    return { demo, state, input, close, header };
+  }
+
+  it('continues into the grid when the close button is activated with a keyboard', async () => {
+    const { demo, state, close, header } = await setup();
+    close.focus();
+    demo.dismissNewRecords(new MouseEvent('click', { detail: 0 }));
+    expect(document.activeElement).toBe(header);
+    expect(state.pendingNoticeVisible()).toBe(false);
+  });
+
+  it('preserves outside focus and the search selection on a pointer dismissal', async () => {
+    const { demo, state, input } = await setup();
+    input.focus();
+    input.setSelectionRange(1, 3);
+    demo.dismissNewRecords(new MouseEvent('click', { detail: 1 }));
+    expect(document.activeElement).toBe(input);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([1, 3]);
+    expect(state.pendingNoticeVisible()).toBe(false);
+  });
+
+  it('uses the grid as a fallback when pointer dismissal would leave focus inside the hidden notice', async () => {
+    const { demo, close, header } = await setup();
+    close.focus();
+    demo.dismissNewRecords(new MouseEvent('click', { detail: 1 }));
+    expect(document.activeElement).toBe(header);
+  });
+
+  it('moves into the grid on keyboard activation even if the button did not receive DOM focus', async () => {
+    const { demo, input, header } = await setup();
+    input.focus();
+    demo.dismissNewRecords(new MouseEvent('click', { detail: 0 }));
+    expect(document.activeElement).toBe(header);
+  });
+});
+
+describe('selection from Koobiq shortcuts', () => {
+  it('saves the programmatic selection emitted by a shortcut', () => {
+    const state = new AutoRefreshController(new IncidentServer());
+    const demo = Object.assign(Object.create(GridAutoRefreshDemo.prototype), {
+      state,
+    }) as GridAutoRefreshDemo;
+    const rows = state.visibleRows().slice(0, 2);
+    demo.selectionChanged({
+      source: 'api',
+      api: { getSelectedRows: () => rows },
+    } as unknown as SelectionChangedEvent);
+    expect(state.selectedIds()).toEqual(rows.map((row) => row.id));
+    expect(state.protectedMode()).toBe(true);
+  });
+
+  it('ignores selection events from applying the loaded data', () => {
+    const state = new AutoRefreshController(new IncidentServer());
+    const ids = [state.visibleRows()[0].id];
+    state.setSelection(ids);
+    const demo = Object.assign(Object.create(GridAutoRefreshDemo.prototype), {
+      state,
+    }) as GridAutoRefreshDemo;
+    demo.selectionChanged({
+      source: 'rowDataChanged',
+      api: { getSelectedRows: () => [] },
+    } as unknown as SelectionChangedEvent);
+    expect(state.selectedIds()).toEqual(ids);
+  });
+});
+
+describe('modified row clicks', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it.each(['ctrlKey', 'metaKey'])(
+    'keeps %s+click available for selection without opening a card',
+    (modifier) => {
+      const state = new AutoRefreshController(new IncidentServer());
+      const demo = Object.assign(Object.create(GridAutoRefreshDemo.prototype), {
+        state,
+      }) as GridAutoRefreshDemo;
+      const data = state.visibleRows()[0];
+      const event = new MouseEvent('click', { [modifier]: true });
+      demo.rowClicked({ data, event } as unknown as RowClickedEvent);
+      expect(state.card()).toBeNull();
+    },
+  );
+
+  it.each(['ctrlKey', 'metaKey'])('does not open the ID link card on %s+click', (modifier) => {
+    const state = new AutoRefreshController(new IncidentServer());
+    const fixture = TestBed.createComponent(IncidentIdCell);
+    const data = state.visibleRows()[0];
+    fixture.componentInstance.agInit({ data, context: { controller: state } } as Parameters<
+      IncidentIdCell['agInit']
+    >[0]);
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true, [modifier]: true }));
+    expect(state.card()).toBeNull();
+    link.click();
+    expect(state.card()?.id).toBe(data.id);
+  });
+});
 
 describe('incident grid integration', () => {
   it('is available from the demo catalog', () => {

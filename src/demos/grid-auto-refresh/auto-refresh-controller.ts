@@ -230,10 +230,7 @@ export class AutoRefreshController {
     this.appliedHighlightDurationMs.set(this.highlightDurationMs());
     this.newlyAppliedIds.set(
       this.appliedIds.size
-        ? next
-            .slice(0, BLOCK_SIZE)
-            .filter((row) => !this.appliedIds.has(row.id))
-            .map((row) => row.id)
+        ? next.filter((row) => !this.appliedIds.has(row.id)).map((row) => row.id)
         : [],
     );
     const nextById = new Map(next.map((row) => [row.id, row]));
