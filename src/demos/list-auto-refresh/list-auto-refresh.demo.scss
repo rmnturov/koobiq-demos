@@ -1,0 +1,207 @@
+:host {
+  display: block;
+  container-type: inline-size;
+  padding: var(--kbq-size-l) var(--kbq-size-xxl) var(--kbq-size-5xl);
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  max-inline-size: 1040px;
+  block-size: clamp(380px, 72vh, 560px);
+  margin-inline: auto;
+  overflow: clip;
+  border-radius: var(--kbq-size-xxl);
+  background: var(--kbq-background-bg);
+  box-shadow: var(--kbq-shadow-overlay);
+}
+
+.topbar {
+  flex: none;
+  --kbq-top-bar-size-content-padding-horizontal: var(--kbq-size-xxl);
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--kbq-size-xs);
+  margin: 0;
+  white-space: nowrap;
+}
+
+.total {
+  color: var(--kbq-foreground-contrast-tertiary);
+}
+
+.controls {
+  gap: var(--kbq-size-xxs);
+}
+
+.interval-marker:not(.current) {
+  visibility: hidden;
+}
+
+.split-view {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-block-size: 0;
+  border-block-start: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
+}
+
+.list-area {
+  --list-padding-inline: var(--kbq-size-m);
+  position: relative;
+  min-block-size: 0;
+}
+
+.viewport {
+  block-size: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+:host ::ng-deep .viewport > kbq-scrollbar-track {
+  translate: 1px;
+}
+
+kbq-list-selection {
+  padding-block: var(--kbq-size-s) var(--kbq-size-m);
+  padding-inline: var(--list-padding-inline);
+}
+
+.details {
+  box-sizing: border-box;
+  min-block-size: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: var(--kbq-size-xxl);
+  border-inline-start: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
+  overflow-wrap: anywhere;
+}
+
+.details-title,
+.description-heading,
+.description {
+  margin: 0;
+}
+
+.incident-id {
+  margin: 0 0 var(--kbq-size-xs);
+  color: var(--kbq-foreground-contrast-secondary);
+}
+
+.incident-properties {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: var(--kbq-size-l) var(--kbq-size-xxl);
+  margin-block: var(--kbq-size-xxl);
+}
+
+.incident-properties dt {
+  margin-block-end: var(--kbq-size-xxs);
+  color: var(--kbq-foreground-contrast-secondary);
+}
+
+.incident-properties dd {
+  margin: 0;
+}
+
+.description-heading {
+  margin-block-end: var(--kbq-size-xs);
+}
+
+.incident-new {
+  animation-duration: var(--incident-arrival-duration);
+  animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1), step-end, step-end;
+}
+
+@mixin incident-arrival-animation($fill) {
+  .incident-new {
+    animation-name: $fill;
+  }
+
+  .incident-new + .incident-new {
+    animation-name: $fill, incident-arrival-join-top;
+  }
+
+  .incident-new:has(+ .incident-new) {
+    animation-name: $fill, incident-arrival-join-bottom;
+  }
+
+  .incident-new + .incident-new:has(+ .incident-new) {
+    animation-name: $fill, incident-arrival-join-top, incident-arrival-join-bottom;
+  }
+}
+
+@include incident-arrival-animation(incident-arrival);
+
+@keyframes incident-arrival {
+  20%,
+  60% {
+    background-color: var(--kbq-background-theme-less);
+  }
+}
+
+@keyframes incident-arrival-static {
+  from {
+    background-color: var(--kbq-background-theme-less);
+  }
+}
+
+@keyframes incident-arrival-join-top {
+  from {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+}
+
+@keyframes incident-arrival-join-bottom {
+  from {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @include incident-arrival-animation(incident-arrival-static);
+
+  .incident-new {
+    animation-timing-function: step-end;
+  }
+}
+
+@media (max-width: 520px) {
+  :host {
+    padding-inline: var(--kbq-size-m);
+  }
+}
+
+@container (max-width: 38rem) {
+  .split-view {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .details {
+    padding: var(--kbq-size-l);
+    border-inline-start: 0;
+    border-block-start: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
+  }
+}
+
+@container (max-width: 30rem) {
+  .topbar {
+    --kbq-top-bar-size-content-padding-horizontal: var(--kbq-size-m);
+  }
+
+  .list-area {
+    --list-padding-inline: var(--kbq-size-xs);
+  }
+
+  .refresh-label,
+  .interval-label {
+    display: none;
+  }
+}

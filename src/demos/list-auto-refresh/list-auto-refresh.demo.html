@@ -1,0 +1,156 @@
+<section class="preview" aria-label="Автообновление списка инцидентов">
+  <kbq-top-bar class="topbar">
+    <div kbqTopBarContainer placement="start">
+      <h2 kbqTopBarTitle class="title">
+        Инциденты <span class="total">{{ state.snapshot().length }}</span>
+      </h2>
+    </div>
+    <div kbqTopBarContainer placement="end" class="controls">
+      <button
+        kbq-button
+        type="button"
+        aria-haspopup="menu"
+        [color]="'contrast'"
+        [kbqStyle]="'transparent'"
+        [kbqDropdownTriggerFor]="settingsMenu"
+        [attr.aria-label]="'Автообновление: ' + intervalLabel(state.intervalMs())"
+      >
+        <i kbq-icon="kbq-clock_16" kbqButtonPrefix></i>
+        <span class="interval-label">{{ intervalLabel(state.intervalMs()) }}</span>
+        <i kbq-icon="kbq-chevron-down-s_16" kbqButtonSuffix></i>
+      </button>
+      <button
+        #refreshButton
+        kbq-button
+        type="button"
+        aria-label="Обновить"
+        [color]="'contrast'"
+        [kbqStyle]="'transparent'"
+        [attr.aria-disabled]="refreshing()"
+        (click)="refresh($event)"
+      >
+        <i kbq-icon="kbq-arrow-rotate-right_16" kbqButtonPrefix></i>
+        <span class="refresh-label">Обновить</span>
+      </button>
+    </div>
+  </kbq-top-bar>
+
+  <div class="split-view">
+    <div class="list-area">
+      <span class="cdk-visually-hidden" role="status">{{
+        state.pendingCount() ? state.pendingText() : ''
+      }}</span>
+      <incident-new-records-notice
+        #notice
+        [visible]="state.pendingNoticeVisible()"
+        [text]="state.pendingText()"
+        [instantExit]="instantNoticeExit()"
+        (showRecords)="refresh($event)"
+        (dismiss)="dismissNotice($event)"
+      />
+      <div
+        #viewport
+        class="viewport"
+        tabindex="-1"
+        kbqScrollbarViewport
+        kbqScrollbarMode="hover"
+        (scroll)="onScroll()"
+        (wheel)="interactWithList()"
+        (pointerdown)="interactWithList()"
+        (focusin)="interactWithList()"
+        (keydown)="interactWithList()"
+      >
+        <kbq-list-selection
+          aria-label="Инциденты"
+          [noUnselectLast]="true"
+          [ngModel]="activeIncident()?.id"
+          (ngModelChange)="selectIncident($event)"
+          [style.--incident-arrival-duration]="state.appliedHighlightDurationMs() + 'ms'"
+        >
+          @for (incident of state.visibleRows(); track incident.id) {
+            <kbq-list-option [value]="incident.id" [class.incident-new]="newIds().has(incident.id)">
+              {{ incident.name }}
+            </kbq-list-option>
+          }
+        </kbq-list-selection>
+      </div>
+    </div>
+
+    <section
+      #details
+      class="details"
+      aria-label="Детали инцидента"
+      kbqScrollbarViewport
+      kbqScrollbarMode="hover"
+    >
+      @if (activeIncident(); as incident) {
+        <header>
+          <p class="incident-id kbq-text-compact">{{ incident.id }}</p>
+          <h3 class="details-title kbq-title">{{ incident.name }}</h3>
+        </header>
+
+        <dl class="incident-properties">
+          <div>
+            <dt>Статус</dt>
+            <dd>{{ statusLabels[incident.status] }}</dd>
+          </div>
+          <div>
+            <dt>Критичность</dt>
+            <dd>{{ severityLabels[incident.severity] }}</dd>
+          </div>
+          <div>
+            <dt>Источник</dt>
+            <dd>{{ incident.source }}</dd>
+          </div>
+          <div>
+            <dt>Оператор</dt>
+            <dd>{{ incident.assignee }}</dd>
+          </div>
+          <div>
+            <dt>Время создания</dt>
+            <dd>
+              <time [attr.datetime]="incident.createdAt | date: 'yyyy-MM-ddTHH:mm:ss.SSSZZZZZ'">
+                {{ incident.createdAt | date: 'dd.MM.yyyy, HH:mm:ss' }}
+              </time>
+            </dd>
+          </div>
+        </dl>
+
+        <h4 class="description-heading kbq-text-normal-strong">Описание</h4>
+        <p class="description">{{ incident.description }}</p>
+      }
+    </section>
+  </div>
+</section>
+
+<kbq-dropdown #settingsMenu="kbqDropdown">
+  <div role="menu" aria-label="Автообновление">
+    @for (ms of intervals; track ms) {
+      <button
+        kbq-dropdown-item
+        type="button"
+        role="menuitemradio"
+        [attr.aria-checked]="state.intervalMs() === ms"
+        (click)="state.setInterval(ms)"
+      >
+        <i
+          kbq-icon="kbq-circle-xs_16"
+          class="interval-marker"
+          [class.current]="state.intervalMs() === ms"
+        ></i>
+        {{ intervalLabel(ms) }}
+      </button>
+    }
+    <kbq-divider role="separator" />
+    <button
+      kbq-dropdown-item
+      type="button"
+      role="menuitemcheckbox"
+      [attr.aria-checked]="state.exactCount()"
+      (click)="state.exactCount.set(!state.exactCount())"
+    >
+      <i kbq-icon="kbq-check_16" class="interval-marker" [class.current]="state.exactCount()"></i>
+      Показывать точное число
+    </button>
+  </div>
+</kbq-dropdown>

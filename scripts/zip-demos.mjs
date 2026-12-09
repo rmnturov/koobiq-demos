@@ -3,6 +3,20 @@ import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { zipSync } from 'fflate';
 
+const sharedSources = {
+    'list-auto-refresh': [
+        'animated-notice-text.scss',
+        'animated-notice-text.ts',
+        'auto-refresh-controller.ts',
+        'demo-url-settings.ts',
+        'incident-model.ts',
+        'incident-server.ts',
+        'new-records-notice.html',
+        'new-records-notice.scss',
+        'new-records-notice.ts'
+    ].map((file) => join('grid-auto-refresh', file))
+};
+
 function collectFiles(dir) {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const full = join(dir, entry.name);
@@ -10,7 +24,7 @@ function collectFiles(dir) {
     });
 }
 
-/** Packs every folder in `demosDir` into `<outDir>/<folder>.zip`; returns the folder names (slugs). */
+/** Packs each demo and its shared sources into `<outDir>/<slug>.zip`; returns the slugs. */
 export async function zipDemos({ demosDir, outDir }) {
     mkdirSync(outDir, { recursive: true });
     const slugs = readdirSync(demosDir)
@@ -20,8 +34,12 @@ export async function zipDemos({ demosDir, outDir }) {
     for (const slug of slugs) {
         const folder = join(demosDir, slug);
         const entries = {};
-        for (const file of collectFiles(folder)) {
-            const inArchive = [slug, ...relative(folder, file).split(sep)].join('/');
+        const sources = [
+            ...collectFiles(folder),
+            ...(sharedSources[slug] ?? []).map((file) => join(demosDir, file))
+        ];
+        for (const file of sources) {
+            const inArchive = relative(demosDir, file).split(sep).join('/');
             entries[inArchive] = new Uint8Array(readFileSync(file));
         }
         writeFileSync(join(outDir, `${slug}.zip`), zipSync(entries));

@@ -63,7 +63,7 @@ import {
 } from './incident-model';
 import { IncidentServer } from './incident-server';
 import { createDemoToastScope } from './demo-toast-scope';
-import { AnimatedNoticeText } from './animated-notice-text';
+import { NewRecordsNotice } from './new-records-notice';
 import { MenuHintGroup, MenuHintRoot, MenuItemHint } from './menu-item-hint';
 import { GridTabExit } from './grid-tab-exit';
 import {
@@ -83,7 +83,7 @@ ModuleRegistry.registerModules([AllCommunityModule]);
 @Component({
   selector: 'grid-auto-refresh-demo',
   imports: [
-    AnimatedNoticeText,
+    NewRecordsNotice,
     MenuItemHint,
     MenuHintRoot,
     NgTemplateOutlet,
@@ -113,6 +113,8 @@ export class GridAutoRefreshDemo {
   readonly articleText = `# Автообновление в таблице
 
 Паттерн подходит для таблиц с любыми данными. Он помогает следить за новыми записями и сохраняет строки на месте, пока человек работает со списком.
+
+Тот же паттерн можно применять и в List. [Демо автообновления списка](/demo/list-auto-refresh).
 
 ## Проверка, вставка и обновление
 
@@ -283,7 +285,6 @@ export class GridAutoRefreshDemo {
   readonly statusLabels = STATUS_LABELS;
   readonly severityLabels = SEVERITY_LABELS;
   readonly ready = signal(false);
-  readonly noticeText = signal('');
   readonly instantNoticeExit = signal(false);
   private noticeActivation = 0;
   private readonly noticePanel = viewChild('newRecordsPanel', {
@@ -543,10 +544,6 @@ export class GridAutoRefreshDemo {
     destroy.onDestroy(() => window.removeEventListener('popstate', restoreUrl));
     effect(() => {
       if (this.state.pendingNoticeVisible()) this.instantNoticeExit.set(false);
-    });
-    effect(() => {
-      // Keep the last label during exit, after the pending count has already reset.
-      if (this.state.pendingNoticeVisible()) this.noticeText.set(this.state.pendingText());
     });
     afterNextRender(() => {
       const resize = new ResizeObserver(([entry]) =>
