@@ -185,9 +185,18 @@ describe('DemoShellComponent', () => {
         expect(document.querySelector('.fake-catalog')).not.toBeNull();
     });
 
-    it('shows an error with a back link when the demo fails to load', async () => {
+    it('focuses the retry button in the Normal Empty State when the demo fails to load', async () => {
         await setup('/demo/broken');
-        expect(document.body.textContent).toContain('Не удалось загрузить демо');
-        expect(document.querySelectorAll('a[href="/"]').length).toBeGreaterThan(1);
+        const emptyState = document.querySelector<HTMLElement>('kbq-empty-state[role="alert"]');
+        const retryButton = emptyState?.querySelector('button');
+
+        expect(emptyState?.classList.contains('kbq-empty-state_normal')).toBe(true);
+        expect(retryButton?.textContent?.trim()).toBe('Повторить');
+        expect(document.activeElement).toBe(retryButton);
+        expect(retryButton?.classList.contains('cdk-program-focused')).toBe(true);
+        expect(emptyState?.querySelector('h1')?.textContent?.trim()).toBe('Демка не грузится');
+        expect(emptyState?.querySelector('[kbq-empty-state-text]')?.textContent?.trim()).toBe(
+            'Возможно, немного нейрослопа проскочило мимо тестов. Если снова сломается, напишите Роме Турову.'
+        );
     });
 });
