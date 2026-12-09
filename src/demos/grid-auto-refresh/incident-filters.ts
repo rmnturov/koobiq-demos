@@ -67,7 +67,7 @@ export function queryFromFilter(filter: KbqFilter, sort: IncidentQuery['sort']):
 export class IncidentFilters {
   readonly filter;
   private requestId = 0;
-  private pending = false;
+  private pendingSort: IncidentQuery['sort'] | null = null;
 
   constructor(private readonly state: AutoRefreshController) {
     this.filter = signal(filterFromQuery(state.query()));
@@ -75,21 +75,29 @@ export class IncidentFilters {
 
   restore(query: IncidentQuery): void {
     this.requestId++;
-    this.pending = false;
+    this.pendingSort = null;
     this.state.restoreQuery(query);
     this.filter.set(filterFromQuery(query));
   }
 
   async change(filter: KbqFilter | null): Promise<void> {
     if (!filter) return;
+    return this.apply(filter, this.pendingSort ?? this.state.query().sort);
+  }
+
+  changeSort(sort: IncidentQuery['sort']): Promise<void> {
+    return this.apply(this.filter(), sort);
+  }
+
+  private async apply(filter: KbqFilter, sort: IncidentQuery['sort']): Promise<void> {
     const id = ++this.requestId;
     this.filter.set(filter);
-    const query = queryFromFilter(filter, this.state.query().sort);
-    if (!this.pending && JSON.stringify(query) === JSON.stringify(this.state.query())) return;
-    this.pending = true;
+    const query = queryFromFilter(filter, sort);
+    if (!this.pendingSort && JSON.stringify(query) === JSON.stringify(this.state.query())) return;
+    this.pendingSort = sort;
     await this.state.setQuery(query);
     if (id === this.requestId) {
-      this.pending = false;
+      this.pendingSort = null;
       this.filter.set(filterFromQuery(this.state.query()));
     }
   }

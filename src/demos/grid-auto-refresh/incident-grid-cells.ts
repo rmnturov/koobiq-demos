@@ -14,7 +14,7 @@ export interface IncidentGridContext {
 @Component({
   selector: 'incident-id-cell',
   imports: [KbqLinkModule],
-  template: `<a kbqLink pseudo underline="always" (click)="open()">{{ row?.id }}</a>`,
+  template: `<a kbqLink pseudo underline="always" (click)="open($event)">{{ row?.id }}</a>`,
 })
 export class IncidentIdCell implements ICellRendererAngularComp {
   row?: Incident;
@@ -27,7 +27,8 @@ export class IncidentIdCell implements ICellRendererAngularComp {
     this.agInit(params);
     return true;
   }
-  open(): void {
+  open(event: MouseEvent): void {
+    if (event.ctrlKey || event.metaKey) return;
     if (this.row) this.context.controller.openCard(this.row);
   }
 }

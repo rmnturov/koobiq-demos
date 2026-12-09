@@ -179,37 +179,6 @@
         <span class="visually-hidden" aria-live="polite" aria-atomic="true">{{
           state.pendingCount() ? state.pendingText() : ''
         }}</span>
-        <ag-grid-angular
-          kbqAgGridTheme
-          kbqAgGridThemeDisableCellFocusStyles
-          [rowClassRules]="rowClasses()"
-          [getRowStyle]="arrivalStyle"
-          [postSortRows]="keepAppliedOrder"
-          [suppressMultiSort]="true"
-          (sortChanged)="sortChanged($event)"
-          (rowClicked)="rowClicked($event)"
-          [columnDefs]="columns"
-          [defaultColDef]="defaults"
-          [context]="context"
-          [getRowId]="getRowId"
-          [rowSelection]="selection"
-          [selectionColumnDef]="selectionColumn"
-          [rowHeight]="40"
-          [headerHeight]="40"
-          [animateRows]="false"
-          [loading]="false"
-          [localeText]="localeText"
-          [suppressCellFocus]="false"
-          [suppressScrollOnNewData]="true"
-          [overlayNoRowsTemplate]="'<span>Инциденты не найдены</span>'"
-          (gridReady)="gridReady($event)"
-          (gridSizeChanged)="syncHighlightGradient($event.api)"
-          (columnResized)="syncHighlightGradient($event.api)"
-          (columnPinned)="syncHighlightGradient($event.api)"
-          (selectionChanged)="selectionChanged($event)"
-          (bodyScroll)="scrolled($event)"
-          (bodyScrollEnd)="scrollEnded($event)"
-        />
         <div
           #newRecordsPanel
           kbq-button-group
@@ -243,11 +212,49 @@
             type="button"
             class="new-records-close"
             aria-label="Скрыть уведомление о новых записях"
+            (mousedown)="$event.preventDefault()"
             (click)="dismissNewRecords($event)"
           >
             <i kbq-icon="kbq-xmark_16"></i>
           </button>
         </div>
+        <ag-grid-angular
+          kbqAgGridTheme
+          kbqAgGridThemeDisableCellFocusStyles
+          demoGridTabExit
+          kbqAgGridSelectRowsByShiftClick
+          kbqAgGridSelectRowsByShiftArrow
+          kbqAgGridSelectRowsByCtrlClick
+          kbqAgGridCopyByCtrlC
+          [rowClassRules]="rowClasses()"
+          [getRowStyle]="arrivalStyle"
+          [postSortRows]="keepAppliedOrder"
+          [suppressMultiSort]="true"
+          (sortChanged)="sortChanged($event)"
+          (rowClicked)="rowClicked($event)"
+          [columnDefs]="columns"
+          [defaultColDef]="defaults"
+          [context]="context"
+          [getRowId]="getRowId"
+          [rowSelection]="selection"
+          [selectionColumnDef]="selectionColumn"
+          [rowHeight]="40"
+          [headerHeight]="40"
+          [scrollbarWidth]="14"
+          [animateRows]="false"
+          [loading]="false"
+          [localeText]="localeText"
+          [suppressCellFocus]="false"
+          [suppressScrollOnNewData]="true"
+          [overlayNoRowsTemplate]="'<span>Инциденты не найдены</span>'"
+          (gridReady)="gridReady($event)"
+          (gridSizeChanged)="syncHighlightGradient($event.api)"
+          (columnResized)="syncHighlightGradient($event.api)"
+          (columnPinned)="syncHighlightGradient($event.api)"
+          (selectionChanged)="selectionChanged($event)"
+          (bodyScroll)="scrolled($event)"
+          (bodyScrollEnd)="scrollEnded($event)"
+        />
       </div>
     </section>
     <kbq-content-panel>

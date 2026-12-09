@@ -107,19 +107,36 @@ describe('auto-refresh controller', () => {
     expect(c.visibleRows().every((row) => previousIds.has(row.id))).toBe(true);
   });
 
-  it('marks only newly applied rows in the first block and never flashes subsequent loading', async () => {
+  it('marks every new row in a large arrival batch without marking existing rows on loading', async () => {
     const { controller: c, append } = setup();
     c.protect('Прокрутка таблицы');
     append(80);
     await c.poll();
     expect(c.newlyAppliedIds()).toEqual([]);
     await c.refresh();
-    expect(c.newlyAppliedIds()).toHaveLength(50);
-    expect(c.newlyAppliedIds()).toEqual(c.visibleRows().map((row) => row.id));
+    expect(c.newlyAppliedIds()).toHaveLength(80);
+    expect(c.visibleRows().every((row) => c.newlyAppliedIds().includes(row.id))).toBe(true);
+    const arrivalIds = c.newlyAppliedIds();
     c.loadMore();
-    expect(c.newlyAppliedIds()).toHaveLength(50);
+    expect(c.visibleRows()).toHaveLength(100);
+    expect(c.visibleRows().filter((row) => arrivalIds.includes(row.id))).toHaveLength(80);
+    expect(c.newlyAppliedIds()).toBe(arrivalIds);
     await c.refresh();
     expect(c.newlyAppliedIds()).toEqual([]);
+  });
+
+  it('keeps new rows eligible for highlighting when sorting puts them beyond the first loaded block', async () => {
+    const { controller: c, append } = setup();
+    await c.setQuery({ ...DEFAULT_QUERY, sort: { field: 'createdAt', direction: 'asc' } });
+    const appliedRows = new Set(c.snapshot().map((row) => row.id));
+    append();
+    await c.poll();
+    await c.refresh();
+    expect(c.newlyAppliedIds()).toHaveLength(3);
+    expect(c.visibleRows().every((row) => appliedRows.has(row.id))).toBe(true);
+    while (c.visibleRows().length < c.snapshot().length) c.loadMore();
+    expect(c.visibleRows().slice(-3).map((row) => row.id)).toEqual(c.newlyAppliedIds());
+    expect(c.newlyAppliedIds().some((id) => appliedRows.has(id))).toBe(false);
   });
 
   it('applies the chosen highlight duration to the next snapshot without changing the current pulse', async () => {
@@ -172,6 +189,44 @@ describe('auto-refresh controller', () => {
     expect(c.pendingCount()).toBe(1);
     expect(c.pendingNoticeVisible()).toBe(true);
   });
+
+  it.each([1, 3])(
+    'shows a fresh arrival after dismissed records expire, even when the new count is %i',
+    async (count) => {
+      let time = origin;
+      let rows = [createIncident(1, time)];
+      const c = new AutoRefreshController(
+        {
+          initialRows: rows,
+          catchUp() {},
+          read: async () => rows,
+        },
+        { now: () => time, query: { ...DEFAULT_QUERY, period: 'hour' } },
+      );
+      c.protect('Прокрутка таблицы');
+      time += 1000;
+      rows = [...rows, ...Array.from({ length: 3 }, (_, i) => createIncident(i + 2, time))];
+      await c.poll();
+      c.dismissPendingNotice();
+      expect(c.pendingCount()).toBe(3);
+      expect(c.pendingNoticeVisible()).toBe(false);
+
+      time += 3600001;
+      if (count === 1) {
+        await c.poll();
+        expect(c.pendingCount()).toBe(0);
+        expect(c.pendingNoticeVisible()).toBe(false);
+      }
+      rows = [...rows, ...Array.from({ length: count }, (_, i) => createIncident(i + 5, time))];
+      await c.poll();
+      expect(c.pendingCount()).toBe(count);
+      expect(c.pendingNoticeVisible()).toBe(true);
+
+      c.dismissPendingNotice();
+      await c.poll();
+      expect(c.pendingNoticeVisible()).toBe(false);
+    },
+  );
 
   it('only counts new records matching active filters', async () => {
     const { controller: c, append } = setup();

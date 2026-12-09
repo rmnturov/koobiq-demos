@@ -62,7 +62,7 @@ export function readGridDemoSettings(
     highlightStyle: choice(
       p.get('highlight'),
       HIGHLIGHT_STYLES.map(({ id }) => id),
-      'gradient',
+      'solid',
     ),
     highlightDurationMs: choice(
       p.get('duration'),
