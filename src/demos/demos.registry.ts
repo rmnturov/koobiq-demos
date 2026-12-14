@@ -31,6 +31,12 @@ export const DEMOS: readonly DemoEntry[] = [
         loadComponent: () => import('./list-auto-refresh/list-auto-refresh.demo').then((m) => m.ListAutoRefreshDemo)
     },
     {
+        slug: 'list-drilldown',
+        title: 'Drilldown в List',
+        description: 'Вложенные разделы списка и прозрачная закрепляемая строка возврата',
+        loadComponent: () => import('./list-drilldown/list-drilldown.demo').then((m) => m.ListDrilldownDemo)
+    },
+    {
         slug: 'drilldown-menu',
         title: 'Меню настройки грида',
         description: 'Настройка автообновления с переходами между экранами',

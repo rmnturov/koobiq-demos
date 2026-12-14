@@ -4,6 +4,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { zipSync } from 'fflate';
 
 const sharedSources = {
+    'list-drilldown': [
+        join('drilldown-menu', 'menu', 'drilldown-menu-transition.ts'),
+        join('grid-auto-refresh', 'incident-model.ts')
+    ],
     'list-auto-refresh': [
         'animated-notice-text.scss',
         'animated-notice-text.ts',
