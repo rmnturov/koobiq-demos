@@ -1,0 +1,91 @@
+@for (screen of screens(); track screen.id) {
+  <div
+    class="screen"
+    tabindex="-1"
+    [class.sticky]="!fitContent() && sticky() && screen.parentLabel"
+    [class.items-scrolled]="screen.itemsScrolled()"
+    [attr.data-screen]="screen.id"
+    [attr.inert]="activeId() !== screen.id ? '' : null"
+    [attr.aria-hidden]="activeId() !== screen.id ? 'true' : null"
+    kbqScrollbarViewport
+    kbqScrollbarMode="hover"
+    (keydown)="screenKeydown($event)"
+  >
+    @if (screen.parentLabel) {
+      <div class="back-header">
+        <button
+          kbq-button
+          type="button"
+          class="back-row"
+          kbqStyle="transparent"
+          color="contrast"
+          [attr.aria-label]="'Назад: ' + screen.parentLabel"
+          (click)="back($event.detail === 0 ? 'keyboard' : 'mouse')"
+        >
+          <i kbq-icon="kbq-chevron-left_16" kbqButtonPrefix></i>
+          <span class="back-label">{{ screen.parentLabel }}</span>
+        </button>
+      </div>
+    }
+    <div
+      #itemsViewport
+      class="items-viewport"
+      tabindex="-1"
+      kbqScrollbarViewport
+      kbqScrollbarMode="hover"
+      (scroll)="screen.itemsScrolled.set(itemsViewport.scrollTop > 0)"
+    >
+      <kbq-list-selection
+        [attr.aria-label]="screen.label"
+        [autoSelect]="false"
+        [noUnselectLast]="true"
+        [ngModel]="selectedLevel() === screen.id ? selectedValues() : noSelection"
+        (selectionChange)="preserveSelection(screen, $event)"
+        (ngModelChange)="select(screen, $event)"
+      >
+        @for (entry of screen.entries; track entry.id) {
+          @let containsSelection = showSelectedSectionMarker() && selectedSections().has(entry.id);
+          <kbq-list-option
+            [value]="entry.id"
+            [attr.data-entry]="entry.id"
+            [attr.aria-label]="
+              entry.children
+                ? entry.label +
+                  ', вложенный раздел' +
+                  (containsSelection ? ', содержит выбранную запись' : '')
+                : entry.label
+            "
+            (click)="activate(entry, $event)"
+            (keydown)="entryKeydown($event, entry)"
+          >
+            <span class="entry-row">
+              <span class="entry-label">{{ entry.label }}</span>
+              @if (entry.children && (showSectionChevrons() || containsSelection)) {
+                <span class="section-icons" aria-hidden="true">
+                  @if (containsSelection) {
+                    <i
+                      kbq-icon="kbq-circle-xs_16"
+                      color="theme"
+                      class="section-selection-marker"
+                    ></i>
+                  }
+                  @if (showSectionChevrons()) {
+                    <i
+                      [kbq-icon]="
+                        showSelectedSectionMarker()
+                          ? 'kbq-chevron-right_16'
+                          : 'kbq-chevron-right-s_16'
+                      "
+                      [color]="containsSelection ? 'contrast' : 'contrast-fade'"
+                    ></i>
+                  }
+                </span>
+              }
+            </span>
+          </kbq-list-option>
+        }
+      </kbq-list-selection>
+    </div>
+  </div>
+}
+<span class="cdk-visually-hidden" role="status">{{ announcement() }}</span>

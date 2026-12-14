@@ -1,0 +1,137 @@
+@use '@koobiq/components/core/styles/functions/timing' as timing;
+
+:host {
+  display: block;
+  --list-padding-inline: var(--kbq-size-m);
+  --drilldown-easing: #{timing.$ease-in-out-quad};
+  position: relative;
+  min-block-size: 0;
+  overflow: clip;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+}
+
+.screen[hidden] {
+  display: none !important;
+}
+
+:host(.fit-content) {
+  --list-padding-inline: 0px;
+}
+
+:host(.fit-content) .screen {
+  inset-block-end: auto;
+
+  &:not([inert]) {
+    position: relative;
+  }
+}
+
+.back-header {
+  padding: var(--drilldown-list-top-padding, var(--kbq-size-s)) var(--list-padding-inline) 0;
+}
+
+.back-row {
+  --kbq-button-size-horizontal-padding: var(--kbq-size-m);
+  display: flex;
+  inline-size: 100%;
+  justify-content: flex-start;
+  text-align: start;
+  font-weight: var(--kbq-typography-text-normal-font-weight);
+}
+
+.back-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.items-viewport {
+  overflow: visible;
+}
+
+kbq-list-selection {
+  padding: var(--drilldown-list-top-padding, var(--kbq-size-s)) var(--list-padding-inline)
+    calc(var(--kbq-size-m) + var(--drilldown-list-end-space, 0px));
+}
+
+:host(:not(.fit-content)) :is(.back-header, kbq-list-selection) {
+  padding-inline-end: calc(var(--list-padding-inline) + var(--kbq-size-xxs));
+}
+
+.back-header + .items-viewport kbq-list-selection {
+  padding-block-start: 0;
+}
+
+:host(.fit-content) :is(.back-header, kbq-list-selection) {
+  padding-block: 0;
+}
+
+// Pin by allocating the header its own row, without painting over scrolling items.
+// The scrollport clips those items below the transparent header, over any background.
+.screen.sticky {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  .back-header {
+    flex: none;
+    position: relative;
+    z-index: 1;
+  }
+
+  .items-viewport {
+    flex: 1;
+    min-block-size: 0;
+    overflow: hidden auto;
+  }
+}
+
+:host(:not(.without-back-divider)) .screen.sticky .back-header {
+  padding-block-end: var(--kbq-size-xxs);
+  border-block-end: var(--kbq-size-border-width) solid transparent;
+}
+
+:host(:not(.without-back-divider)) .screen.sticky:not(.items-scrolled) .back-header {
+  border-block-end-color: var(--kbq-line-contrast-less);
+}
+
+:host(:not(.without-back-divider))
+  .screen.sticky.items-scrolled
+  .back-header:not(:hover, :focus-within) {
+  box-shadow: 0 1px 0 var(--kbq-line-contrast-less);
+}
+
+:host(.without-back-divider) .screen.sticky.items-scrolled .items-viewport {
+  mask-image: linear-gradient(to bottom, transparent, black var(--kbq-size-l));
+}
+
+.entry-row {
+  display: flex;
+  align-items: center;
+  gap: var(--kbq-size-s);
+}
+
+.entry-label {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:host(.multiline-entries) .entry-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.section-icons {
+  display: flex;
+  align-items: center;
+  gap: var(--kbq-size-xxs);
+  flex: none;
+}

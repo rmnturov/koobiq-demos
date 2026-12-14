@@ -1,0 +1,107 @@
+<div class="demo-settings" aria-label="Параметры примера">
+  <kbq-toggle [checked]="sticky()" (change)="setSticky($event.checked)">
+    Закреплять возврат
+  </kbq-toggle>
+  <kbq-toggle [checked]="colorful()" (change)="colorful.set($event.checked)">
+    Разноцветный фон
+  </kbq-toggle>
+</div>
+
+<ng-template #incidentPreview let-withoutDividers>
+  @let selection = withoutDividers ? activeIncidentWithoutDividers : activeIncident;
+  <section
+    class="island preview"
+    [class.colorful]="colorful()"
+    [class.without-dividers]="withoutDividers"
+    [attr.aria-label]="
+      withoutDividers
+        ? 'Drilldown-навигация без разделителей'
+        : 'Drilldown-навигация в списке инцидентов'
+    "
+  >
+    <kbq-top-bar class="topbar">
+      <div kbqTopBarContainer placement="start">
+        <h2 kbqTopBarTitle class="title">Инциденты</h2>
+      </div>
+    </kbq-top-bar>
+
+    <div class="split-view">
+      <demo-drilldown-list
+        [attr.aria-label]="
+          withoutDividers ? 'Список инцидентов без разделителей' : 'Список инцидентов'
+        "
+        [class.without-back-divider]="withoutDividers"
+        [class.multiline-entries]="withoutDividers"
+        label="Инциденты"
+        [entries]="withoutDividers ? groupedEntries : entries"
+        [initialRootSelection]="withoutDividers ? undefined : entries[0].id"
+        [showSectionChevrons]="!withoutDividers"
+        showSelectedSectionMarker
+        (entrySelected)="selectIncident($event, selection, details)"
+      />
+
+      <section
+        #details
+        class="details"
+        aria-label="Детали инцидента"
+        kbqScrollbarViewport
+        kbqScrollbarMode="hover"
+      >
+        @let incident = selection();
+        <header>
+          <p class="incident-id kbq-text-compact">{{ incident.id }}</p>
+          <h3 class="details-title kbq-title">{{ incident.name }}</h3>
+        </header>
+        <dl class="incident-properties">
+          <div>
+            <dt>Статус</dt>
+            <dd>{{ statusLabels[incident.status] }}</dd>
+          </div>
+          <div>
+            <dt>Критичность</dt>
+            <dd>{{ severityLabels[incident.severity] }}</dd>
+          </div>
+          <div>
+            <dt>Источник</dt>
+            <dd>{{ incident.source }}</dd>
+          </div>
+          <div>
+            <dt>Оператор</dt>
+            <dd>{{ incident.assignee }}</dd>
+          </div>
+          <div>
+            <dt>Время создания</dt>
+            <dd>
+              <time [attr.datetime]="incident.createdAt | date: 'yyyy-MM-ddTHH:mm:ss.SSSZZZZZ'">
+                {{ incident.createdAt | date: 'dd.MM.yyyy, HH:mm:ss' }}
+              </time>
+            </dd>
+          </div>
+        </dl>
+        <h4 class="description-heading kbq-text-normal-strong">Описание</h4>
+        <p class="description">{{ incident.description }}</p>
+      </section>
+    </div>
+  </section>
+</ng-template>
+
+<ng-container *ngTemplateOutlet="incidentPreview; context: { $implicit: false }" />
+<p class="demo-hint kbq-text-compact">
+  Откройте раздел кликом или клавишей Enter. Для возврата используйте строку «Назад», ← или Esc.
+</p>
+<h2 class="example-heading kbq-title">Список с высотой по содержимому</h2>
+<div class="island resource-preview">
+  <demo-drilldown-list
+    aria-label="Список с высотой по содержимому"
+    label="Ресурсы"
+    [entries]="resourceEntries"
+    fitContent
+  />
+</div>
+
+<h2 class="example-heading kbq-title">Многострочный список без разделителей</h2>
+<ng-container *ngTemplateOutlet="incidentPreview; context: { $implicit: true }" />
+
+<article class="article-copy">
+  <kbq-markdown [markdownText]="articleText" />
+</article>
