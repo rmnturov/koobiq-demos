@@ -5,13 +5,15 @@ import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqToggleModule } from '@koobiq/components/toggle';
 import { KbqLink } from '@koobiq/components/link';
 import { KbqMarkdown } from '@koobiq/components/markdown';
+import { KbqFormFieldModule } from '@koobiq/components/form-field';
+import { KbqSlider } from '@koobiq/components/slider';
 import { ArticleGridComponent } from './article-grid.component';
 import { article, changelog, examples, examplesIntro, headingExamples, headingsAfterCode, mobileArticle, orderedList, shortcutTable, tableExamples } from './content';
 import { MarkdownScrollableBlocks } from './markdown-scrollable-blocks';
 
 @Component({
     selector: 'app-markdown-playground',
-    imports: [KbqMarkdown, MarkdownScrollableBlocks, KbqButtonModule, KbqToggleModule, KbqLink, ArticleGridComponent],
+    imports: [KbqMarkdown, MarkdownScrollableBlocks, KbqButtonModule, KbqToggleModule, KbqLink, KbqFormFieldModule, KbqSlider, ArticleGridComponent],
     templateUrl: './markdown-playground.demo.html',
     styleUrls: ['./markdown-playground.demo.scss', './markdown-heading-scale.scss', './markdown-hot-keys.scss', './markdown-tables.scss', './markdown-captions.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -43,12 +45,11 @@ export class MarkdownPlaygroundDemo {
             '--kbq-md-typography-md-h1-font-weight': `var(${preset.token}-font-weight)`
         } : {};
     });
-    protected readonly presetLabel = computed(() => this.preset()?.label ?? 'Markdown H1');
+    protected readonly formatPreset = (value: number): string => this.presets[value - 1]?.label ?? 'Markdown H1';
+    protected readonly presetLabel = computed(() => this.formatPreset(this.presetIndex()));
     protected readonly pairAdjustment = signal(0);
-    protected readonly gapLabel = computed(() => {
-        const value = this.pairAdjustment();
-        return `${value > 0 ? '+' : ''}${value} px`;
-    });
+    protected readonly formatGap = (value: number): string => `${value > 0 ? '+' : ''}${value} px`;
+    protected readonly gapLabel = computed(() => this.formatGap(this.pairAdjustment()));
     protected readonly columns = [
         { label: '16/24', compact: false },
         { label: '14/20', compact: true }

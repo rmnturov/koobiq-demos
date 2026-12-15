@@ -26,7 +26,6 @@ class WhileTypingMatcher implements ErrorStateMatcher {
             <input
                 kbqNumberInput
                 autocomplete="off"
-                [integer]="step() === 1"
                 [step]="step()"
                 [withThousandSeparator]="false"
                 [min]="range().min"

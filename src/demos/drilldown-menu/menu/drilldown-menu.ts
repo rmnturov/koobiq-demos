@@ -42,7 +42,7 @@ let nextMenuId = 0;
   imports: [NgTemplateOutlet, KbqButtonModule, KbqIconModule, KbqToolTipModule, KbqScrollbarViewport],
   providers: [{ provide: DRILLDOWN_MENU, useExisting: forwardRef(() => DrilldownMenu) }],
   templateUrl: './drilldown-menu.html',
-  styleUrl: './drilldown-menu.scss',
+  styleUrls: ['./drilldown-menu-theme.scss', './drilldown-menu.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DrilldownMenu {
