@@ -8,9 +8,10 @@
 }
 
 .layout {
+    --page-gutter: clamp(16px, 3vw, 48px);
     max-width: 1396px;
     margin-inline: auto;
-    padding: 24px clamp(16px, 3vw, 48px) 80px;
+    padding: 24px var(--page-gutter) 80px;
 }
 
 .contents {
@@ -96,9 +97,10 @@
 }
 
 .markdown-mobile .cell {
+    --markdown-table-gutter: 16px;
     box-sizing: border-box;
     width: min(100%, 320px);
-    padding: 16px;
+    padding: var(--markdown-table-gutter);
     outline: 1px solid var(--kbq-line-contrast-less);
 }
 
@@ -139,6 +141,7 @@
 
     // The page already supplies the phone's side padding.
     .markdown-mobile .cell {
+        --markdown-table-gutter: var(--page-gutter);
         width: 100%;
         padding: 0;
         outline: none;

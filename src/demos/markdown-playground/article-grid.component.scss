@@ -39,6 +39,8 @@ kbq-top-bar {
 
 kbq-filter-bar {
   flex: none;
+  inline-size: auto;
+  min-inline-size: 0;
   margin: 0 var(--kbq-size-xxl) 16px;
 }
 

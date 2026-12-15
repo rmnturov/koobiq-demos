@@ -40,6 +40,7 @@
         <div #gridArea class="grid-area" [class.with-actions]="count() > 0">
           <ag-grid-angular
             kbqAgGridTheme
+            kbqAgGridThemeDisableCellFocusStyles
             [modules]="modules"
             [rowData]="rows()"
             [columnDefs]="columns"

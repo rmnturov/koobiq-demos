@@ -1,3 +1,8 @@
+:host ::ng-deep .markdown-mobile .kbq-markdown__output > .markdown-table-scroll {
+    margin-inline: calc(-1 * var(--markdown-table-gutter));
+    padding-inline: var(--markdown-table-gutter);
+}
+
 .markdown-compact kbq-markdown {
     --kbq-markdown-table-header-padding-end: 8px;
     --kbq-markdown-table-first-row-padding-start: 10px;
