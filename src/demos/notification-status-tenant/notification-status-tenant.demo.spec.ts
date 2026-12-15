@@ -85,8 +85,8 @@ describe('notification status and tenant', () => {
     const surface = root.querySelector<HTMLElement>('.demo')!;
     const originalBackground = surface.style.getPropertyValue('--notification-tenant-bg-1');
     const sliders = {
-      light: root.querySelector<HTMLInputElement>('#tenant-letter-light')!,
-      dark: root.querySelector<HTMLInputElement>('#tenant-letter-dark')!,
+      light: root.querySelector<HTMLInputElement>('#tenant-letter-light input')!,
+      dark: root.querySelector<HTMLInputElement>('#tenant-letter-dark input')!,
     };
     expect(sliders.light).not.toBeNull();
     expect(sliders.dark).not.toBeNull();
@@ -120,7 +120,7 @@ describe('notification status and tenant', () => {
 
     changeStep('light', 1);
     expect(root.querySelector('#tenant-background-contrast-light')?.textContent).toMatch(
-      /Lc:.*14\.4.*WCAG:.*1\.32.*:1/s,
+      /Lc:.*14\.4.*WCAG:.*1\.32/s,
     );
     expect(letter(1)).toBe('var(--kbq-plt-dark-blue-20)');
     expect(refs()).toEqual(['var(--kbq-plt-yellow-1)', 'var(--kbq-plt-dark-yellow-20)']);
@@ -152,8 +152,8 @@ describe('notification status and tenant', () => {
     const root: HTMLElement = fixture.nativeElement;
     const surface = root.querySelector<HTMLElement>('.demo')!;
     const sliders = {
-      light: root.querySelector<HTMLInputElement>('#tenant-background-light')!,
-      dark: root.querySelector<HTMLInputElement>('#tenant-background-dark')!,
+      light: root.querySelector<HTMLInputElement>('#tenant-background-light input')!,
+      dark: root.querySelector<HTMLInputElement>('#tenant-background-dark input')!,
     };
     const contrast = (scheme: string) =>
       root
@@ -173,10 +173,10 @@ describe('notification status and tenant', () => {
     expect(contrast('light')).toBe('47.7');
     expect(contrast('dark')).toBe('30.7');
     expect(root.querySelector('#tenant-background-contrast-light')?.textContent).toMatch(
-      /Lc:.*14\.4.*WCAG:.*1\.32.*:1/s,
+      /Lc:.*14\.4.*WCAG:.*1\.32/s,
     );
     expect(root.querySelector('#tenant-background-contrast-dark')?.textContent).toMatch(
-      /Lc:.*0\.0.*WCAG:.*1\.44.*:1/s,
+      /Lc:.*0\.0.*WCAG:.*1\.44/s,
     );
     expect(
       root.querySelector('#tenant-background-contrast-light')?.getAttribute('title'),
@@ -185,7 +185,7 @@ describe('notification status and tenant', () => {
       'относительно фона статуса',
     );
     expect(root.querySelector('#tenant-contrast-light')?.textContent).toMatch(
-      /Lc: 47\.7.*WCAG:.*3\.37.*:1/s,
+      /Lc: 47\.7.*WCAG:.*3\.37/s,
     );
     expect(
       root.querySelector('#tenant-contrast-dark .geometry-controls__wcag')?.textContent?.trim(),
@@ -194,7 +194,7 @@ describe('notification status and tenant', () => {
     changeBackground('light', 16);
     expect(contrast('light')).toBe('0.0');
     expect(root.querySelector('#tenant-background-contrast-light')?.textContent).toMatch(
-      /Lc:.*64\.4.*WCAG:.*4\.45.*:1/s,
+      /Lc:.*64\.4.*WCAG:.*4\.45/s,
     );
     expect(
       root.querySelector('#tenant-contrast-light .geometry-controls__wcag')?.textContent?.trim(),
@@ -225,7 +225,7 @@ describe('notification status and tenant', () => {
     expect(refs()).toEqual(['var(--kbq-plt-yellow-fixed-a2)', 'var(--kbq-plt-dark-yellow-a3)']);
     for (const scheme of ['light', 'dark']) {
       expect(root.querySelector(`#tenant-background-contrast-${scheme}`)?.textContent).toMatch(
-        /Lc:.*0\.0.*WCAG:.*1\.00.*:1/s,
+        /Lc:.*0\.0.*WCAG:.*1\.00/s,
       );
     }
     expect(Number.parseFloat(contrast('light')!)).toBeGreaterThan(0);
@@ -272,7 +272,7 @@ describe('notification status and tenant', () => {
     const root: HTMLElement = fixture.nativeElement;
     const surface = root.querySelector<HTMLElement>('.demo')!;
     const beforeMask = surface.style.getPropertyValue('--notification-status-mask');
-    expect(root.querySelectorAll('input[type="range"][id^="badge-"]')).toHaveLength(6);
+    expect(root.querySelectorAll('kbq-slider[id^="badge-"] input[type="range"]')).toHaveLength(6);
     const values = {
       statusSize: 64,
       tenantSize: 32,
@@ -282,7 +282,7 @@ describe('notification status and tenant', () => {
       tenantRadius: 8,
     };
     for (const [key, value] of Object.entries(values)) {
-      const input = root.querySelector<HTMLInputElement>(`#badge-${key}`)!;
+      const input = root.querySelector<HTMLInputElement>(`#badge-${key} input`)!;
       input.value = String(value);
       input.dispatchEvent(new Event('input', { bubbles: true }));
       fixture.detectChanges();
@@ -300,12 +300,12 @@ describe('notification status and tenant', () => {
       '8px',
       '32px',
     ]);
-    const statusSize = root.querySelector<HTMLInputElement>('#badge-statusSize')!;
+    const statusSize = root.querySelector<HTMLInputElement>('#badge-statusSize input')!;
     statusSize.value = '24';
     statusSize.dispatchEvent(new Event('input', { bubbles: true }));
     fixture.detectChanges();
-    expect(root.querySelector<HTMLInputElement>('#badge-tenantSize')?.value).toBe('24');
-    expect(root.querySelector<HTMLInputElement>('#badge-tenantSize')?.max).toBe('24');
+    expect(root.querySelector<HTMLInputElement>('#badge-tenantSize input')?.value).toBe('24');
+    expect(root.querySelector<HTMLInputElement>('#badge-tenantSize input')?.max).toBe('24');
     expect(surface.style.getPropertyValue('--notification-tenant-size')).toBe('24px');
   });
 

@@ -48,11 +48,16 @@
 }
 
 .geometry-controls__field {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 12px 8px;
-  align-items: center;
+  --kbq-form-field-label-margin-bottom: 0;
   min-width: 0;
+}
+
+.geometry-controls__field kbq-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--kbq-size-s);
+  align-items: baseline;
+  width: 100%;
 }
 
 .geometry-controls output {
@@ -77,20 +82,6 @@
   font-size: var(--kbq-typography-text-compact-font-size);
   line-height: var(--kbq-typography-text-compact-line-height);
   white-space: nowrap;
-}
-
-.geometry-controls input {
-  grid-column: 1 / -1;
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-  cursor: pointer;
-  accent-color: var(--kbq-background-theme);
-}
-
-.geometry-controls input:focus-visible {
-  outline: 2px solid var(--kbq-line-theme);
-  outline-offset: 4px;
 }
 
 h2,
