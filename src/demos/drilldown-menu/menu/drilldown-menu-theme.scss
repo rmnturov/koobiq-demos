@@ -1,0 +1,7 @@
+@use '@koobiq/components/dropdown/dropdown-theme' as dropdown;
+
+// Projected menu items belong to consumer views; keep Koobiq's theme inside this panel.
+.drilldown-panel ::ng-deep {
+  @include dropdown.kbq-dropdown-theme();
+  @include dropdown.kbq-dropdown-typography();
+}

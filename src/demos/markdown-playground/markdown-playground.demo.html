@@ -13,20 +13,22 @@
 
     <div class="comparison-header">
         <div class="scale-controls" role="group" aria-label="Настройки просмотра">
-            <div class="scale-field">
-                <label for="heading-preset">Стиль H1</label>
-                <span class="scale-value">{{ presetLabel() }}</span>
-                <input #sizeInput type="range" id="heading-preset" min="0" [max]="presets.length" step="1"
-                    [value]="presetIndex()" [attr.aria-valuetext]="presetLabel()"
-                    (input)="presetIndex.set(sizeInput.valueAsNumber)" />
-            </div>
-            <div class="scale-field">
-                <label for="heading-gap">Отступ в паре</label>
-                <span class="scale-value">{{ gapLabel() }}</span>
-                <input #gapInput type="range" id="heading-gap" min="-4" max="4" step="1"
-                    [value]="pairAdjustment()" [attr.aria-valuetext]="gapLabel()"
-                    (input)="pairAdjustment.set(gapInput.valueAsNumber)" />
-            </div>
+            <kbq-form-field class="scale-field">
+                <kbq-label>
+                    <span>Стиль H1</span>
+                    <output aria-hidden="true">{{ presetLabel() }}</output>
+                </kbq-label>
+                <kbq-slider id="heading-preset" [min]="0" [max]="presets.length" [step]="1"
+                    [displayWith]="formatPreset" [(value)]="presetIndex" />
+            </kbq-form-field>
+            <kbq-form-field class="scale-field">
+                <kbq-label>
+                    <span>Отступ в паре заголовков</span>
+                    <output aria-hidden="true">{{ gapLabel() }}</output>
+                </kbq-label>
+                <kbq-slider id="heading-gap" [min]="-4" [max]="4" [step]="1" fill="origin"
+                    [displayWith]="formatGap" [(value)]="pairAdjustment" />
+            </kbq-form-field>
             <button kbq-button type="button" (click)="resetScale()" [disabled]="!presetIndex() && !pairAdjustment()">Сбросить</button>
             <kbq-toggle [checked]="mobilePreview()" (change)="previewOverride.set($event.checked)">Мобильный вид</kbq-toggle>
         </div>

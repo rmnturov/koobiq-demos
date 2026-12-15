@@ -46,27 +46,30 @@ describe('MarkdownPlaygroundDemo', () => {
 
   it('sets the heading scale on input and restores the column defaults on reset', async () => {
     const layout = page.querySelector<HTMLElement>('.layout')!;
-    const inputs = page.querySelectorAll<HTMLInputElement>('input[type=range]');
-    expect(inputs).toHaveLength(2);
-    const [size, gap] = Array.from(inputs);
+    const sliders = page.querySelectorAll<HTMLInputElement>('kbq-slider input[type=range]');
+    expect(sliders).toHaveLength(2);
+    const [size, gap] = Array.from(sliders);
     const property = (name: string) => layout.style.getPropertyValue('--kbq-markdown-' + name);
-    const change = (input: HTMLInputElement, value: string) => {
-      input.value = value;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
+    const press = async (slider: HTMLElement, key: string, keyCode: number) => {
+      slider.dispatchEvent(new KeyboardEvent('keydown', { key, keyCode, bubbles: true }));
+      slider.dispatchEvent(new KeyboardEvent('keyup', { key, keyCode, bubbles: true }));
+      await fixture.whenStable();
     };
 
     expect(property('h1-font-size')).toBe('');
-    change(size, '2');
-    change(gap, '4');
-    await fixture.whenStable();
+    await press(size, 'ArrowRight', 39);
+    await press(size, 'ArrowRight', 39);
+    await press(gap, 'End', 35);
     expect(property('h1-font-size')).toBe('var(--kbq-typography-title-font-size)');
     expect(property('h1-line-height')).toBe('var(--kbq-typography-title-line-height)');
     expect(layout.style.getPropertyValue('--kbq-md-typography-md-h1-font-weight')).toBe('var(--kbq-typography-title-font-weight)');
     expect(property('heading-pair-adjustment')).toBe('4px');
+    expect(size.getAttribute('aria-valuetext')).toBe('Title');
+    expect(gap.getAttribute('aria-valuetext')).toBe('+4 px');
 
     page.querySelector<HTMLButtonElement>('.scale-controls button')!.click();
     await fixture.whenStable();
-    expect([size.value, gap.value]).toEqual(['0', '0']);
+    expect([size.getAttribute('aria-valuenow'), gap.getAttribute('aria-valuenow')]).toEqual(['0', '0']);
     expect(property('h1-font-size')).toBe('');
     expect(property('h1-line-height')).toBe('');
     expect(layout.style.getPropertyValue('--kbq-md-typography-md-h1-font-weight')).toBe('');

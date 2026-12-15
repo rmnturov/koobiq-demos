@@ -55,19 +55,6 @@ kbq-markdown {
         @include corners.kbq-squircle(12px);
     }
 
-    .kbq-markdown__ol {
-        list-style: decimal outside;
-        padding-inline-start: 3ch;
-
-        > li::before {
-            content: none;
-        }
-
-        > li > * {
-            display: revert;
-        }
-    }
-
     li > :is(ul, ol) {
         --kbq-markdown-list-size-margin-top: var(--kbq-markdown-list-size-item-margin-bottom);
         --kbq-markdown-list-size-margin-top-after-paragraph: var(--kbq-markdown-list-size-item-margin-bottom);

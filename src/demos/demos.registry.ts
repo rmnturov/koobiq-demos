@@ -7,7 +7,7 @@ import { DemoEntry } from './demo.types';
 export const DEMOS: readonly DemoEntry[] = [
     {
         slug: 'markdown-playground',
-        title: 'Полигон Markdown',
+        title: 'Markdown-стили',
         description: 'Типографика Koobiq в статье, чейнджлоге и примерах соседства элементов',
         loadComponent: () => import('./markdown-playground/markdown-playground.demo').then((m) => m.MarkdownPlaygroundDemo)
     },

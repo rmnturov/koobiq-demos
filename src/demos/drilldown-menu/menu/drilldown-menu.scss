@@ -1,5 +1,4 @@
 @use '@koobiq/components/core/styles/functions/timing' as timing;
-@use '@koobiq/components/dropdown/dropdown-theme' as dropdown;
 @use '@koobiq/components/list/list-tokens' as list;
 :host {
   display: contents;
@@ -18,11 +17,7 @@
   font: inherit;
 }
 
-// Projected menu items belong to consumer views; keep Koobiq's theme inside this panel.
 .drilldown-panel ::ng-deep {
-  @include dropdown.kbq-dropdown-theme();
-  @include dropdown.kbq-dropdown-typography();
-
   .drilldown-submenu-trigger {
     padding-inline-end: calc(var(--kbq-size-s) - var(--kbq-size-3xs));
   }
