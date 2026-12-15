@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { KbqThemeService } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
+import { KbqFormFieldModule } from '@koobiq/components/form-field';
+import { KbqSlider } from '@koobiq/components/slider';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import {
   BadgeGeometry,
@@ -123,6 +125,8 @@ const SAMPLES = SAMPLE_ORDER.map((pair) => {
   selector: 'notification-status-tenant-demo',
   imports: [
     KbqIconModule,
+    KbqFormFieldModule,
+    KbqSlider,
     KbqScrollbarViewport,
     NgStyle,
     NgTemplateOutlet,
@@ -138,6 +142,7 @@ export class NotificationStatusTenantDemo {
   protected readonly letterSteps = signal({ light: 16, dark: 13 });
   protected readonly backgroundSteps = signal({ light: 6, dark: 7 });
   protected readonly backgroundMin = TENANT_BACKGROUND_MIN;
+  protected readonly formatPixels = (value: number): string => `${value} px`;
   protected readonly letterControls = [
     {
       key: 'light',
