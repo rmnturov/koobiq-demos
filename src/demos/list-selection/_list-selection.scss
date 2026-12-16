@@ -1,0 +1,156 @@
+// Commands for one rounded rectangle in a compound CSS shape.
+@function selection-rectangle($start, $top, $bottom, $radius) {
+  @return #{$start} #{$radius} #{$top}, hline to calc(100% - #{$radius}),
+    curve to 100% calc(#{$top} + #{$radius}) with 100% #{$top},
+    vline to calc(#{$bottom} - #{$radius}),
+    curve to calc(100% - #{$radius}) #{$bottom} with 100% #{$bottom}, hline to #{$radius},
+    curve to 0 calc(#{$bottom} - #{$radius}) with 0 #{$bottom}, vline to calc(#{$top} + #{$radius}),
+    curve to #{$radius} #{$top} with 0 #{$top}, close;
+}
+
+.smooth-selection {
+  // Use fallbacks until the installed design-tokens package includes these motion tokens.
+  // https://github.com/koobiq/design-tokens/blob/3f868595019f4b28ac17e02a0414d45c9d013556/packages/design-tokens/web/properties/motion.json5
+  --fill-enter: calc(var(--kbq-duration-s, 100ms) * var(--demo-motion-scale, 1));
+  --fill-exit: calc(var(--kbq-duration-xs, 50ms) * var(--demo-motion-scale, 1));
+  --fill-row-gap: var(--kbq-size-3xs);
+
+  > kbq-list-option {
+    --kbq-list-states-hover-container-background: transparent;
+    --kbq-list-states-active-container-background: transparent;
+    --kbq-list-multiple-states-selected-container-background: transparent;
+    --kbq-list-multiple-states-selected-hover-container-background: transparent;
+    --kbq-list-multiple-states-selected-active-container-background: transparent;
+
+    isolation: isolate;
+
+    --fill-duration: var(--fill-exit);
+    --fill-easing: var(--kbq-easing-exit, cubic-bezier(0.2, 0, 1, 0.9));
+    --fill-focus-width: var(--kbq-list-size-container-focus-outline-width, var(--kbq-size-3xs));
+    --fill-row-edge: calc(-1 * var(--fill-focus-width));
+    --fill-join-edge: calc(var(--fill-row-edge) - var(--fill-row-gap) / 2);
+    --fill-top-edge: var(--fill-row-edge);
+    --fill-bottom-edge: var(--fill-row-edge);
+    --fill-top-edge-delay: var(--fill-exit);
+    --fill-bottom-edge-delay: var(--fill-exit);
+    --fill-radius: var(--kbq-size-border-radius);
+    --fill-top-radius: var(--fill-radius);
+    --fill-bottom-radius: var(--fill-radius);
+    // Close a seam as soon as the neighbor is selected. Round it again after the neighbor recedes.
+    --fill-corner-restoration: calc(var(--fill-exit) * 0.25)
+      var(--kbq-easing-normal, cubic-bezier(0.2, 0, 0.38, 0.9)) calc(var(--fill-exit) * 0.75);
+    --fill-top-transition: var(--fill-corner-restoration);
+    --fill-bottom-transition: var(--fill-corner-restoration);
+
+    // Both halves start at the selected neighbor. With two neighbors they start at opposite
+    // edges, and with none they start at the center. They always finish as one full rectangle.
+    --fill-from-top: initial;
+    --fill-from-bottom: initial;
+    --upper-origin: var(--fill-from-top, var(--fill-from-bottom, 50%));
+    --lower-origin: var(--fill-from-bottom, var(--fill-from-top, 50%));
+    --upper-start: var(--upper-origin);
+    --upper-end: var(--upper-origin);
+    --lower-start: var(--lower-origin);
+    --lower-end: var(--lower-origin);
+    --tip-radius: 0px;
+
+    & + kbq-list-option {
+      margin-block-start: var(--fill-row-gap);
+    }
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+    }
+
+    &::before {
+      // Each neighboring selection covers half of their shared gap.
+      inset: var(--fill-top-edge) var(--fill-row-edge) var(--fill-bottom-edge);
+      z-index: -2;
+      background-color: var(--kbq-background-contrast-less);
+      border-radius: var(--fill-top-radius) var(--fill-top-radius) var(--fill-bottom-radius)
+        var(--fill-bottom-radius);
+      // Overlap the two halves when selected to avoid a subpixel seam.
+      clip-path: polygon(
+        0 var(--upper-start),
+        100% var(--upper-start),
+        100% var(--upper-end),
+        0 var(--upper-end),
+        0 var(--lower-start),
+        100% var(--lower-start),
+        100% var(--lower-end),
+        0 var(--lower-end)
+      );
+      @supports (clip-path: shape(from 0 0, close)) {
+        clip-path: shape(
+          #{selection-rectangle(from, var(--upper-start), var(--upper-end), var(--tip-radius))},
+          #{selection-rectangle(move to, var(--lower-start), var(--lower-end), var(--tip-radius))}
+        );
+      }
+
+      transition:
+        clip-path var(--fill-duration) var(--fill-easing),
+        top 0s var(--fill-top-edge-delay),
+        bottom 0s var(--fill-bottom-edge-delay),
+        border-top-left-radius var(--fill-top-transition),
+        border-top-right-radius var(--fill-top-transition),
+        border-bottom-left-radius var(--fill-bottom-transition),
+        border-bottom-right-radius var(--fill-bottom-transition);
+    }
+
+    &.kbq-selected {
+      --fill-duration: var(--fill-enter);
+      --fill-easing: var(--kbq-easing-enter, cubic-bezier(0, 0, 0.38, 0.9));
+      --tip-radius: var(--kbq-size-xs);
+      // The moving curves finish beyond the outer edge so the List's corner shape takes over.
+      --upper-start: calc(-1 * var(--tip-radius));
+      --upper-end: calc(50% + var(--tip-radius));
+      --lower-start: calc(50% - var(--tip-radius));
+      --lower-end: calc(100% + var(--tip-radius));
+    }
+
+    &.kbq-selected + kbq-list-option {
+      --fill-from-top: 0%;
+      --fill-top-edge: var(--fill-join-edge);
+      --fill-top-edge-delay: 0s;
+      --fill-top-radius: 0px;
+      --fill-top-transition: 0ms;
+    }
+
+    &:has(+ kbq-list-option.kbq-selected) {
+      --fill-from-bottom: 100%;
+      --fill-bottom-edge: var(--fill-join-edge);
+      --fill-bottom-edge-delay: 0s;
+      --fill-bottom-radius: 0px;
+      --fill-bottom-transition: 0ms;
+    }
+
+    &::after {
+      inset: var(--fill-row-edge);
+      z-index: -1;
+      border-radius: var(--fill-radius);
+    }
+
+    &:is(:hover, .kbq-hovered, .kbq-action-button-focused):not(.kbq-disabled)::after {
+      --hover: var(--kbq-states-background-transparent-hover);
+      // The card tint softens the selection beneath the hover while keeping its motion visible.
+      background: linear-gradient(var(--hover), var(--hover))
+        color-mix(in srgb, var(--kbq-background-card) 60%, transparent);
+    }
+  }
+
+  &.cdk-keyboard-focused > kbq-list-option.kbq-focused {
+    // Keep the focus stroke above both background layers, including at a joined edge.
+    border-color: transparent;
+    outline: var(--fill-focus-width) solid var(--kbq-list-states-focused-focus-outline-color);
+    outline-offset: var(--fill-row-edge);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    > kbq-list-option::before {
+      transition: none;
+    }
+  }
+}

@@ -1,0 +1,135 @@
+@use './list-selection';
+
+:host {
+  --panel-width: calc(274px + 2 * var(--kbq-size-m));
+  display: block;
+  max-inline-size: calc(2 * var(--panel-width) + var(--kbq-size-xxl));
+  margin-inline: auto;
+  padding: var(--kbq-size-4xl) var(--kbq-size-xxl) var(--kbq-size-7xl);
+  color: var(--kbq-foreground-contrast);
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kbq-size-s);
+}
+
+.intro {
+  flex-wrap: wrap;
+  gap: var(--kbq-size-l);
+  margin-block-end: var(--kbq-size-xxl);
+
+  h1 {
+    text-wrap: balance;
+  }
+}
+
+.examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, min(100%, var(--panel-width)));
+  justify-content: center;
+  gap: var(--kbq-size-xxl);
+}
+
+.slow {
+  --demo-motion-scale: 10;
+}
+
+section {
+  padding: var(--kbq-size-m);
+  border-radius: var(--kbq-size-l);
+  background: var(--kbq-background-card);
+  box-shadow: var(--kbq-shadow-card);
+
+  header {
+    padding: var(--kbq-size-xxs) var(--kbq-size-m) var(--kbq-size-m);
+  }
+}
+
+.count,
+.hint {
+  color: var(--kbq-foreground-contrast-secondary);
+}
+
+.count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+// ngModel writes the initial values after the options have been created.
+.smooth-selection.ng-pristine > kbq-list-option::before {
+  transition: none;
+}
+
+.channels {
+  --kbq-list-size-container-padding-vertical: var(--kbq-size-xs);
+  --kbq-typography-text-normal-font-feature-settings: 'ss01', 'ss02', 'zero';
+  --kbq-typography-text-compact-font-feature-settings: var(
+    --kbq-typography-text-normal-font-feature-settings
+  );
+  --kbq-typography-text-compact-letter-spacing: 0px;
+
+  > kbq-list-option {
+    align-items: flex-start;
+  }
+
+  .kbq-icon {
+    letter-spacing: 0;
+  }
+
+  [kbq-list-option-caption] {
+    display: block;
+  }
+}
+
+// Align the text's 20px first line with the 16px checkbox and icon.
+:host .channels > kbq-list-option ::ng-deep > .kbq-list-text {
+  margin-block-start: calc(-1 * var(--kbq-size-3xs));
+}
+
+.hint {
+  margin-block-start: var(--kbq-size-l);
+  text-wrap: pretty;
+}
+
+article {
+  max-inline-size: 72ch;
+  margin-block-start: var(--kbq-size-4xl);
+
+  h2 + p,
+  p + p {
+    margin-block-start: var(--kbq-size-m);
+  }
+
+  p + h2 {
+    margin-block-start: var(--kbq-size-3xl);
+  }
+
+  code {
+    padding-inline: var(--kbq-size-xxs);
+    border-radius: var(--kbq-size-xxs);
+    background: var(--kbq-background-bg-secondary);
+    font: var(--kbq-typography-text-compact-font-size) var(--kbq-font-family-mono);
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 600px) {
+  :host {
+    padding: var(--kbq-size-xxl) var(--kbq-size-l) var(--kbq-size-4xl);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  kbq-toggle {
+    display: none;
+  }
+}

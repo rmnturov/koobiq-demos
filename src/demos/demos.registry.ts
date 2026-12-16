@@ -6,6 +6,12 @@ import { DemoEntry } from './demo.types';
 /** The only place where demos are wired into the app. One entry per demo. */
 export const DEMOS: readonly DemoEntry[] = [
     {
+        slug: 'list-selection',
+        title: 'Выделение в List',
+        description: 'Плавное объединение фона выбранных строк и отдельная подсветка при наведении',
+        loadComponent: () => import('./list-selection/list-selection.demo').then((m) => m.ListSelectionDemo)
+    },
+    {
         slug: 'markdown-playground',
         title: 'Markdown-стили',
         description: 'Типографика Koobiq в статье, чейнджлоге и примерах соседства элементов',
