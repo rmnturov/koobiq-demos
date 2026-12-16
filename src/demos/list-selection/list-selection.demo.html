@@ -1,0 +1,91 @@
+<header class="intro">
+  <h1 class="kbq-headline">Плавное выделение строк</h1>
+  <kbq-toggle [(checked)]="slow">Замедлить анимацию</kbq-toggle>
+</header>
+
+<div class="examples" [class.slow]="slow()">
+  <section>
+    <header>
+      <h2 class="kbq-subheading" id="columns">Столбцы таблицы</h2>
+      <span class="count kbq-text-compact"
+        >{{ selectedColumns().length }} из {{ columns.length }}</span
+      >
+    </header>
+    <kbq-list-selection
+      class="smooth-selection"
+      multiple="checkbox"
+      aria-labelledby="columns"
+      [(ngModel)]="selectedColumns"
+    >
+      @for (column of columns; track column) {
+        <kbq-list-option [value]="column">{{ column }}</kbq-list-option>
+      }
+    </kbq-list-selection>
+  </section>
+
+  <section>
+    <header>
+      <h2 class="kbq-subheading" id="channels">Каналы уведомлений</h2>
+      <span class="count kbq-text-compact"
+        >{{ selectedChannels().length }} из {{ channels.length }}</span
+      >
+    </header>
+    <kbq-list-selection
+      class="smooth-selection channels"
+      multiple="checkbox"
+      aria-labelledby="channels"
+      [(ngModel)]="selectedChannels"
+    >
+      @for (channel of channels; track channel.name) {
+        <kbq-list-option [value]="channel.name">
+          <i [kbq-icon]="channel.icon" aria-hidden="true"></i>
+          {{ channel.name }}
+          <span kbq-list-option-caption>{{ channel.caption }}</span>
+        </kbq-list-option>
+      }
+    </kbq-list-selection>
+  </section>
+</div>
+<p class="hint kbq-text-normal">
+  Чтобы соединить группы, выберите «Приоритет». Чтобы разделить группу, снимите отметку с Telegram.
+</p>
+
+<article class="kbq-text-normal">
+  <h2 class="kbq-title">Как это работает</h2>
+  <p>
+    В режиме <code>multiple="checkbox"</code> компонент <code>kbq-list-selection</code> сам
+    добавляет выбранным строкам класс <code>kbq-selected</code>. Выбор можно переключить щелчком по
+    чекбоксу или по всей строке. С клавиатуры используйте ↑ и ↓ для перемещения и пробел для выбора.
+  </p>
+  <p>
+    <strong>Общий фон.</strong> Каждая строка рисует свою часть заливки на слое
+    <code>::before</code>. Если выбран сосед сверху, заливка растёт вниз, если снизу — вверх. Между
+    двумя выбранными строками края сходятся к центру. При снятии отметки они расходятся. Меняется
+    только видимая часть слоя через <code>clip-path</code>, поэтому текст и чекбоксы остаются на
+    месте. Заливка появляется и сливается с соседней за 100 мс, а исчезает за 50 мс.
+  </p>
+  <p>
+    <strong>Наведение.</strong> Слой <code>::after</code> мгновенно подсвечивает всю строку. Пока
+    указатель над строкой, цвет этого слоя остаётся прежним даже при нажатии. Под ним плавно
+    меняется заливка выбранных строк. Только она заполняет зазор 2 пикселя между соседями.
+  </p>
+  <h2 class="kbq-title">Как перенести в List</h2>
+  <p>
+    В примере класс <code>smooth-selection</code> подключает стили из
+    <code>_list-selection.scss</code> к вертикальному списку. Важно, чтобы элементы
+    <code>kbq-list-option</code> шли подряд в одном контейнере. Так CSS видит выбранных соседей даже
+    у строк разной высоты.
+  </p>
+  <p>
+    В <code>list.scss</code> селекторы <code>+</code> и <code>:has(+ .kbq-selected)</code> уже
+    убирают скругления на стыках. С их помощью можно задать и направление перехода. В
+    <code>_list-theme.scss</code> цвета выбора и наведения нужно применить к отдельным слоям,
+    оставив фон самой строки прозрачным. Шаблон и логика выбора остаются прежними.
+  </p>
+  <p>
+    Для появления и слияния фона используйте <code>--kbq-duration-s</code> и
+    <code>--kbq-easing-enter</code>, для снятия выделения — <code>--kbq-duration-xs</code> и
+    <code>--kbq-easing-exit</code>. Скругления возвращаются в последнюю четверть анимации снятия с
+    кривой <code>--kbq-easing-normal</code>.
+  </p>
+</article>
