@@ -11,8 +11,8 @@
 .smooth-selection {
   // Use fallbacks until the installed design-tokens package includes these motion tokens.
   // https://github.com/koobiq/design-tokens/blob/3f868595019f4b28ac17e02a0414d45c9d013556/packages/design-tokens/web/properties/motion.json5
-  --fill-enter: calc(var(--kbq-duration-s, 100ms) * var(--demo-motion-scale, 1));
-  --fill-exit: calc(var(--kbq-duration-xs, 50ms) * var(--demo-motion-scale, 1));
+  --fill-enter: calc(var(--kbq-duration-l, 150ms) * var(--demo-motion-scale, 1));
+  --fill-exit: calc(var(--kbq-duration-s, 100ms) * var(--demo-motion-scale, 1));
   --fill-row-gap: var(--kbq-size-3xs);
 
   > kbq-list-option {
@@ -25,7 +25,7 @@
     isolation: isolate;
 
     --fill-duration: var(--fill-exit);
-    --fill-easing: var(--kbq-easing-exit, cubic-bezier(0.2, 0, 1, 0.9));
+    --fill-easing: var(--kbq-easing-normal, cubic-bezier(0.2, 0, 0.38, 0.9));
     --fill-focus-width: var(--kbq-list-size-container-focus-outline-width, var(--kbq-size-3xs));
     --fill-row-edge: calc(-1 * var(--fill-focus-width));
     --fill-join-edge: calc(var(--fill-row-edge) - var(--fill-row-gap) / 2);
@@ -37,8 +37,8 @@
     --fill-top-radius: var(--fill-radius);
     --fill-bottom-radius: var(--fill-radius);
     // Close a seam as soon as the neighbor is selected. Round it again after the neighbor recedes.
-    --fill-corner-restoration: calc(var(--fill-exit) * 0.25)
-      var(--kbq-easing-normal, cubic-bezier(0.2, 0, 0.38, 0.9)) calc(var(--fill-exit) * 0.75);
+    --fill-corner-restoration: calc(var(--fill-exit) * 0.25) var(--fill-easing)
+      calc(var(--fill-exit) * 0.75);
     --fill-top-transition: var(--fill-corner-restoration);
     --fill-bottom-transition: var(--fill-corner-restoration);
 
@@ -102,7 +102,6 @@
 
     &.kbq-selected {
       --fill-duration: var(--fill-enter);
-      --fill-easing: var(--kbq-easing-enter, cubic-bezier(0, 0, 0.38, 0.9));
       --tip-radius: var(--kbq-size-xs);
       // The moving curves finish beyond the outer edge so the List's corner shape takes over.
       --upper-start: calc(-1 * var(--tip-radius));
