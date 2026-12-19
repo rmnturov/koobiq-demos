@@ -1,0 +1,52 @@
+:host {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.demo-cell__content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+
+  > :is(span, a) {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.demo-cell__edit-indicator {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 50%;
+  inset-inline-end: 0;
+  display: grid;
+  inline-size: calc(var(--kbq-size-l) + 2 * var(--kbq-size-xs));
+  block-size: calc(var(--kbq-size-l) + 2 * var(--kbq-size-xs));
+  place-items: center;
+  overflow: hidden;
+  border-radius: calc(var(--kbq-size-border-radius) + var(--kbq-size-border-width));
+  background: var(--kbq-background-card);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.demo-cell__edit-indicator-inner {
+  display: grid;
+  padding: var(--kbq-size-xs);
+  place-items: center;
+  transition: background-color 120ms ease-out;
+}
+
+.demo-cell__edit-indicator:hover .demo-cell__edit-indicator-inner {
+  background-color: var(--kbq-states-background-transparent-hover);
+}

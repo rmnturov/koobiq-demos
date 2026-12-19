@@ -1,0 +1,100 @@
+@use './grid-appearance';
+
+@include grid-appearance.grid-appearance;
+
+:host {
+  display: block;
+  padding: var(--kbq-size-l) var(--kbq-size-xxl) 400px;
+}
+
+section {
+  max-inline-size: 1040px;
+  margin-inline: auto;
+}
+
+.example-heading {
+  margin-block: 0 var(--kbq-size-m);
+}
+
+section:first-of-type > .example-heading {
+  margin-block-start: var(--kbq-size-xxl);
+}
+
+section + section {
+  margin-block-start: var(--kbq-size-5xl);
+}
+
+.article-copy {
+  max-inline-size: 640px;
+  margin-block-start: var(--kbq-size-xxl);
+}
+
+.demo-settings {
+  margin-block-end: var(--kbq-size-l);
+}
+
+:host ::ng-deep {
+  .grid-cell-edit-demo__grid--incident-focus {
+    .ag-cell.demo-editable-cell {
+      padding-block: 0;
+      transition: background-color 120ms ease-out;
+
+      &:is(:hover, :focus-within) {
+        background-color: var(--kbq-states-background-transparent-hover);
+      }
+
+      .ag-cell-value {
+        inline-size: 100%;
+        block-size: 100%;
+      }
+    }
+
+    &:not(.grid-cell-edit-demo__grid--edit-indicator-hidden)
+      .demo-editable-cell:is(:hover, :focus-within) {
+      .demo-cell__content {
+        mask-image: linear-gradient(
+          to right,
+          #000 calc(100% - 72px),
+          transparent calc(100% - 40px)
+        );
+      }
+
+      .demo-cell__edit-indicator {
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+
+    .ag-cell.demo-editable-cell:has(.demo-cell__link:focus-visible) {
+      box-shadow: none;
+      outline: none;
+
+      .demo-cell__content {
+        overflow: visible;
+        mask-image: none;
+      }
+
+      .demo-cell__edit-indicator {
+        display: none;
+      }
+    }
+
+    .ag-cell-inline-editing .demo-cell__edit-indicator,
+    &.grid-cell-edit-demo__grid--edit-indicator-hidden .demo-cell__edit-indicator {
+      display: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .demo-editable-cell,
+      .demo-cell__edit-indicator-inner {
+        transition-duration: 0ms;
+      }
+    }
+  }
+}
+
+@media (max-width: 520px) {
+  :host {
+    padding-inline: var(--kbq-size-m);
+  }
+}
