@@ -1,0 +1,85 @@
+<kbq-content-panel-container
+  #panelContainer="kbqContentPanelContainer"
+  class="grid-cell-edit-demo__table-panel-container"
+  [width]="400"
+  [minWidth]="400"
+  [maxWidth]="640"
+  [opened]="quickViewObject() !== null"
+  [disableCloseByEscape]="true"
+  (openedChange)="onPanelOpenedChange($event)"
+  (keydown.escape)="onPanelEscape($event, panelContainer)"
+>
+  <div
+    class="grid-cell-edit-demo__focus-entry"
+    [class.grid-cell-edit-demo__focus-entry--pointer]="navigationInput() === 'pointer'"
+    demoGridTabStop
+    role="group"
+    [attr.aria-label]="entryLabel()"
+    (pointerdown)="navigationInput.set('pointer')"
+    (keydown)="onKeyDown($event)"
+    (gridBodyFocus)="onEntryFocus($event)"
+    (gridTab)="onTab($event)"
+  >
+    <ag-grid-angular
+      class="grid-cell-edit-demo__grid ag-theme-koobiq grid-cell-edit-demo__grid--compact-selection"
+      [class.grid-cell-edit-demo__grid--row-navigation]="navigationMode() === 'row'"
+      [class.grid-cell-edit-demo__grid--cell-navigation]="navigationMode() === 'cell'"
+      kbqAgGridTheme
+      kbqAgGridSettingsMenu
+      [kbqAgGridSettingsMenuItems]="independent() ? columnsSettingsMenuItems : undefined"
+      kbqAgGridSelectRowsByShiftClick
+      kbqAgGridSelectRowsByCtrlClick
+      [kbqAgGridThemeDisableCellFocusStyles]="navigationMode() === 'row'"
+      [demoGridShiftSelection]="isRowNavigation"
+      [attr.aria-label]="gridLabel()"
+      [columnDefs]="columnDefs"
+      [defaultColDef]="independent() ? defaultColDef : sortableDefaultColDef"
+      [rowData]="rows"
+      [rowClassRules]="rowClassRules"
+      [getRowId]="getRowId"
+      [tabIndex]="-1"
+      [rowSelection]="rowSelection"
+      [selectionColumnDef]="independent() ? selectionColumnDef : sortableSelectionColumnDef"
+      [navigateToNextCell]="navigateByArrow"
+      [navigateToNextHeader]="navigateByHeader"
+      [headerHeight]="44"
+      [rowHeight]="40"
+      [domLayout]="'autoHeight'"
+      [animateRows]="false"
+      [suppressMovableColumns]="true"
+      (gridReady)="onGridReady($event)"
+      (gridSizeChanged)="onGridSizeChanged($event)"
+      (columnResized)="onColumnResized($event)"
+      (gridShiftSelection)="navigationInput.set('keyboard')"
+      (cellFocused)="onCellFocused($event)"
+      (cellKeyDown)="onCellKeyDown($event)"
+      (rowClicked)="onRowClicked($event)"
+    />
+    <div #gridTabEnd tabindex="0"></div>
+  </div>
+  <kbq-content-panel #quickViewPanel>
+    <kbq-content-panel-header>
+      <div kbqContentPanelHeaderTitle>{{ quickViewObject()?.system }}</div>
+    </kbq-content-panel-header>
+    <kbq-content-panel-body>
+      @if (quickViewObject(); as object) {
+        <kbq-dl class="grid-cell-edit-demo__object-details" [vertical]="true">
+          <kbq-dt>Идентификатор</kbq-dt>
+          <kbq-dd>{{ object.id }}</kbq-dd>
+          <kbq-dt>Тип объекта</kbq-dt>
+          <kbq-dd>{{ object.objectType }}</kbq-dd>
+          <kbq-dt>Адрес</kbq-dt>
+          <kbq-dd>{{ object.address }}</kbq-dd>
+          <kbq-dt>Ответственный</kbq-dt>
+          <kbq-dd>{{ object.owner }}</kbq-dd>
+          <kbq-dt>Событие безопасности</kbq-dt>
+          <kbq-dd>{{ object.event }}</kbq-dd>
+          <kbq-dt>Описание</kbq-dt>
+          <kbq-dd>{{ object.description }}</kbq-dd>
+          <kbq-dt>Последняя активность</kbq-dt>
+          <kbq-dd>{{ object.lastSeen }}</kbq-dd>
+        </kbq-dl>
+      }
+    </kbq-content-panel-body>
+  </kbq-content-panel>
+</kbq-content-panel-container>

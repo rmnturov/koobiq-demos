@@ -1,0 +1,115 @@
+<section aria-labelledby="alerts-grid-title">
+  <h2 class="example-heading kbq-title" id="alerts-grid-title">
+    Навигация по строкам и отметка флажками
+  </h2>
+  <div
+    class="grid-cell-edit-demo__focus-entry"
+    demoGridTabStop
+    [class.grid-cell-edit-demo__focus-entry--pointer]="alertNavigationInput() === 'pointer'"
+    (gridBodyFocus)="onAlertGridEntry(alertGrid.api, $event)"
+    (gridTab)="alertNavigationInput.set('keyboard')"
+    (keydown)="onAlertGridKeydown($event)"
+    (pointerdown)="alertNavigationInput.set('pointer')"
+  >
+    <ag-grid-angular
+      #alertGrid
+      class="grid-cell-edit-demo__grid ag-theme-koobiq grid-cell-edit-demo__grid--selection grid-cell-edit-demo__grid--compact-selection"
+      kbqAgGridTheme
+      kbqAgGridSettingsMenu
+      [kbqAgGridSettingsMenuItems]="columnsSettingsMenuItems"
+      kbqAgGridSelectRowsByShiftClick
+      kbqAgGridThemeDisableCellFocusStyles
+      [demoGridShiftSelection]="true"
+      kbqAgGridSelectRowsByCtrlClick
+      [attr.aria-label]="alertGridLabel"
+      (gridReady)="$event.api.setGridAriaProperty('label', alertGridLabel)"
+      (cellFocused)="rememberBodyFocus($event)"
+      (gridShiftSelection)="alertNavigationInput.set('keyboard')"
+      [columnDefs]="alertColumnDefs"
+      [defaultColDef]="alertDefaultColDef"
+      [rowData]="alertRows"
+      [getRowId]="getAlertRowId"
+      [rowSelection]="rowSelection"
+      [selectionColumnDef]="selectionColumnDef"
+      [navigateToNextCell]="navigateAlertByRow"
+      [tabIndex]="-1"
+      [headerHeight]="44"
+      [rowHeight]="40"
+      [domLayout]="'autoHeight'"
+      [animateRows]="false"
+      [suppressMovableColumns]="true"
+    />
+    <div #gridTabEnd tabindex="0"></div>
+  </div>
+  <article class="article-copy">
+    <kbq-markdown [markdownText]="descriptions.alerts" />
+  </article>
+</section>
+
+<section aria-labelledby="row-cell-grid-title">
+  <h2 class="example-heading kbq-title" id="row-cell-grid-title">Навигация по строкам и ячейкам</h2>
+  <demo-object-signals-grid />
+  <article class="article-copy">
+    <kbq-markdown [markdownText]="descriptions.rowCell" />
+  </article>
+</section>
+
+<section aria-labelledby="independent-focus-grid-title">
+  <h2 class="example-heading kbq-title" id="independent-focus-grid-title">
+    Независимый фокус и выбранная строка
+  </h2>
+  <demo-object-signals-grid [independent]="true" />
+  <article class="article-copy">
+    <kbq-markdown [markdownText]="descriptions.independent" />
+  </article>
+</section>
+
+<section aria-labelledby="incident-grid-title">
+  <h2 class="example-heading kbq-title" id="incident-grid-title">Изменение ячеек по клику</h2>
+  <div class="demo-settings">
+    <kbq-checkbox [checked]="showEditIndicator()" (change)="showEditIndicator.set($event.checked)">
+      Показывать карандаш при наведении и фокусе
+    </kbq-checkbox>
+  </div>
+  <div
+    #incidentEntry
+    class="grid-cell-edit-demo__focus-entry"
+    demoGridTabStop
+    (gridBodyFocus)="focusIncidentBody(incidentGrid.api, $event, incidentEntry)"
+    (gridTab)="onIncidentTab($event, incidentGrid.api)"
+  >
+    <ag-grid-angular
+      #incidentGrid
+      class="grid-cell-edit-demo__grid grid-cell-edit-demo__grid--incident-focus ag-theme-koobiq"
+      [class.grid-cell-edit-demo__grid--edit-indicator-hidden]="!showEditIndicator()"
+      kbqAgGridTheme
+      kbqAgGridSettingsMenu
+      [attr.aria-label]="incidentGridLabel"
+      (gridReady)="onIncidentGridReady($event, incidentEntry)"
+      (cellFocused)="rememberBodyFocus($event)"
+      [columnDefs]="incidentColumnDefs"
+      [defaultColDef]="incidentDefaultColDef"
+      [rowData]="incidentRows"
+      [getRowId]="getIncidentRowId"
+      [tabIndex]="-1"
+      [headerHeight]="44"
+      [rowHeight]="40"
+      [domLayout]="'autoHeight'"
+      [animateRows]="false"
+      [singleClickEdit]="true"
+      [suppressStartEditOnTab]="true"
+      [suppressMovableColumns]="true"
+    />
+    <div #gridTabEnd tabindex="0"></div>
+  </div>
+  <article class="article-copy">
+    <kbq-markdown [markdownText]="descriptions.incident" />
+  </article>
+</section>
+
+<section aria-labelledby="grid-shortcuts-title">
+  <h2 class="example-heading kbq-title" id="grid-shortcuts-title">Общие принципы и шорткаты</h2>
+  <article class="article-copy">
+    <kbq-markdown [markdownText]="descriptions.common" />
+  </article>
+</section>

@@ -6,6 +6,12 @@ import { DemoEntry } from './demo.types';
 /** The only place where demos are wired into the app. One entry per demo. */
 export const DEMOS: readonly DemoEntry[] = [
     {
+        slug: 'grid-cell-edit',
+        title: 'Навигация в гриде',
+        description: 'Переход по строкам и ячейкам с клавиатуры, редактирование и быстрый просмотр',
+        loadComponent: () => import('./grid-cell-edit/grid-cell-edit.demo').then((m) => m.GridCellEditDemo)
+    },
+    {
         slug: 'list-selection',
         title: 'Выделение в List',
         description: 'Плавное объединение фона выбранных строк и отдельная подсветка при наведении',

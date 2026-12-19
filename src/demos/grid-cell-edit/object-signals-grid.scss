@@ -1,0 +1,67 @@
+@use './grid-appearance';
+
+@include grid-appearance.grid-appearance;
+
+:host {
+  display: block;
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+
+.grid-cell-edit-demo__table-panel-container {
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: auto;
+}
+
+.grid-cell-edit-demo__object-details {
+  padding-block-end: var(--kbq-size-5xl);
+}
+
+:host ::ng-deep {
+  .grid-cell-edit-demo__table-panel-container > .kbq-content-panel-container__panel {
+    padding-block-end: 0;
+  }
+
+  // Keep the pinned columns and some scrollable content visible while resizing the panel.
+  @container (width > 760px) {
+    .grid-cell-edit-demo__table-panel-container {
+      --grid-min-width: 344px;
+
+      > .kbq-content-panel-container__scrollbar {
+        min-width: var(--grid-min-width);
+      }
+
+      > .kbq-content-panel-container__panel {
+        max-width: min(640px, 100% - var(--grid-min-width) - var(--kbq-size-l)) !important;
+      }
+    }
+  }
+
+  // At this width a docked panel would leave too little room for both the system and selection columns.
+  @container (max-width: 760px) {
+    .grid-cell-edit-demo__table-panel-container {
+      flex-direction: column;
+
+      > .kbq-content-panel-container__scrollbar {
+        margin-right: 0 !important;
+      }
+
+      > .kbq-content-panel-container__panel {
+        position: relative;
+        inline-size: 100% !important;
+        min-inline-size: 0 !important;
+        max-inline-size: none !important;
+        block-size: auto;
+        padding-inline: 0;
+      }
+    }
+  }
+
+  .grid-cell-edit-demo__focus-entry--pointer
+    .ag-cell.ag-cell-focus:not(.ag-cell-range-selected):focus-within {
+    border-color: transparent;
+    box-shadow: none;
+    outline: none;
+  }
+}
