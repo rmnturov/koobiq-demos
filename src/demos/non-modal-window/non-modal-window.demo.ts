@@ -1,10 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject, Injector } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  Injector,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqMarkdown } from '@koobiq/components/markdown';
 import { KbqModalService, ModalSize } from '@koobiq/components/modal';
-import { DemoWindow } from './demo-window';
+import { DemoWindow, incidentId } from './demo-window';
 import { ModalExample } from './modal-example';
-import { WindowGroup } from './window-group';
+import { OpenWindow, WindowGroup } from './window-group';
 
 @Component({
   selector: 'app-non-modal-window',
@@ -13,14 +21,37 @@ import { WindowGroup } from './window-group';
   styleUrl: './non-modal-window.demo.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class NonModalWindowDemo extends WindowGroup {
+export class NonModalWindowDemo extends WindowGroup implements OnInit {
   private readonly modal = inject(KbqModalService);
   private readonly injector = inject(Injector);
   protected savedNote = '';
 
-  constructor() {
-    super();
-    this.open('simple');
+  @ViewChild('incidentLauncher', { read: ElementRef, static: true })
+  private incidentLauncher!: ElementRef<HTMLButtonElement>;
+
+  ngOnInit(): void {
+    if (new URLSearchParams(location.search).get('incident') === incidentId) {
+      this.open('incident', this.incidentLauncher.nativeElement);
+    } else {
+      this.open('simple');
+    }
+  }
+
+  protected openIncident(): void {
+    this.setIncidentInUrl(true);
+    this.open('incident', this.incidentLauncher.nativeElement);
+  }
+
+  protected override close(item: OpenWindow, event: Event): void {
+    if (item.kind === 'incident') this.setIncidentInUrl(false);
+    super.close(item, event);
+  }
+
+  private setIncidentInUrl(visible: boolean): void {
+    const url = new URL(location.href);
+    if (visible) url.searchParams.set('incident', incidentId);
+    else url.searchParams.delete('incident');
+    history.replaceState(history.state, '', url);
   }
 
   protected openModal(event: Event): void {
@@ -42,7 +73,7 @@ export class NonModalWindowDemo extends WindowGroup {
 
 ## Работа с несколькими окнами
 
-При загрузке страницы открыто одно простое окно. Остальные окна открываются поверх него.
+По умолчанию при загрузке страницы открыто одно простое окно. Если в ссылке указан инцидент, сразу открываются его детали.
 
 Чтобы вывести окно на передний план, нажмите на его видимую часть или переведите в него фокус с клавиатуры. Остальные окна сохраняют положение, введенные данные и место прокрутки.
 
@@ -54,7 +85,23 @@ export class NonModalWindowDemo extends WindowGroup {
 
 Повторное нажатие на кнопку выводит соответствующее окно на передний план и возвращает фокус на последний активный элемент внутри него. Окно сохраняет положение на экране и место в порядке обхода с клавиатуры. В форме сохраняется введенный текст. Если окно закрыто, кнопка открывает новое.
 
-Информационные окна можно открывать несколько раз. Например, в двух окнах **Длинный текст** можно читать разные части статьи.
+Повторный вызов деталей того же инцидента возвращает фокус в открытое окно. Для других информационных окон можно открыть несколько экземпляров. Например, в двух окнах **Длинный текст** можно читать разные части статьи.
+
+## Начальное положение окна
+
+По умолчанию первое окно открывается по центру доступной области страницы под верхней панелью. На узком экране оно открывается у нижнего края, чтобы оставить место для кнопок. Когда открыто несколько окон, в демо они появляются с небольшим смещением друг относительно друга.
+
+Для каждого типа окна разработчик может задать начальное положение. Например, детали строки таблицы можно открывать справа, чтобы слева оставались видны названия строк.
+
+## Восстановление положения по ссылке
+
+В примере **Детали инцидента** в URL указан номер инцидента. После перетаскивания браузер сохраняет положение окна на этом устройстве. Координаты не попадают в ссылку и не передаются на сервер.
+
+При открытии ссылки окно появляется там, где вы его оставили. Если на экране стало меньше места, окно сдвигается ровно настолько, чтобы поместиться в видимой области.
+
+Если сохраненных координат нет или они недоступны, окно открывается в заданном начальном положении. Если оно не задано, действует правило по умолчанию. Поэтому по одной и той же ссылке в другом браузере откроется тот же инцидент, а положение окна может отличаться.
+
+Чтобы проверить восстановление, нажмите **Детали инцидента**, перетащите окно и обновите страницу. При закрытии окна номер инцидента исчезает из URL. Сохраненное положение остается в браузере.
 
 ## Перетаскивание
 

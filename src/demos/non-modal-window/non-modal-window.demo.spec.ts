@@ -42,6 +42,29 @@ describe('non-modal windows', () => {
     expect(dialogs()[0]).toBe(dialog);
   });
 
+  it('opens the linked incident and keeps unrelated URL state when closing and reopening it', () => {
+    const url = location.href;
+    try {
+      history.replaceState(history.state, '', '?other=1&incident=1042#details');
+      const { dialogs, click, escape } = render();
+      expect(dialogs()).toHaveLength(1);
+      const [details] = dialogs();
+      expect(details.querySelector('h2')!.textContent).toContain('1042');
+      expect(document.activeElement).toBe(details);
+      click('Детали инцидента');
+      expect(dialogs()).toEqual([details]);
+      escape(details);
+      expect(location.search).toBe('?other=1');
+      expect(location.hash).toBe('#details');
+      expect(document.activeElement?.textContent?.trim()).toBe('Детали инцидента');
+      click('Детали инцидента');
+      expect(location.search).toBe('?other=1&incident=1042');
+      expect(location.hash).toBe('#details');
+    } finally {
+      history.replaceState(history.state, '', url);
+    }
+  });
+
   it('raises the same form with its draft, focus and F6 order intact', () => {
     const { root, dialogs, click, escape } = render();
     const opener = root.querySelectorAll<HTMLButtonElement>('.examples button')[2];
@@ -136,7 +159,7 @@ describe('non-modal windows', () => {
     const windowControls = [simple, form, grip].flatMap((dialog) =>
       Array.from(dialog.querySelectorAll('button, input')),
     );
-    expect(controls).toEqual([...openers.slice(0, 3), ...windowControls, ...openers.slice(3)]);
+    expect(controls).toEqual([...openers.slice(0, 4), ...windowControls, ...openers.slice(4)]);
   });
 
   function pressF6(options: KeyboardEventInit = {}) {

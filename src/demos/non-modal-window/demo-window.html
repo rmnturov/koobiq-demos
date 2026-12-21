@@ -11,6 +11,7 @@
   [style.--offset.px]="offset()"
   cdkDrag
   cdkDragBoundary=".windows"
+  (cdkDragEnded)="rememberPosition()"
   (pointerdown)="activated.emit()"
   (focusin)="activated.emit()"
   (keydown.escape)="$event.preventDefault(); closed.emit($event)"
@@ -105,6 +106,17 @@
         @case ('simple') {
           Потяните за шапку, чтобы переместить окно. При прокрутке страницы оно останется на месте.
           <p class="shortcut">F6 и Shift + F6 переключают фокус между окнами и страницей.</p>
+        }
+        @case ('incident') {
+          <kbq-dl [verticalBreakpoint]="240" [dtWidth]="100">
+            <kbq-dt>Событие</kbq-dt>
+            <kbq-dd>Несколько неудачных попыток входа</kbq-dd>
+            <kbq-dt>Статус</kbq-dt>
+            <kbq-dd>На проверке</kbq-dd>
+          </kbq-dl>
+          <p class="shortcut">
+            Перетащите окно и обновите страницу. Окно откроется на том же месте.
+          </p>
         }
         @case ('child') {
           Перетащите окно за шапку. F6 переключает фокус между модальным окном и его дочерними

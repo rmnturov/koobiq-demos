@@ -5,6 +5,7 @@
       <button #firstLauncher kbq-button (click)="open('simple', $event)">Простое окно</button>
       <button kbq-button (click)="open('long', $event)">Длинный текст</button>
       <button kbq-button (click)="open('form', $event, savedNote)">Форма с рукояткой</button>
+      <button #incidentLauncher kbq-button (click)="openIncident()">Детали инцидента</button>
     </div>
   </div>
   <!-- Keep native Tab order through the windows between the two button groups. -->
@@ -15,6 +16,7 @@
         [kind]="item.kind"
         [layer]="item.layer"
         [offset]="item.offset"
+        [positionKey]="item.kind === 'incident' ? 'non-modal-window:incident-details' : undefined"
         [initialNote]="item.initialNote ?? ''"
         (activated)="activate(item.id)"
         (noteChanged)="savedNote = $event"

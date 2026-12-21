@@ -1,7 +1,7 @@
 import { Directive, ElementRef, inject, signal, viewChild, viewChildren } from '@angular/core';
 import { DemoWindow, WindowKind } from './demo-window';
 
-interface OpenWindow {
+export interface OpenWindow {
   id: number;
   kind: WindowKind;
   layer: number;
@@ -61,11 +61,12 @@ export abstract class WindowGroup {
     (this.lastFocus.get(area) ?? fallback).focus();
   }
 
-  protected open(kind: WindowKind, event?: Event, initialNote?: string): void {
+  protected open(kind: WindowKind, trigger?: Event | HTMLElement, initialNote?: string): void {
     // WebKit can activate a launcher without focusing it first.
-    const launcher = event?.currentTarget instanceof HTMLElement ? event.currentTarget : undefined;
+    const target = trigger instanceof Event ? trigger.currentTarget : trigger;
+    const launcher = target instanceof HTMLElement ? target : undefined;
     if (launcher) this.lastFocus.set(this.host, launcher);
-    if (kind === 'form' || kind === 'padding') {
+    if (kind === 'form' || kind === 'padding' || kind === 'incident') {
       const existing = this.windows().find((item) => item.kind === kind);
       if (existing) {
         this.activate(existing.id);

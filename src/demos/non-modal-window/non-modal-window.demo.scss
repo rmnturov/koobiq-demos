@@ -27,6 +27,22 @@
   }
 }
 
+// Keep the launchers above the initial window when the first group wraps to three rows.
+@media (max-width: 380px) {
+  .controls {
+    padding: var(--kbq-size-s) var(--kbq-size-m);
+  }
+
+  .controls,
+  .group {
+    row-gap: var(--kbq-size-s);
+  }
+
+  .examples {
+    gap: var(--kbq-size-xxs);
+  }
+}
+
 .article-copy {
   --kbq-md-typography-md-h1-font-weight: 700;
   --kbq-md-typography-md-h2-font-weight: 700;
