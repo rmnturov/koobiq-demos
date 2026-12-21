@@ -32,6 +32,11 @@ section {
   &:focus-visible {
     outline: 2px solid var(--kbq-states-line-focus-theme);
   }
+
+  // An already focused dialog can retain :focus-visible throughout a pointer drag.
+  &:is(.pointer-input, .cdk-drag-dragging) {
+    outline: none;
+  }
 }
 
 // Keep the launch buttons above the initial window when the controls wrap.

@@ -1,3 +1,4 @@
+import { InputModalityDetector } from '@angular/cdk/a11y';
 import { CdkDrag, CdkDragHandle, Point } from '@angular/cdk/drag-drop';
 import {
   afterNextRender,
@@ -12,6 +13,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { KbqButtonModule } from '@koobiq/components/button';
 import {
   KbqOverflowShadowBottom,
@@ -57,6 +59,10 @@ export class DemoWindow {
   readonly initialPosition = input<Point>();
   readonly positionKey = input<string>();
   protected readonly position = signal<Point | undefined>(undefined);
+  private readonly inputModality = inject(InputModalityDetector);
+  protected readonly modality = toSignal(this.inputModality.modalityChanged, {
+    initialValue: this.inputModality.mostRecentModality,
+  });
   private readonly drag = viewChild.required(CdkDrag);
   private readonly viewport = viewChild('overflow', { read: ElementRef<HTMLElement> });
   readonly rememberLastFocus = input(true);

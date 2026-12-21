@@ -145,6 +145,22 @@ describe('non-modal windows', () => {
     }
   });
 
+  it('hides the window focus ring on mouse input without losing keyboard focus', () => {
+    const { dialogs, sync } = render();
+    const [dialog] = dialogs();
+    dialog
+      .querySelector('header')!
+      .dispatchEvent(new MouseEvent('mousedown', { bubbles: true, buttons: 1, detail: 1 }));
+    sync();
+    expect(document.activeElement).toBe(dialog);
+    expect(dialog.classList.contains('pointer-input')).toBe(true);
+    pressF6();
+    pressF6({ shiftKey: true });
+    sync();
+    expect(document.activeElement).toBe(dialog);
+    expect(dialog.classList.contains('pointer-input')).toBe(false);
+  });
+
   it('keeps windows in opening order between page controls even when another window is raised', () => {
     const { root, dialogs, click, sync } = render();
     click('Форма с рукояткой');
