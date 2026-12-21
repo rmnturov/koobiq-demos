@@ -40,37 +40,64 @@ describe('non-modal windows', () => {
     expect(dialogs()[0]).toBe(dialog);
   });
 
-  it('raises the existing simple window and restores focus without changing the F6 order', () => {
+  it('raises the same form with its draft, focus and F6 order intact', () => {
     const { root, dialogs, click, escape } = render();
-    const [simple] = dialogs();
-    const opener = root.querySelector('button')!;
-    opener.focus();
-    click('Простое окно');
-    expect(dialogs()).toEqual([simple]);
-    expect(document.activeElement).toBe(simple);
-
-    const close = simple.querySelector('button')!;
-    close.focus();
+    const opener = root.querySelectorAll<HTMLButtonElement>('.examples button')[2];
     click('Форма с рукояткой');
-    const form = dialogs()[1];
+    const [simple, form] = dialogs();
+    const field = form.querySelector('input')!;
+    field.value = 'Черновик';
+    click('Длинный текст');
+    const long = dialogs()[2];
     opener.focus();
-    click('Простое окно');
-    expect(dialogs()).toEqual([simple, form]);
-    expect(document.activeElement).toBe(close);
-    expect(Number(simple.style.zIndex)).toBeGreaterThan(Number(form.style.zIndex));
+    click('Форма с рукояткой');
+    expect(dialogs()).toEqual([simple, form, long]);
+    expect(document.activeElement).toBe(field);
+    expect(field.value).toBe('Черновик');
+    expect(Number(form.style.zIndex)).toBeGreaterThan(Number(long.style.zIndex));
     pressF6();
-    expect(document.activeElement).toBe(form.querySelector('input'));
+    expect(document.activeElement).toBe(long);
     pressF6();
     expect(document.activeElement).toBe(opener);
 
-    click('Простое окно');
-    escape(close);
-    expect(dialogs()).toEqual([form]);
+    const cancel = form.querySelector<HTMLButtonElement>('footer button:last-child')!;
+    cancel.focus();
+    opener.focus();
+    click('Форма с рукояткой');
+    expect(document.activeElement).toBe(cancel);
+    escape(cancel);
     expect(document.activeElement).toBe(opener);
-    click('Простое окно');
+    click('Форма с рукояткой');
+    expect(dialogs()).toHaveLength(3);
+    const fresh = dialogs()[2];
+    expect(fresh).not.toBe(form);
+    expect(document.activeElement).toBe(fresh.querySelector('input'));
+    expect(fresh.querySelector('input')!.value).toBe('');
+  });
+
+  it('reuses the delete confirmation independently of the open form', () => {
+    const { dialogs, click, escape } = render();
+    click('За верхний отступ');
+    const [simple, confirmation] = dialogs();
+    const cancel = confirmation.querySelector<HTMLButtonElement>('footer button:last-child')!;
+    click('Форма с рукояткой');
+    const form = dialogs()[2];
+    click('За верхний отступ');
+    expect(dialogs()).toEqual([simple, confirmation, form]);
+    expect(document.activeElement).toBe(cancel);
+    expect(Number(confirmation.style.zIndex)).toBeGreaterThan(Number(form.style.zIndex));
+    escape(cancel);
+    expect(dialogs()).toEqual([simple, form]);
+  });
+
+  it('ignores repeated form activation before the first render', () => {
+    const { root, dialogs, sync } = render();
+    const opener = root.querySelectorAll<HTMLButtonElement>('.examples button')[2];
+    opener.click();
+    opener.click();
+    sync();
     expect(dialogs()).toHaveLength(2);
-    expect(dialogs()[1]).not.toBe(simple);
-    expect(document.activeElement).toBe(dialogs()[1]);
+    expect(document.activeElement).toBe(dialogs()[1].querySelector('input'));
   });
 
   it('keeps the Markdown specification on the page outside the floating windows', () => {
@@ -86,7 +113,7 @@ describe('non-modal windows', () => {
   it('moves focus into the initial window and each newly opened text window', () => {
     const { dialogs, click } = render();
     expect(document.activeElement).toBe(dialogs()[0]);
-    for (const name of ['Длинный текст', 'За рукоятку']) {
+    for (const name of ['Длинный текст', 'За рукоятку', 'Простое окно']) {
       click(name);
       expect(document.activeElement).toBe(dialogs().at(-1));
     }
@@ -258,27 +285,19 @@ describe('non-modal windows', () => {
     expect(dialogs()).toContain(grip);
   });
 
-  it('raises windows on focus and pointer down without losing form values', () => {
+  it('keeps multiple simple windows and raises them on focus and pointer down', () => {
     const { dialogs, click, sync } = render();
-    click('Форма с рукояткой');
-    click('Форма с рукояткой');
-    expect(dialogs()).toHaveLength(3);
-    const [, first, second] = dialogs();
+    click('Простое окно');
+    expect(dialogs()).toHaveLength(2);
+    const [first, second] = dialogs();
     const layer = (dialog: HTMLElement) => Number(dialog.style.zIndex);
     expect(layer(second)).toBeGreaterThan(layer(first));
-    first.querySelector('input')!.value = 'Один';
-    second.querySelector('input')!.value = 'Два';
-    first.querySelector('input')!.focus();
+    first.querySelector('button')!.focus();
     sync();
     expect(layer(first)).toBeGreaterThan(layer(second));
     second.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     sync();
     expect(layer(second)).toBeGreaterThan(layer(first));
-    expect(
-      dialogs()
-        .slice(1)
-        .map((d) => d.querySelector('input')!.value),
-    ).toEqual(['Один', 'Два']);
   });
 
   it('returns focus to the opener after closing the form', () => {
