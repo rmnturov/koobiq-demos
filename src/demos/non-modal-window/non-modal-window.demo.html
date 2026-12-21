@@ -14,6 +14,20 @@
       <button #padding kbq-button (click)="open('padding')">За верхний отступ</button>
     </div>
   </div>
+  <!-- Keep native Tab order: launchers, windows in opening order, then the page field. -->
+  <div class="windows">
+    @for (item of windows(); track item.id) {
+      <app-demo-window
+        [id]="item.id"
+        [kind]="item.kind"
+        [layer]="item.layer"
+        [offset]="item.offset"
+        (activated)="activate(item.id)"
+        (applied)="field.value = $event"
+        (closed)="close(item, $event)"
+      />
+    }
+  </div>
   <div class="examples" role="group" aria-labelledby="page-controls">
     <span id="page-controls" class="kbq-text-compact">На странице</span>
     <div class="group">
@@ -29,19 +43,5 @@
 <div class="canvas" aria-hidden="true">
   @for (mark of marks; track mark) {
     <div class="mark">{{ mark }} px</div>
-  }
-</div>
-
-<div class="windows">
-  @for (item of windows(); track item.id) {
-    <app-demo-window
-      [id]="item.id"
-      [kind]="item.kind"
-      [layer]="item.layer"
-      [offset]="item.offset"
-      (activated)="activate(item.id)"
-      (applied)="field.value = $event"
-      (closed)="close(item, $event)"
-    />
   }
 </div>

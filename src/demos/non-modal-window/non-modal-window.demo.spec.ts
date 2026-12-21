@@ -38,6 +38,30 @@ describe('non-modal windows', () => {
     expect(dialogs()).toEqual([dialog]);
   });
 
+  it('keeps windows in opening order between page controls even when another window is raised', () => {
+    const { root, dialogs, click, sync } = render();
+    click('Форма с рукояткой');
+    click('За рукоятку');
+    const [simple, form, grip] = dialogs();
+    simple.querySelector('button')!.focus();
+    sync();
+
+    const controls = Array.from(
+      root.querySelectorAll<HTMLElement>('button, input, [tabindex="0"]'),
+    );
+    const lastOpener = controls.findIndex(
+      (control) => control.textContent?.trim() === 'За верхний отступ',
+    );
+    const pageField = root.querySelector('[aria-label="Поле на странице"]')!;
+    const windowControls = [simple, form, grip].flatMap((dialog) =>
+      Array.from(dialog.querySelectorAll('button, input')),
+    );
+    expect(controls[lastOpener + 1]).toBe(windowControls[0]);
+    expect(controls.slice(lastOpener + 1, -2)).toEqual(windowControls);
+    expect(controls.at(-2)).toBe(pageField);
+    expect(controls.at(-1)?.textContent?.trim()).toBe('Счётчик +1');
+  });
+
   it('uses the full header by default and only the grip on the form', () => {
     const { dialogs, click } = render();
     click('Длинный текст');
@@ -100,7 +124,7 @@ describe('non-modal windows', () => {
     const text = dialogs()[1].querySelector('input')!;
     text.value = 'Пример';
     text.dispatchEvent(new Event('input'));
-    const field = root.querySelector('input')!;
+    const field = root.querySelector<HTMLInputElement>('[aria-label="Поле на странице"]')!;
     expect(field.value).toBe('');
     click('Применить');
     expect(field.value).toBe('Пример');

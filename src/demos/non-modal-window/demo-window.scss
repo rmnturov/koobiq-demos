@@ -24,7 +24,10 @@ section {
   background: var(--kbq-modal-container-background);
   box-shadow: var(--kbq-modal-container-shadow);
   color: var(--kbq-modal-content-text-color);
-  outline: none;
+  &:focus-visible {
+    outline: 2px solid var(--kbq-states-line-focus-theme);
+    outline-offset: 2px;
+  }
 }
 
 // Keep the launch buttons above the initial window when the controls wrap.

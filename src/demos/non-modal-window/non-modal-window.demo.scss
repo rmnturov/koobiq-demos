@@ -20,6 +20,7 @@
 
 .examples {
   display: grid;
+  isolation: isolate;
   gap: var(--kbq-size-s);
 
   > span {
@@ -34,6 +35,16 @@ kbq-form-field {
 output {
   min-width: 2ch;
   font-variant-numeric: tabular-nums;
+}
+
+// If a window covers a focused control, show the group together with its label.
+.examples:has(:focus-visible) {
+  z-index: 2;
+  background: var(--kbq-background-bg);
+  box-shadow:
+    0 0 0 var(--kbq-size-s) var(--kbq-background-bg),
+    0 0 0 calc(var(--kbq-size-s) + 1px) var(--kbq-line-contrast-less);
+  border-radius: var(--kbq-size-xs);
 }
 
 .canvas {
