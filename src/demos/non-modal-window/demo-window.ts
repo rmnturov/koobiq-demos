@@ -21,7 +21,7 @@ import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
 import { KbqScrollbar } from '@koobiq/components/scrollbar';
 
-export type WindowKind = 'simple' | 'form' | 'long' | 'grip' | 'padding';
+export type WindowKind = 'simple' | 'form' | 'long' | 'grip' | 'padding' | 'child';
 
 @Component({
   selector: 'app-demo-window',
@@ -56,11 +56,13 @@ export class DemoWindow {
   );
   protected readonly titles = {
     simple: 'Простое окно',
+    child: 'Немодальное окно',
     form: 'Форма',
     long: 'Длинный текст',
     grip: 'Свойства файла',
     padding: 'Удалить заметку?',
   };
+  protected readonly titleId = computed(() => `window-title-${this.kind()}-${this.id()}`);
   readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
 
   protected readonly field = viewChild('field', { read: ElementRef<HTMLInputElement> });

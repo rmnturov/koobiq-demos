@@ -1,4 +1,6 @@
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { KBQ_ANIMATIONS_CONFIG } from '@koobiq/components/core';
 import { NonModalWindowDemo } from './non-modal-window.demo';
 
 describe('non-modal windows', () => {
@@ -147,6 +149,55 @@ describe('non-modal windows', () => {
     document.activeElement!.dispatchEvent(event);
     return event.defaultPrevented;
   }
+
+  it('keeps focus and child windows inside the modal until their parent closes', async () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: KBQ_ANIMATIONS_CONFIG, useValue: { animationsDisabled: true } }],
+    });
+    const { click, dialogs, root } = render();
+    const [pageWindow] = dialogs();
+    const app = TestBed.inject(ApplicationRef);
+    const settle = async () => {
+      app.tick();
+      await app.whenStable();
+    };
+    click('Открыть модальное окно');
+    await settle();
+    const modal = document.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]')!;
+    expect(modal).toBeTruthy();
+    expect(root.closest('[inert]')).toBeTruthy();
+    const launcher = modal.querySelector<HTMLButtonElement>('kbq-modal-footer button')!;
+    launcher.click();
+    await settle();
+    const child = modal.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(document.activeElement).toBe(child);
+    expect(pressF6()).toBe(true);
+    expect(document.activeElement).toBe(launcher);
+    pressF6({ shiftKey: true });
+    expect(document.activeElement).toBe(child);
+    child.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        keyCode: 27,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await settle();
+    expect(child.isConnected).toBe(false);
+    expect(document.activeElement).toBe(launcher);
+    launcher.click();
+    await settle();
+    const nextChild = modal.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(nextChild.isConnected).toBe(true);
+    modal.querySelector<HTMLButtonElement>('.kbq-modal-close')!.click();
+    await settle();
+    expect(modal.isConnected).toBe(false);
+    expect(nextChild.isConnected).toBe(false);
+    expect(root.closest('[inert]')).toBeNull();
+    expect(document.activeElement?.textContent?.trim()).toBe('Открыть модальное окно');
+    expect(dialogs()).toEqual([pageWindow]);
+  });
 
   it('cycles by window in both directions and remembers focus within each area', () => {
     const { root, dialogs, click, sync } = render();

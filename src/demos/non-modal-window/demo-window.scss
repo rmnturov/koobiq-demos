@@ -42,6 +42,13 @@ section {
   }
 }
 
+// Leave the parent's launcher accessible on short screens.
+@media (max-height: 720px) {
+  section.child {
+    margin-block-end: 0;
+  }
+}
+
 header {
   display: flex;
   align-items: center;

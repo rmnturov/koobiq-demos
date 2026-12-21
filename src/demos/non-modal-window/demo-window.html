@@ -3,20 +3,21 @@
   class="kbq-modal"
   role="dialog"
   tabindex="-1"
-  [attr.aria-labelledby]="headerless() ? null : 'window-title-' + id()"
+  [attr.aria-labelledby]="headerless() ? null : titleId()"
   [attr.aria-label]="headerless() ? titles[kind()] : null"
   [class.headerless]="headerless()"
+  [class.child]="kind() === 'child'"
   [style.z-index]="layer()"
   [style.--offset.px]="offset()"
   cdkDrag
   cdkDragBoundary=".windows"
   (pointerdown)="activated.emit()"
   (focusin)="activated.emit()"
-  (keydown.escape)="closed.emit($event)"
+  (keydown.escape)="$event.preventDefault(); closed.emit($event)"
 >
   @if (kind() === 'long') {
     <header cdkDragHandle [kbqOverflowShadowTop]="overflow">
-      <h2 class="kbq-title" [id]="'window-title-' + id()">{{ titles[kind()] }}</h2>
+      <h2 class="kbq-title" [id]="titleId()">{{ titles[kind()] }}</h2>
     </header>
     <kbq-scrollbar
       #overflow="kbqOverflowShadowContainer"
@@ -81,11 +82,11 @@
         <span class="vertical-grip" cdkDragHandle aria-hidden="true">
           <i kbq-icon="kbq-grip-vertical_16"></i>
         </span>
-        <h2 class="kbq-title" [id]="'window-title-' + id()">{{ titles[kind()] }}</h2>
+        <h2 class="kbq-title" [id]="titleId()">{{ titles[kind()] }}</h2>
       </header>
     } @else {
       <header cdkDragHandle>
-        <h2 class="kbq-title" [id]="'window-title-' + id()">{{ titles[kind()] }}</h2>
+        <h2 class="kbq-title" [id]="titleId()">{{ titles[kind()] }}</h2>
       </header>
     }
     @if (kind() !== 'padding') {
@@ -104,6 +105,11 @@
         @case ('simple') {
           Потяните за шапку, чтобы переместить окно. При прокрутке страницы оно останется на месте.
           <p class="shortcut">F6 и Shift + F6 переключают фокус между окнами и страницей.</p>
+        }
+        @case ('child') {
+          Перетащите окно за шапку. F6 переключает фокус между модальным окном и его дочерними
+          окнами.
+          <p class="shortcut">Esc закроет только это окно.</p>
         }
         @case ('grip') {
           <kbq-dl [verticalBreakpoint]="240" [dtWidth]="100">
