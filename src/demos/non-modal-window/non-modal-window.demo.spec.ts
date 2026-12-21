@@ -29,13 +29,15 @@ describe('non-modal windows', () => {
     expect(
       document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent?.trim(),
     ).toBeTruthy();
-    click('Счётчик +1');
-    expect(root.querySelector('output')!.textContent.trim()).toBe('1');
-    const input = root.querySelector('input')!;
-    input.focus();
-    expect(document.activeElement).toBe(input);
-    escape(input);
+    expect(root.querySelector('input, output')).toBeNull();
+    const opener = root.querySelector('button')!;
+    opener.focus();
+    expect(document.activeElement).toBe(opener);
+    escape(opener);
     expect(dialogs()).toEqual([dialog]);
+    click('Простое окно');
+    expect(dialogs()).toHaveLength(2);
+    expect(dialogs()[0]).toBe(dialog);
   });
 
   it('keeps windows in opening order between page controls even when another window is raised', () => {
@@ -49,17 +51,11 @@ describe('non-modal windows', () => {
     const controls = Array.from(
       root.querySelectorAll<HTMLElement>('button, input, [tabindex="0"]'),
     );
-    const lastOpener = controls.findIndex(
-      (control) => control.textContent?.trim() === 'За верхний отступ',
-    );
-    const pageField = root.querySelector('[aria-label="Поле на странице"]')!;
+    const openers = Array.from(root.querySelectorAll('.examples button'));
     const windowControls = [simple, form, grip].flatMap((dialog) =>
       Array.from(dialog.querySelectorAll('button, input')),
     );
-    expect(controls[lastOpener + 1]).toBe(windowControls[0]);
-    expect(controls.slice(lastOpener + 1, -2)).toEqual(windowControls);
-    expect(controls.at(-2)).toBe(pageField);
-    expect(controls.at(-1)?.textContent?.trim()).toBe('Счётчик +1');
+    expect(controls).toEqual([...openers.slice(0, 3), ...windowControls, ...openers.slice(3)]);
   });
 
   function pressF6(options: KeyboardEventInit = {}) {
@@ -78,13 +74,13 @@ describe('non-modal windows', () => {
     click('Форма с рукояткой');
     click('За рукоятку');
     const [simple, form, grip] = dialogs();
-    const pageField = root.querySelector<HTMLInputElement>('[aria-label="Поле на странице"]')!;
+    const pageButton = root.querySelectorAll<HTMLButtonElement>('.examples button')[1];
     const formField = form.querySelector('input')!;
     const done = grip.querySelector<HTMLButtonElement>('footer button')!;
     formField.focus();
     formField.value = 'Пример';
     done.focus();
-    pageField.focus();
+    pageButton.focus();
     expect(pressF6()).toBe(true);
     expect(document.activeElement).toBe(simple);
     pressF6();
@@ -94,8 +90,8 @@ describe('non-modal windows', () => {
     pressF6();
     expect(document.activeElement).toBe(done);
     pressF6();
-    expect(document.activeElement).toBe(pageField);
-    for (const target of [done, formField, simple, pageField]) {
+    expect(document.activeElement).toBe(pageButton);
+    for (const target of [done, formField, simple, pageButton]) {
       expect(pressF6({ shiftKey: true })).toBe(true);
       expect(document.activeElement).toBe(target);
     }
@@ -173,16 +169,13 @@ describe('non-modal windows', () => {
     ).toEqual(['Один', 'Два']);
   });
 
-  it('applies text only from the submitted form and restores focus to its opener', () => {
-    const { root, dialogs, click } = render();
+  it('returns focus to the opener after closing the form', () => {
+    const { dialogs, click, sync } = render();
     click('Форма с рукояткой');
-    const text = dialogs()[1].querySelector('input')!;
-    text.value = 'Пример';
-    text.dispatchEvent(new Event('input'));
-    const field = root.querySelector<HTMLInputElement>('[aria-label="Поле на странице"]')!;
-    expect(field.value).toBe('');
-    click('Применить');
-    expect(field.value).toBe('Пример');
+    const form = dialogs()[1];
+    form.querySelector('input')!.focus();
+    form.querySelector<HTMLButtonElement>('footer button')!.click();
+    sync();
     expect(dialogs()).toHaveLength(1);
     expect(document.activeElement?.textContent?.trim()).toBe('Форма с рукояткой');
   });

@@ -37,7 +37,6 @@ export class DemoWindow {
   readonly offset = input.required<number>();
   readonly activated = output<void>();
   readonly closed = output<Event>();
-  readonly applied = output<string>();
   protected readonly headerless = computed(
     () => this.kind() === 'grip' || this.kind() === 'padding',
   );
@@ -49,7 +48,6 @@ export class DemoWindow {
     padding: 'Окно без шапки с перетаскиванием за верхний отступ',
   };
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
-  protected draft = '';
 
   constructor() {
     afterNextRender(() => {

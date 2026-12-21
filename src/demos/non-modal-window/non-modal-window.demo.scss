@@ -28,15 +28,6 @@
   }
 }
 
-kbq-form-field {
-  width: 200px;
-}
-
-output {
-  min-width: 2ch;
-  font-variant-numeric: tabular-nums;
-}
-
 // If a window covers a focused control, show the group together with its label.
 .examples:has(:focus-visible) {
   z-index: 2;

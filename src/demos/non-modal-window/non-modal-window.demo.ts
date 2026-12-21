@@ -7,8 +7,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { KbqFormFieldModule } from '@koobiq/components/form-field';
-import { KbqInputModule } from '@koobiq/components/input';
 import { DemoWindow, WindowKind } from './demo-window';
 
 interface OpenWindow {
@@ -25,7 +23,7 @@ interface OpenWindow {
     '(document:keydown.f6)': 'switchArea($event, 1)',
     '(document:keydown.shift.f6)': 'switchArea($event, -1)',
   },
-  imports: [DemoWindow, KbqButtonModule, KbqFormFieldModule, KbqInputModule],
+  imports: [DemoWindow, KbqButtonModule],
   templateUrl: './non-modal-window.demo.html',
   styleUrl: './non-modal-window.demo.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,7 +42,6 @@ export class NonModalWindowDemo {
     { id: 1, kind: 'simple', layer: 1, offset: 0 },
   ]);
   protected readonly marks = Array.from({ length: 16 }, (_, index) => index * 160);
-  protected count = 0;
 
   private areaOf(target: HTMLElement): HTMLElement {
     return target.closest<HTMLElement>('[role="dialog"]') ?? this.host;
