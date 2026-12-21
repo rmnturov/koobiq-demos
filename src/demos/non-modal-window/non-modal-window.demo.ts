@@ -1,17 +1,8 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  inject,
-  Injector,
-  OnInit,
-  ViewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqMarkdown } from '@koobiq/components/markdown';
-import { KbqModalService, ModalSize } from '@koobiq/components/modal';
 import { DemoWindow, incidentId } from './demo-window';
-import { ModalExample } from './modal-example';
+import { injectModalLauncher } from './modal-example';
 import { OpenWindow, WindowGroup } from './window-group';
 
 @Component({
@@ -22,8 +13,7 @@ import { OpenWindow, WindowGroup } from './window-group';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NonModalWindowDemo extends WindowGroup implements OnInit {
-  private readonly modal = inject(KbqModalService);
-  private readonly injector = inject(Injector);
+  protected readonly openModal = injectModalLauncher(1);
   protected savedNote = '';
 
   @ViewChild('incidentLauncher', { read: ElementRef, static: true })
@@ -52,19 +42,6 @@ export class NonModalWindowDemo extends WindowGroup implements OnInit {
     if (visible) url.searchParams.set('incident', incidentId);
     else url.searchParams.delete('incident');
     history.replaceState(history.state, '', url);
-  }
-
-  protected openModal(event: Event): void {
-    // WebKit does not always focus a button when clicked. Modal restores the previous focus.
-    if (event.currentTarget instanceof HTMLElement) {
-      event.currentTarget.focus({ preventScroll: true });
-    }
-    this.modal.open({
-      injector: this.injector,
-      kbqComponent: ModalExample,
-      kbqSize: ModalSize.Small,
-      kbqStyle: { maxWidth: 'calc(100% - 16px)' },
-    });
   }
 
   protected readonly articleText = `# Немодальное окно
@@ -131,7 +108,9 @@ export class NonModalWindowDemo extends WindowGroup implements OnInit {
 
 Немодальное окно, открытое из модального, становится его дочерним окном. Оно располагается над затемнением. С родительским и дочерними окнами можно работать одновременно.
 
-Клавиша **F6** и сочетание **Shift+F6** переключают фокус только между модальным окном и его дочерними окнами. Клавиша **Esc** в дочернем окне закрывает только его. Вместе с родительским окном закрываются все дочерние окна.
+Если из модального окна открыть еще одно модальное окно, первое и его дочерние окна временно недоступны. Клавиша **F6** и сочетание **Shift+F6** переключают фокус только между верхним модальным окном и его дочерними окнами.
+
+Клавиша **Esc** в дочернем окне закрывает только его. Вместе с модальным окном закрываются все его дочерние окна. Предыдущее модальное окно и его дочерние окна снова доступны.
 
 ## Принятые ограничения
 

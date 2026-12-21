@@ -190,7 +190,7 @@ describe('non-modal windows', () => {
     return event.defaultPrevented;
   }
 
-  it('keeps focus and child windows inside the modal until their parent closes', async () => {
+  async function openParentModal() {
     TestBed.configureTestingModule({
       providers: [{ provide: KBQ_ANIMATIONS_CONFIG, useValue: { animationsDisabled: true } }],
     });
@@ -204,6 +204,11 @@ describe('non-modal windows', () => {
     click('Открыть модальное окно');
     await settle();
     const modal = document.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]')!;
+    return { modal, root, pageWindow, dialogs, settle };
+  }
+
+  it('keeps focus and child windows inside the modal until their parent closes', async () => {
+    const { modal, root, pageWindow, dialogs, settle } = await openParentModal();
     expect(modal).toBeTruthy();
     expect(root.closest('[inert]')).toBeTruthy();
     const launcher = modal.querySelector<HTMLButtonElement>('kbq-modal-footer button')!;
@@ -237,6 +242,54 @@ describe('non-modal windows', () => {
     expect(root.closest('[inert]')).toBeNull();
     expect(document.activeElement?.textContent?.trim()).toBe('Открыть модальное окно');
     expect(dialogs()).toEqual([pageWindow]);
+  });
+
+  it('limits F6 and child cleanup to the topmost modal', async () => {
+    const { modal: first, pageWindow, settle } = await openParentModal();
+    const [openChild, openNested] =
+      first.querySelectorAll<HTMLButtonElement>('kbq-modal-footer button');
+    openChild.click();
+    await settle();
+    const firstChild = first.querySelector<HTMLElement>('section[role="dialog"]')!;
+    openNested.click();
+    await settle();
+    const second = document.querySelectorAll<HTMLElement>('app-modal-example')[1];
+    expect(first.closest('[inert]')).toBeTruthy();
+    const actions = second.querySelectorAll<HTMLButtonElement>('kbq-modal-footer button');
+    expect(actions).toHaveLength(1);
+    const launcher = actions[0];
+    expect(document.activeElement).toBe(launcher);
+    launcher.click();
+    await settle();
+    const secondChild = second.querySelector<HTMLElement>('section[role="dialog"]')!;
+    expect(secondChild.getAttribute('aria-labelledby')).not.toBe(
+      firstChild.getAttribute('aria-labelledby'),
+    );
+    expect(document.activeElement).toBe(secondChild);
+    pressF6();
+    expect(document.activeElement).toBe(launcher);
+    pressF6({ shiftKey: true });
+    expect(document.activeElement).toBe(secondChild);
+    pressF6();
+    launcher.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        keyCode: 27,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await settle();
+    expect(secondChild.isConnected).toBe(false);
+    expect(second.isConnected).toBe(false);
+    expect(first.closest('[inert]')).toBeNull();
+    expect(document.activeElement).toBe(openNested);
+    pressF6();
+    expect(document.activeElement).toBe(firstChild);
+    first.querySelector<HTMLButtonElement>('.kbq-modal-close')!.click();
+    await settle();
+    expect(firstChild.isConnected).toBe(false);
+    expect(pageWindow.isConnected).toBe(true);
   });
 
   it('cycles by window in both directions and remembers focus within each area', () => {

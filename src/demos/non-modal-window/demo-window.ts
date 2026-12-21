@@ -1,4 +1,4 @@
-import { InputModalityDetector } from '@angular/cdk/a11y';
+import { _IdGenerator, InputModalityDetector } from '@angular/cdk/a11y';
 import { CdkDrag, CdkDragHandle, Point } from '@angular/cdk/drag-drop';
 import {
   afterNextRender,
@@ -83,7 +83,7 @@ export class DemoWindow {
     grip: 'Свойства файла',
     padding: 'Удалить заметку?',
   };
-  protected readonly titleId = computed(() => `window-title-${this.kind()}-${this.id()}`);
+  protected readonly titleId = inject(_IdGenerator).getId('window-title-');
   readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
 
   protected readonly field = viewChild('field', { read: ElementRef<HTMLInputElement> });
