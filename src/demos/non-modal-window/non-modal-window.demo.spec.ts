@@ -40,6 +40,15 @@ describe('non-modal windows', () => {
     expect(dialogs()[0]).toBe(dialog);
   });
 
+  it('moves focus into the initial window and each newly opened text window', () => {
+    const { dialogs, click } = render();
+    expect(document.activeElement).toBe(dialogs()[0]);
+    for (const name of ['Длинный текст', 'За рукоятку', 'Простое окно']) {
+      click(name);
+      expect(document.activeElement).toBe(dialogs().at(-1));
+    }
+  });
+
   it('keeps windows in opening order between page controls even when another window is raised', () => {
     const { root, dialogs, click, sync } = render();
     click('Форма с рукояткой');
@@ -76,10 +85,10 @@ describe('non-modal windows', () => {
     const [simple, form, grip] = dialogs();
     const pageButton = root.querySelectorAll<HTMLButtonElement>('.examples button')[1];
     const formField = form.querySelector('input')!;
-    const done = grip.querySelector<HTMLButtonElement>('footer button')!;
+    const close = grip.querySelector<HTMLButtonElement>('.close')!;
     formField.focus();
     formField.value = 'Пример';
-    done.focus();
+    close.focus();
     pageButton.focus();
     expect(pressF6()).toBe(true);
     expect(document.activeElement).toBe(simple);
@@ -88,10 +97,10 @@ describe('non-modal windows', () => {
     expect(document.activeElement).toBe(formField);
     expect(Number(form.style.zIndex)).toBeGreaterThan(Number(simple.style.zIndex));
     pressF6();
-    expect(document.activeElement).toBe(done);
+    expect(document.activeElement).toBe(close);
     pressF6();
     expect(document.activeElement).toBe(pageButton);
-    for (const target of [done, formField, simple, pageButton]) {
+    for (const target of [close, formField, simple, pageButton]) {
       expect(pressF6({ shiftKey: true })).toBe(true);
       expect(document.activeElement).toBe(target);
     }
@@ -111,6 +120,66 @@ describe('non-modal windows', () => {
     escape(simple);
     expect(pressF6()).toBe(false);
     expect(pressF6({ shiftKey: true })).toBe(false);
+  });
+
+  it('uses only a close icon for short text and a footer close button for long text', () => {
+    const { dialogs, click } = render();
+    click('Длинный текст');
+    const [simple, long] = dialogs();
+    expect(simple.querySelector('footer')).toBeNull();
+    expect(simple.querySelector('.close')).toBeTruthy();
+    expect(long.querySelector('.close')).toBeNull();
+    expect(long.querySelector('footer')?.textContent?.trim()).toBe('Закрыть');
+    click('Закрыть');
+    expect(dialogs()).toEqual([simple]);
+  });
+
+  it('shows a description list without a footer in the window with the horizontal grip', () => {
+    const { dialogs, click } = render();
+    click('За рукоятку');
+    const grip = dialogs()[1];
+    expect(grip.querySelectorAll('kbq-dl kbq-dt').length).toBeGreaterThan(1);
+    expect(grip.querySelectorAll('kbq-dd')).toHaveLength(grip.querySelectorAll('kbq-dt').length);
+    expect(grip.querySelector('footer')).toBeNull();
+    expect(grip.querySelector('.close')).toBeTruthy();
+  });
+
+  it('focuses the input on open and keeps only saved text across forms', () => {
+    const { dialogs, click } = render();
+    const openForm = () => {
+      click('Форма с рукояткой');
+      const field = dialogs()[1].querySelector('input')!;
+      expect(document.activeElement).toBe(field);
+      return field;
+    };
+    openForm().value = 'Заметка';
+    click('Сохранить');
+    const field = openForm();
+    expect(field.value).toBe('Заметка');
+    field.value = 'Не сохранять';
+    click('Отмена');
+    expect(openForm().value).toBe('Заметка');
+  });
+
+  it('focuses Cancel on deletion and clears the saved note only on confirmation', () => {
+    const { dialogs, click } = render();
+    click('Форма с рукояткой');
+    dialogs()[1].querySelector('input')!.value = 'Пример';
+    click('Сохранить');
+    click('За верхний отступ');
+    const confirm = dialogs()[1];
+    expect(confirm.querySelector('.close')).toBeNull();
+    const actions = Array.from(confirm.querySelectorAll('footer button'));
+    expect(actions.map((action) => action.textContent.trim())).toEqual(['Удалить', 'Отмена']);
+    expect(document.activeElement).toBe(actions[1]);
+    click('Отмена');
+    click('Форма с рукояткой');
+    expect(dialogs()[1].querySelector('input')!.value).toBe('Пример');
+    click('Отмена');
+    click('За верхний отступ');
+    click('Удалить');
+    click('Форма с рукояткой');
+    expect(dialogs()[1].querySelector('input')!.value).toBe('');
   });
 
   it('uses the full header by default and only the grip on the form', () => {

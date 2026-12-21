@@ -14,6 +14,7 @@ interface OpenWindow {
   kind: WindowKind;
   layer: number;
   offset: number;
+  initialNote?: string;
 }
 
 @Component({
@@ -38,6 +39,7 @@ export class NonModalWindowDemo {
   private readonly padding = viewChild.required('padding', { read: ElementRef<HTMLButtonElement> });
   private nextId = 2;
   private topLayer = 1;
+  protected savedNote = '';
   protected readonly windows = signal<OpenWindow[]>([
     { id: 1, kind: 'simple', layer: 1, offset: 0 },
   ]);
@@ -70,10 +72,14 @@ export class NonModalWindowDemo {
   }
 
   protected open(kind: WindowKind): void {
+    // WebKit can activate a launcher without focusing it first.
+    this.lastFocus.set(this.host, this[kind]().nativeElement);
     const id = this.nextId++;
     const layer = ++this.topLayer;
     const offset = ((id - 1) % 5) * 48;
-    this.windows.update((items) => [...items, { id, kind, layer, offset }]);
+    // A save in another window must not overwrite an open form's draft.
+    const initialNote = kind === 'form' ? this.savedNote : undefined;
+    this.windows.update((items) => [...items, { id, kind, layer, offset, initialNote }]);
   }
 
   protected activate(id: number): void {

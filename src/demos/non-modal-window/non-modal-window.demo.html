@@ -15,7 +15,9 @@
         [kind]="item.kind"
         [layer]="item.layer"
         [offset]="item.offset"
+        [initialNote]="item.initialNote ?? ''"
         (activated)="activate(item.id)"
+        (noteChanged)="savedNote = $event"
         (closed)="close(item, $event)"
       />
     }

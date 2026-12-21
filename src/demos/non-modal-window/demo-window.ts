@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
+import { KbqDlModule } from '@koobiq/components/dl';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
@@ -22,6 +23,7 @@ export type WindowKind = 'simple' | 'form' | 'long' | 'grip' | 'padding';
     CdkDrag,
     CdkDragHandle,
     KbqButtonModule,
+    KbqDlModule,
     KbqIconModule,
     KbqFormFieldModule,
     KbqInputModule,
@@ -35,6 +37,8 @@ export class DemoWindow {
   readonly kind = input.required<WindowKind>();
   readonly layer = input.required<number>();
   readonly offset = input.required<number>();
+  readonly initialNote = input('');
+  readonly noteChanged = output<string>();
   readonly activated = output<void>();
   readonly closed = output<Event>();
   protected readonly headerless = computed(
@@ -44,14 +48,18 @@ export class DemoWindow {
     simple: 'Простое окно',
     form: 'Форма',
     long: 'Длинный текст',
-    grip: 'Окно без шапки с горизонтальной рукояткой',
-    padding: 'Окно без шапки с перетаскиванием за верхний отступ',
+    grip: 'Свойства файла',
+    padding: 'Удалить заметку?',
   };
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
 
+  protected readonly field = viewChild('field', { read: ElementRef<HTMLInputElement> });
+  private readonly cancel = viewChild('cancel', { read: ElementRef<HTMLButtonElement> });
+
   constructor() {
     afterNextRender(() => {
-      if (this.id() !== 1) this.dialog().nativeElement.focus({ preventScroll: true });
+      const target = this.field() ?? this.cancel() ?? this.dialog();
+      target.nativeElement.focus({ preventScroll: true });
     });
   }
 }

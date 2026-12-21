@@ -33,15 +33,17 @@
       <h2 class="kbq-title" [id]="'window-title-' + id()">{{ titles[kind()] }}</h2>
     </header>
   }
-  <button
-    class="close"
-    kbq-button
-    kbqStyle="transparent"
-    aria-label="Закрыть"
-    (click)="closed.emit($event)"
-  >
-    <i kbq-icon="kbq-xmark_16"></i>
-  </button>
+  @if (kind() !== 'long' && kind() !== 'padding') {
+    <button
+      class="close"
+      kbq-button
+      kbqStyle="transparent"
+      aria-label="Закрыть"
+      (click)="closed.emit($event)"
+    >
+      <i kbq-icon="kbq-xmark_16"></i>
+    </button>
+  }
   @let longText = kind() === 'long';
   <div
     class="body kbq-text-normal"
@@ -56,21 +58,30 @@
         <p class="shortcut">F6 и Shift + F6 переключают фокус между окнами и страницей.</p>
       }
       @case ('grip') {
-        Перетащите окно за горизонтальную рукоятку по центру верхнего края.
+        <kbq-dl [verticalBreakpoint]="240" [dtWidth]="100">
+          <kbq-dt>Имя файла</kbq-dt>
+          <kbq-dd>Отчёт за июнь.pdf</kbq-dd>
+          <kbq-dt>Размер</kbq-dt>
+          <kbq-dd>2,4 МБ</kbq-dd>
+          <kbq-dt>Автор</kbq-dt>
+          <kbq-dd>Анна Волкова</kbq-dd>
+          <kbq-dt>Изменён</kbq-dt>
+          <kbq-dd>30 июня 2026 г.</kbq-dd>
+        </kbq-dl>
       }
       @case ('padding') {
-        Перетащите окно за свободное место между верхним краем и текстом.
+        Удалить сохранённую заметку? Восстановить её не получится.
       }
       @case ('form') {
-        <label [for]="'text-' + id()">Текст</label>
+        <label [for]="'text-' + id()">Текст заметки</label>
         <kbq-form-field>
-          <input kbqInput [id]="'text-' + id()" />
+          <input #field kbqInput [id]="'text-' + id()" [value]="initialNote()" />
         </kbq-form-field>
       }
       @case ('long') {
         <p>
-          Прокрутите текст внутри окна. Заголовок и кнопки останутся на месте. Чтобы прокрутить саму
-          страницу, переместите указатель за пределы окна.
+          Прокрутите текст внутри окна. Заголовок и кнопка «Закрыть» останутся на месте. Чтобы
+          прокрутить саму страницу, переместите указатель за пределы окна.
         </p>
         <h3 class="kbq-subheading">Перемещение окна</h3>
         <p>
@@ -107,10 +118,31 @@
       }
     }
   </div>
-  <footer>
-    <button kbq-button color="contrast" (click)="closed.emit($event)">Готово</button>
-    @if (kind() === 'simple' || kind() === 'form') {
-      <button kbq-button color="contrast-fade" (click)="closed.emit($event)">Отмена</button>
-    }
-  </footer>
+  @if (kind() === 'long' || kind() === 'form' || kind() === 'padding') {
+    <footer>
+      @switch (kind()) {
+        @case ('long') {
+          <button kbq-button color="contrast" (click)="closed.emit($event)">Закрыть</button>
+        }
+        @case ('form') {
+          <button
+            kbq-button
+            color="contrast"
+            (click)="noteChanged.emit(field()!.nativeElement.value); closed.emit($event)"
+          >
+            Сохранить
+          </button>
+          <button kbq-button color="contrast-fade" (click)="closed.emit($event)">Отмена</button>
+        }
+        @case ('padding') {
+          <button kbq-button color="contrast" (click)="noteChanged.emit(''); closed.emit($event)">
+            Удалить
+          </button>
+          <button #cancel kbq-button color="contrast-fade" (click)="closed.emit($event)">
+            Отмена
+          </button>
+        }
+      }
+    </footer>
+  }
 </section>
