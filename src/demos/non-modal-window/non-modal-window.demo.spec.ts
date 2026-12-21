@@ -249,24 +249,37 @@ describe('non-modal windows', () => {
     expect(document.activeElement?.textContent?.trim()).toBe('Форма с рукояткой');
   });
 
-  it('shows a header shadow only in the long window scrolled away from the top', () => {
+  it('shadows only the edges hiding text in each long window', () => {
     const { dialogs, click, sync } = render();
     click('Длинный текст');
     click('Длинный текст');
     const [, first, second] = dialogs();
     const region = first.querySelector<HTMLElement>('[role="region"]')!;
     const header = first.querySelector('header')!;
+    const footer = first.querySelector('footer')!;
+    Object.defineProperties(region, {
+      clientHeight: { value: 300 },
+      scrollHeight: { value: 800 },
+    });
+    const scrollTo = (top: number) => {
+      region.scrollTop = top;
+      region.dispatchEvent(new Event('scroll'));
+      sync();
+    };
     expect(region.matches('kbq-scrollbar.kbq-scrollbar-viewport')).toBe(true);
+    scrollTo(0);
     expect(header.style.boxShadow).toBe('');
-    region.scrollTop = 42;
-    region.dispatchEvent(new Event('scroll'));
-    sync();
+    expect(footer.style.boxShadow).toBe('var(--kbq-shadow-overflow-normal-top)');
+    scrollTo(42);
     expect(header.style.boxShadow).toBe('var(--kbq-shadow-overflow-normal-bottom)');
+    expect(footer.style.boxShadow).toBe('var(--kbq-shadow-overflow-normal-top)');
     expect(second.querySelector('header')!.style.boxShadow).toBe('');
-    region.scrollTop = 0;
-    region.dispatchEvent(new Event('scroll'));
-    sync();
+    scrollTo(500);
+    expect(header.style.boxShadow).toBe('var(--kbq-shadow-overflow-normal-bottom)');
+    expect(footer.style.boxShadow).toBe('');
+    scrollTo(0);
     expect(header.style.boxShadow).toBe('');
+    expect(footer.style.boxShadow).toBe('var(--kbq-shadow-overflow-normal-top)');
   });
 
   it('exposes the long text as a named keyboard scroll region', () => {

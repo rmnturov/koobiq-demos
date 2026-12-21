@@ -12,7 +12,8 @@ section {
   &:has(.long) {
     --shift-y: min(var(--offset), max(0px, (100% - 460px) / 2));
 
-    header {
+    header,
+    footer {
       z-index: 1;
     }
   }

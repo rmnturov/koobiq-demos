@@ -10,7 +10,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
-import { KbqOverflowShadowContainer, KbqOverflowShadowTop } from '@koobiq/components/core';
+import {
+  KbqOverflowShadowBottom,
+  KbqOverflowShadowContainer,
+  KbqOverflowShadowTop,
+} from '@koobiq/components/core';
 import { KbqDlModule } from '@koobiq/components/dl';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
@@ -29,6 +33,7 @@ export type WindowKind = 'simple' | 'form' | 'long' | 'grip' | 'padding';
     KbqIconModule,
     KbqFormFieldModule,
     KbqInputModule,
+    KbqOverflowShadowBottom,
     KbqOverflowShadowContainer,
     KbqOverflowShadowTop,
     KbqScrollbar,

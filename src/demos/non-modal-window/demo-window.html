@@ -66,6 +66,9 @@
         </p>
       </div>
     </kbq-scrollbar>
+    <footer [kbqOverflowShadowBottom]="overflow">
+      <button kbq-button color="contrast" (click)="closed.emit($event)">Закрыть</button>
+    </footer>
   } @else {
     @if (headerless()) {
       <div
@@ -127,12 +130,9 @@
       }
     </div>
   }
-  @if (kind() === 'long' || kind() === 'form' || kind() === 'padding') {
+  @if (kind() === 'form' || kind() === 'padding') {
     <footer>
       @switch (kind()) {
-        @case ('long') {
-          <button kbq-button color="contrast" (click)="closed.emit($event)">Закрыть</button>
-        }
         @case ('form') {
           <button
             kbq-button
