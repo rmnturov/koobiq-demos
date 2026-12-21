@@ -49,6 +49,14 @@ section {
   }
 }
 
+// The inset is a percentage of the boundary, the translation of the window itself.
+// Together they place the window at the same fraction of its available travel.
+section.positioned {
+  inset: calc(100% * var(--window-y)) auto auto calc(100% * var(--window-x));
+  margin: 0;
+  translate: calc(-100% * var(--window-x)) calc(-100% * var(--window-y));
+}
+
 header {
   display: flex;
   align-items: center;

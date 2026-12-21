@@ -4,9 +4,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
+  inject,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
@@ -20,7 +23,7 @@ import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
 import { KbqScrollbar } from '@koobiq/components/scrollbar';
-import { dragOffset, readPosition, savePosition } from './window-position';
+import { readPosition, relativePosition, savePosition } from './window-position';
 
 export const incidentId = '1042';
 
@@ -50,9 +53,12 @@ export class DemoWindow {
   readonly kind = input.required<WindowKind>();
   readonly layer = input.required<number>();
   readonly offset = input.required<number>();
+  /** Fractions of the available travel on each axis, from 0 to 1. */
   readonly initialPosition = input<Point>();
   readonly positionKey = input<string>();
+  protected readonly position = signal<Point | undefined>(undefined);
   private readonly drag = viewChild.required(CdkDrag);
+  private readonly viewport = viewChild('overflow', { read: ElementRef<HTMLElement> });
   readonly initialNote = input('');
   readonly noteChanged = output<string>();
   readonly activated = output<void>();
@@ -76,15 +82,21 @@ export class DemoWindow {
   private readonly cancel = viewChild('cancel', { read: ElementRef<HTMLButtonElement> });
 
   constructor() {
+    const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       const key = this.positionKey();
-      const position = (key ? readPosition(key) : undefined) ?? this.initialPosition();
-      if (position) {
-        const dialog = this.dialog().nativeElement;
-        const bounds = dialog.closest('.windows')!.getBoundingClientRect();
-        this.drag().setFreeDragPosition(
-          dragOffset(position, bounds, dialog.getBoundingClientRect()),
-        );
+      const dialog = this.dialog().nativeElement;
+      const saved = key
+        ? readPosition(
+            key,
+            dialog.closest('.windows')!.getBoundingClientRect(),
+            dialog.getBoundingClientRect(),
+          )
+        : undefined;
+      this.position.set(saved ?? this.initialPosition());
+      const viewport = this.viewport()?.nativeElement;
+      if (viewport && typeof ResizeObserver !== 'undefined') {
+        destroyRef.onDestroy(keepEndVisible(viewport));
       }
       const target = this.field() ?? this.cancel() ?? this.dialog();
       target.nativeElement.focus({ preventScroll: true });
@@ -92,11 +104,35 @@ export class DemoWindow {
   }
 
   protected rememberPosition(): void {
-    const key = this.positionKey();
-    if (!key) return;
     const dialog = this.dialog().nativeElement;
     const bounds = dialog.closest('.windows')!.getBoundingClientRect();
-    const rect = dialog.getBoundingClientRect();
-    savePosition(key, { x: rect.left - bounds.left, y: rect.top - bounds.top });
+    const point = relativePosition(bounds, dialog.getBoundingClientRect(), this.position());
+    // Hand off from CDK's temporary pixel translation to responsive CSS placement.
+    this.drag().reset();
+    this.position.set(point);
+    const key = this.positionKey();
+    if (key) savePosition(key, point);
   }
+}
+
+function keepEndVisible(viewport: HTMLElement): () => void {
+  let atEnd = false;
+  let width = viewport.clientWidth;
+  let height = viewport.clientHeight;
+  const rememberEnd = () => {
+    // Scroll anchoring can emit a scroll before ResizeObserver sees reflowed text.
+    if (viewport.clientWidth !== width || viewport.clientHeight !== height) return;
+    atEnd = viewport.scrollTop > 0 && viewport.scrollHeight - height - viewport.scrollTop <= 1;
+  };
+  const observer = new ResizeObserver(() => {
+    width = viewport.clientWidth;
+    height = viewport.clientHeight;
+    if (atEnd) viewport.scrollTop = viewport.scrollHeight;
+  });
+  viewport.addEventListener('scroll', rememberEnd);
+  observer.observe(viewport);
+  return () => {
+    observer.disconnect();
+    viewport.removeEventListener('scroll', rememberEnd);
+  };
 }

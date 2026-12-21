@@ -7,6 +7,9 @@
   [attr.aria-label]="headerless() ? titles[kind()] : null"
   [class.headerless]="headerless()"
   [class.child]="kind() === 'child'"
+  [class.positioned]="!!position()"
+  [style.--window-x]="position()?.x"
+  [style.--window-y]="position()?.y"
   [style.z-index]="layer()"
   [style.--offset.px]="offset()"
   cdkDrag
