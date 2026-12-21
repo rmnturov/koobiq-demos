@@ -45,8 +45,11 @@ export class NonModalWindowDemo {
     );
   }
 
-  protected close({ id, kind }: OpenWindow): void {
-    this[kind]().nativeElement.focus({ preventScroll: true });
+  protected close({ id, kind }: OpenWindow, event: Event): void {
+    // Keyboard activation needs a visible focus target. Pointer clicks should keep the page in place.
+    this[kind]().nativeElement.focus({
+      preventScroll: event instanceof MouseEvent && event.detail > 0,
+    });
     this.windows.update((items) => items.filter((item) => item.id !== id));
   }
 }

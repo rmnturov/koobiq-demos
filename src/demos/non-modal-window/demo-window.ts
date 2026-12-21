@@ -35,7 +35,7 @@ export class DemoWindow {
   readonly layer = input.required<number>();
   readonly offset = input.required<number>();
   readonly activated = output<void>();
-  readonly closed = output<void>();
+  readonly closed = output<Event>();
   readonly applied = output<string>();
   protected readonly titles = { simple: 'Простое окно', form: 'Форма', long: 'Длинный текст' };
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');

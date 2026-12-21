@@ -75,6 +75,18 @@ describe('non-modal windows', () => {
     expect(document.activeElement?.textContent?.trim()).toBe('Открыть форму');
   });
 
+  it('exposes the long text as a named keyboard scroll region', () => {
+    const { dialogs, click, escape } = render();
+    click('Открыть длинный текст');
+    const region = dialogs()[1].querySelector<HTMLElement>('[role="region"]')!;
+    expect(region.tabIndex).toBe(0);
+    expect(region.getAttribute('aria-label')).toBeTruthy();
+    region.focus();
+    escape(region);
+    expect(dialogs()).toHaveLength(1);
+    expect(document.activeElement?.textContent?.trim()).toBe('Открыть длинный текст');
+  });
+
   it('closes only the requested window and allows reopening after the last closes', () => {
     const { dialogs, click, escape, sync } = render();
     click('Открыть длинный текст');

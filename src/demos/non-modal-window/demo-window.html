@@ -10,7 +10,7 @@
   cdkDragBoundary=".windows"
   (pointerdown)="activated.emit()"
   (focusin)="activated.emit()"
-  (keydown.escape)="closed.emit()"
+  (keydown.escape)="closed.emit($event)"
 >
   <header cdkDragHandle>
     <i kbq-icon="kbq-grip-vertical_16" aria-hidden="true"></i>
@@ -21,11 +21,18 @@
     kbq-button
     kbqStyle="transparent"
     aria-label="Закрыть"
-    (click)="closed.emit()"
+    (click)="closed.emit($event)"
   >
     <i kbq-icon="kbq-xmark_16"></i>
   </button>
-  <div class="body kbq-text-normal" [class.long]="kind() === 'long'">
+  @let longText = kind() === 'long';
+  <div
+    class="body kbq-text-normal"
+    [class.long]="longText"
+    [attr.role]="longText ? 'region' : null"
+    [attr.tabindex]="longText ? 0 : null"
+    [attr.aria-label]="longText ? 'Как работать с окнами' : null"
+  >
     @switch (kind()) {
       @case ('simple') {
         Перетащите окно за заголовок и прокрутите страницу. Окно останется на месте, а поле и кнопки
@@ -72,14 +79,14 @@
   </div>
   <footer>
     @if (kind() === 'form') {
-      <button kbq-button color="contrast" (click)="applied.emit(draft); closed.emit()">
+      <button kbq-button color="contrast" (click)="applied.emit(draft); closed.emit($event)">
         Применить
       </button>
     } @else {
-      <button kbq-button color="contrast" (click)="closed.emit()">Готово</button>
+      <button kbq-button color="contrast" (click)="closed.emit($event)">Готово</button>
     }
     @if (kind() !== 'long') {
-      <button kbq-button color="contrast-fade" (click)="closed.emit()">Отмена</button>
+      <button kbq-button color="contrast-fade" (click)="closed.emit($event)">Отмена</button>
     }
   </footer>
 </section>

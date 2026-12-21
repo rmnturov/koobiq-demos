@@ -28,7 +28,7 @@
       [offset]="item.offset"
       (activated)="activate(item.id)"
       (applied)="field.value = $event"
-      (closed)="close(item)"
+      (closed)="close(item, $event)"
     />
   }
 </div>
