@@ -121,6 +121,11 @@ h3 {
   overscroll-behavior: contain;
 }
 
+.shortcut,
+.body p + p {
+  margin-top: var(--kbq-size-m);
+}
+
 .long {
   max-height: 300px;
 }

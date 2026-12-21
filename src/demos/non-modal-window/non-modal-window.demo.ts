@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqInputModule } from '@koobiq/components/input';
@@ -13,12 +20,19 @@ interface OpenWindow {
 
 @Component({
   selector: 'app-non-modal-window',
+  host: {
+    '(focusin)': 'rememberFocus($event)',
+    '(document:keydown.f6)': 'switchArea($event, 1)',
+    '(document:keydown.shift.f6)': 'switchArea($event, -1)',
+  },
   imports: [DemoWindow, KbqButtonModule, KbqFormFieldModule, KbqInputModule],
   templateUrl: './non-modal-window.demo.html',
   styleUrl: './non-modal-window.demo.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NonModalWindowDemo {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly lastFocus = new WeakMap<HTMLElement, HTMLElement>();
   private readonly simple = viewChild.required('simple', { read: ElementRef<HTMLButtonElement> });
   private readonly form = viewChild.required('form', { read: ElementRef<HTMLButtonElement> });
   private readonly long = viewChild.required('long', { read: ElementRef<HTMLButtonElement> });
@@ -31,6 +45,32 @@ export class NonModalWindowDemo {
   ]);
   protected readonly marks = Array.from({ length: 16 }, (_, index) => index * 160);
   protected count = 0;
+
+  private areaOf(target: HTMLElement): HTMLElement {
+    return target.closest<HTMLElement>('[role="dialog"]') ?? this.host;
+  }
+
+  protected rememberFocus(event: FocusEvent): void {
+    if (event.target instanceof HTMLElement) {
+      this.lastFocus.set(this.areaOf(event.target), event.target);
+    }
+  }
+
+  protected switchArea(event: Event, step: 1 | -1): void {
+    const target = event.target;
+    if (event.defaultPrevented || !(target instanceof HTMLElement)) return;
+    if (target !== this.host.ownerDocument.body && !this.host.contains(target)) return;
+
+    // DOM order stays stable as focus changes the stacking order.
+    const areas = [this.host, ...this.host.querySelectorAll<HTMLElement>('[role="dialog"]')];
+    if (areas.length === 1) return;
+
+    event.preventDefault();
+    const current = areas.indexOf(this.areaOf(target));
+    const next = areas[(current + step + areas.length) % areas.length];
+    const fallback = next === this.host ? this.simple().nativeElement : next;
+    (this.lastFocus.get(next) ?? fallback).focus();
+  }
 
   protected open(kind: WindowKind): void {
     const id = this.nextId++;

@@ -62,6 +62,61 @@ describe('non-modal windows', () => {
     expect(controls.at(-1)?.textContent?.trim()).toBe('Счётчик +1');
   });
 
+  function pressF6(options: KeyboardEventInit = {}) {
+    const event = new KeyboardEvent('keydown', {
+      key: 'F6',
+      bubbles: true,
+      cancelable: true,
+      ...options,
+    });
+    document.activeElement!.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  it('cycles by window in both directions and remembers focus within each area', () => {
+    const { root, dialogs, click, sync } = render();
+    click('Форма с рукояткой');
+    click('За рукоятку');
+    const [simple, form, grip] = dialogs();
+    const pageField = root.querySelector<HTMLInputElement>('[aria-label="Поле на странице"]')!;
+    const formField = form.querySelector('input')!;
+    const done = grip.querySelector<HTMLButtonElement>('footer button')!;
+    formField.focus();
+    formField.value = 'Пример';
+    done.focus();
+    pageField.focus();
+    expect(pressF6()).toBe(true);
+    expect(document.activeElement).toBe(simple);
+    pressF6();
+    sync();
+    expect(document.activeElement).toBe(formField);
+    expect(Number(form.style.zIndex)).toBeGreaterThan(Number(simple.style.zIndex));
+    pressF6();
+    expect(document.activeElement).toBe(done);
+    pressF6();
+    expect(document.activeElement).toBe(pageField);
+    for (const target of [done, formField, simple, pageField]) {
+      expect(pressF6({ shiftKey: true })).toBe(true);
+      expect(document.activeElement).toBe(target);
+    }
+    expect(formField.value).toBe('Пример');
+  });
+
+  it('skips closed windows and leaves other shortcuts and empty-page F6 to the browser', () => {
+    const { dialogs, click, escape } = render();
+    click('Длинный текст');
+    const [simple, long] = dialogs();
+    escape(long);
+    for (const modifier of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) {
+      expect(pressF6(modifier)).toBe(false);
+    }
+    expect(pressF6({ shiftKey: true })).toBe(true);
+    expect(document.activeElement).toBe(simple);
+    escape(simple);
+    expect(pressF6()).toBe(false);
+    expect(pressF6({ shiftKey: true })).toBe(false);
+  });
+
   it('uses the full header by default and only the grip on the form', () => {
     const { dialogs, click } = render();
     click('Длинный текст');
