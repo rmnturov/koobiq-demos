@@ -20,7 +20,6 @@
 
 .examples {
   display: grid;
-  isolation: isolate;
   gap: var(--kbq-size-s);
 
   > span {
@@ -28,37 +27,19 @@
   }
 }
 
-// If a window covers a focused control, show the group together with its label.
-.examples:has(:focus-visible) {
-  z-index: 2;
-  background: var(--kbq-background-bg);
-  box-shadow:
-    0 0 0 var(--kbq-size-s) var(--kbq-background-bg),
-    0 0 0 calc(var(--kbq-size-s) + 1px) var(--kbq-line-contrast-less);
-  border-radius: var(--kbq-size-xs);
+.article-copy {
+  --kbq-md-typography-md-h1-font-weight: 700;
+  --kbq-md-typography-md-h2-font-weight: 700;
+  box-sizing: content-box;
+  max-inline-size: 640px;
+  margin-inline: auto;
+  margin-block-start: 48px;
+  padding: 0 var(--kbq-size-xxl) 128px;
 }
 
-.canvas {
-  color: var(--kbq-foreground-contrast-secondary);
-  background: radial-gradient(circle, var(--kbq-line-contrast-less) 1px, transparent 1px) 0 0 / 20px
-    20px;
-}
-
-.mark {
-  display: flex;
-  align-items: center;
-  gap: var(--kbq-size-m);
-  height: 160px;
-  font:
-    12px 'JetBrains Mono',
-    monospace;
-
-  &::before {
-    content: '';
-    width: var(--kbq-size-xl);
-    height: 1px;
-    background: currentColor;
-  }
+.article-copy kbq-markdown {
+  --kbq-markdown-h1-size-margin-bottom: var(--kbq-size-m);
+  --kbq-markdown-h2-size-margin-top: var(--kbq-size-3xl);
 }
 
 .windows {

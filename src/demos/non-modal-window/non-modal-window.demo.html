@@ -31,8 +31,6 @@
   </div>
 </div>
 
-<div class="canvas" aria-hidden="true">
-  @for (mark of marks; track mark) {
-    <div class="mark">{{ mark }} px</div>
-  }
-</div>
+<article class="article-copy">
+  <kbq-markdown [markdownText]="articleText" />
+</article>

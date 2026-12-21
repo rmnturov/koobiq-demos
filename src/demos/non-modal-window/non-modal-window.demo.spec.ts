@@ -40,6 +40,16 @@ describe('non-modal windows', () => {
     expect(dialogs()[0]).toBe(dialog);
   });
 
+  it('keeps the Markdown specification on the page outside the floating windows', () => {
+    const { root, dialogs, escape } = render();
+    const article = root.querySelector('article kbq-markdown');
+    expect(article?.querySelector('h1')?.textContent).toContain('Немодальное окно');
+    expect(article?.closest('.windows')).toBeNull();
+    expect(article?.querySelector('table')?.textContent).toContain('Shift+F6');
+    escape(dialogs()[0]);
+    expect(root.querySelector('article kbq-markdown')).toBe(article);
+  });
+
   it('moves focus into the initial window and each newly opened text window', () => {
     const { dialogs, click } = render();
     expect(document.activeElement).toBe(dialogs()[0]);
