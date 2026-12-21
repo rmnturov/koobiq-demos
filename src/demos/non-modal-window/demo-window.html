@@ -1,0 +1,85 @@
+<section
+  #dialog
+  class="kbq-modal"
+  role="dialog"
+  tabindex="-1"
+  [attr.aria-labelledby]="'window-title-' + id()"
+  [style.z-index]="layer()"
+  [style.--offset.px]="offset()"
+  cdkDrag
+  cdkDragBoundary=".windows"
+  (pointerdown)="activated.emit()"
+  (focusin)="activated.emit()"
+  (keydown.escape)="closed.emit()"
+>
+  <header cdkDragHandle>
+    <i kbq-icon="kbq-grip-vertical_16" aria-hidden="true"></i>
+    <h2 class="kbq-title" [id]="'window-title-' + id()">{{ titles[kind()] }}</h2>
+  </header>
+  <button
+    class="close"
+    kbq-button
+    kbqStyle="transparent"
+    aria-label="Закрыть"
+    (click)="closed.emit()"
+  >
+    <i kbq-icon="kbq-xmark_16"></i>
+  </button>
+  <div class="body kbq-text-normal" [class.long]="kind() === 'long'">
+    @switch (kind()) {
+      @case ('simple') {
+        Перетащите окно за заголовок и прокрутите страницу. Окно останется на месте, а поле и кнопки
+        на странице по-прежнему будут доступны.
+      }
+      @case ('form') {
+        <label [for]="'text-' + id()">Текст для поля на странице</label>
+        <kbq-form-field>
+          <input #text kbqInput [id]="'text-' + id()" (input)="draft = text.value" />
+        </kbq-form-field>
+      }
+      @case ('long') {
+        <p>
+          Прокрутите текст внутри окна. Заголовок и кнопки останутся на месте. Чтобы прокрутить саму
+          страницу, переместите указатель за пределы окна.
+        </p>
+        <h3 class="kbq-subheading">Перемещение окна</h3>
+        <p>
+          Потяните за заголовок и отпустите его у края экрана. Запомните, напротив какой отметки
+          находится окно. Прокрутите страницу и посмотрите, как движутся отметки за окном.
+        </p>
+        <h3 class="kbq-subheading">Несколько окон</h3>
+        <p>
+          Откройте две формы и расположите их рядом. Введите в каждую разный текст. Нажмите
+          «Применить» в одной форме и проверьте поле на странице. Вторая форма сохранит свой текст.
+        </p>
+        <h3 class="kbq-subheading">Порядок окон</h3>
+        <p>
+          Переместите одно окно поверх другого так, чтобы часть нижнего окна осталась видна. Нажмите
+          на видимую часть нижнего окна, чтобы вывести его вперёд.
+        </p>
+        <h3 class="kbq-subheading">Работа с клавиатурой</h3>
+        <p>
+          Нажимайте Tab для перехода между кнопками и полями. Чтобы вернуться к предыдущему
+          элементу, нажмите Shift + Tab. Когда фокус попадает в окно, оно выходит на передний план.
+        </p>
+        <h3 class="kbq-subheading">Закрытие окна</h3>
+        <p>
+          Нажмите Escape, пока фокус находится внутри окна. Остальные окна останутся открытыми. Если
+          фокус в поле на странице, Escape не закроет ни одно окно.
+        </p>
+      }
+    }
+  </div>
+  <footer>
+    @if (kind() === 'form') {
+      <button kbq-button color="contrast" (click)="applied.emit(draft); closed.emit()">
+        Применить
+      </button>
+    } @else {
+      <button kbq-button color="contrast" (click)="closed.emit()">Готово</button>
+    }
+    @if (kind() !== 'long') {
+      <button kbq-button color="contrast-fade" (click)="closed.emit()">Отмена</button>
+    }
+  </footer>
+</section>

@@ -6,6 +6,12 @@ import { DemoEntry } from './demo.types';
 /** The only place where demos are wired into the app. One entry per demo. */
 export const DEMOS: readonly DemoEntry[] = [
     {
+        slug: 'non-modal-window',
+        title: 'Немодальное окно',
+        description: 'Перетаскивание окон, переключение между ними и работа со страницей',
+        loadComponent: () => import('./non-modal-window/non-modal-window.demo').then((m) => m.NonModalWindowDemo)
+    },
+    {
         slug: 'grid-cell-edit',
         title: 'Навигация в гриде',
         description: 'Переход по строкам и ячейкам с клавиатуры, редактирование и быстрый просмотр',

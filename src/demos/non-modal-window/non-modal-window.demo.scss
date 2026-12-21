@@ -1,0 +1,58 @@
+:host {
+  display: block;
+  color: var(--kbq-foreground-contrast);
+}
+
+.controls,
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kbq-size-m);
+}
+
+.controls {
+  justify-content: space-between;
+  padding: var(--kbq-size-xl) var(--kbq-size-xxl);
+  gap: var(--kbq-size-l);
+  border-bottom: 1px solid var(--kbq-line-contrast-less);
+}
+
+kbq-form-field {
+  width: 200px;
+}
+
+output {
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.canvas {
+  color: var(--kbq-foreground-contrast-secondary);
+  background: radial-gradient(circle, var(--kbq-line-contrast-less) 1px, transparent 1px) 0 0 / 20px
+    20px;
+}
+
+.mark {
+  display: flex;
+  align-items: center;
+  gap: var(--kbq-size-m);
+  height: 160px;
+  font:
+    12px 'JetBrains Mono',
+    monospace;
+
+  &::before {
+    content: '';
+    width: var(--kbq-size-xl);
+    height: 1px;
+    background: currentColor;
+  }
+}
+
+.windows {
+  position: fixed;
+  inset: 56px 8px 8px;
+  pointer-events: none;
+  z-index: 1;
+}

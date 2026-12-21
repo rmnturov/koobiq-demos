@@ -1,0 +1,34 @@
+<div class="controls">
+  <div class="group">
+    <button #simple kbq-button (click)="open('simple')">Открыть простое окно</button>
+    <button #form kbq-button (click)="open('form')">Открыть форму</button>
+    <button #long kbq-button (click)="open('long')">Открыть длинный текст</button>
+  </div>
+  <div class="group">
+    <kbq-form-field>
+      <input #field kbqInput placeholder="Поле на странице" aria-label="Поле на странице" />
+    </kbq-form-field>
+    <button kbq-button kbqStyle="outline" (click)="count = count + 1">Счётчик +1</button>
+    <output class="kbq-text-normal">{{ count }}</output>
+  </div>
+</div>
+
+<div class="canvas" aria-hidden="true">
+  @for (mark of marks; track mark) {
+    <div class="mark">{{ mark }} px</div>
+  }
+</div>
+
+<div class="windows">
+  @for (item of windows(); track item.id) {
+    <app-demo-window
+      [id]="item.id"
+      [kind]="item.kind"
+      [layer]="item.layer"
+      [offset]="item.offset"
+      (activated)="activate(item.id)"
+      (applied)="field.value = $event"
+      (closed)="close(item)"
+    />
+  }
+</div>

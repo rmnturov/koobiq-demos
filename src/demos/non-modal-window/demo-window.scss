@@ -1,0 +1,85 @@
+@use '@koobiq/components/modal/modal-tokens';
+@use '@koobiq/components/core/styles/common/squircle' as *;
+
+:host {
+  display: contents;
+}
+
+section {
+  @include kbq-squircle(var(--kbq-modal-size-border-radius));
+  --shift-x: min(var(--offset), max(0px, (100% - var(--kbq-modal-size-small-width)) / 2));
+  --shift-y: min(var(--offset), max(0px, (100% - 260px) / 2));
+  &:has(.long) {
+    --shift-y: min(var(--offset), max(0px, (100% - 460px) / 2));
+  }
+  position: absolute;
+  inset: calc(2 * var(--shift-y)) 0 0 calc(2 * var(--shift-x));
+  margin: auto;
+  width: min(100%, var(--kbq-modal-size-small-width));
+  height: fit-content;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  background: var(--kbq-modal-container-background);
+  box-shadow: var(--kbq-modal-container-shadow);
+  color: var(--kbq-modal-content-text-color);
+  outline: none;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: var(--kbq-size-s);
+  padding: var(--kbq-modal-size-header-padding-vertical) var(--kbq-modal-size-header-padding-right)
+    var(--kbq-modal-size-header-padding-vertical) var(--kbq-modal-size-header-padding-left);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+
+  i {
+    color: var(--kbq-icon-contrast-fade);
+  }
+}
+
+.cdk-drag-dragging header {
+  cursor: grabbing;
+}
+
+.close {
+  position: absolute;
+  top: var(--kbq-size-l);
+  right: var(--kbq-size-l);
+}
+
+h2,
+h3,
+p {
+  margin: 0;
+}
+h3 {
+  margin-top: var(--kbq-size-xl);
+  margin-bottom: var(--kbq-size-s);
+}
+
+.body {
+  padding: var(--kbq-modal-size-content-padding-top)
+    var(--kbq-modal-size-content-padding-horizontal) var(--kbq-modal-size-content-padding-bottom);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.long {
+  max-height: 300px;
+}
+kbq-form-field {
+  display: flex;
+  margin-top: var(--kbq-size-s);
+}
+
+footer {
+  display: flex;
+  gap: var(--kbq-modal-size-footer-content-gap-horizontal);
+  padding: var(--kbq-modal-size-footer-padding-vertical)
+    var(--kbq-modal-size-footer-padding-horizontal);
+}
