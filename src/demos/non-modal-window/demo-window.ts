@@ -59,6 +59,8 @@ export class DemoWindow {
   protected readonly position = signal<Point | undefined>(undefined);
   private readonly drag = viewChild.required(CdkDrag);
   private readonly viewport = viewChild('overflow', { read: ElementRef<HTMLElement> });
+  readonly rememberLastFocus = input(true);
+  private lastFocus?: HTMLElement;
   readonly initialNote = input('');
   readonly noteChanged = output<string>();
   readonly activated = output<void>();
@@ -98,9 +100,33 @@ export class DemoWindow {
       if (viewport && typeof ResizeObserver !== 'undefined') {
         destroyRef.onDestroy(keepEndVisible(viewport));
       }
-      const target = this.field() ?? this.cancel() ?? this.dialog();
-      target.nativeElement.focus({ preventScroll: true });
+      this.initialFocusTarget().focus({ preventScroll: true });
     });
+  }
+
+  private initialFocusTarget(): HTMLElement {
+    return (this.field() ?? this.cancel() ?? this.dialog()).nativeElement;
+  }
+
+  protected onFocusIn(event: FocusEvent): void {
+    this.lastFocus =
+      this.rememberLastFocus() && event.target instanceof HTMLElement ? event.target : undefined;
+    this.activated.emit();
+  }
+
+  focusOnReturn(): void {
+    const dialog = this.dialog().nativeElement;
+    const target = this.rememberLastFocus() ? this.lastFocus : this.initialFocusTarget();
+    if (
+      target &&
+      dialog.contains(target) &&
+      !target.closest('[hidden], [inert], [aria-disabled="true"]')
+    ) {
+      target.focus();
+      // The browser can ignore focus() on a disabled or hidden control.
+      if (dialog.contains(dialog.ownerDocument.activeElement)) return;
+    }
+    dialog.focus();
   }
 
   protected rememberPosition(): void {

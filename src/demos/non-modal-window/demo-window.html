@@ -16,7 +16,7 @@
   cdkDragBoundary=".windows"
   (cdkDragEnded)="rememberPosition()"
   (pointerdown)="activated.emit()"
-  (focusin)="activated.emit()"
+  (focusin)="onFocusIn($event)"
   (keydown.escape)="$event.preventDefault(); closed.emit($event)"
 >
   @if (kind() === 'long') {

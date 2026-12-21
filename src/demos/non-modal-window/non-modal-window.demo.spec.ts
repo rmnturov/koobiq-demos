@@ -1,6 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { KBQ_ANIMATIONS_CONFIG } from '@koobiq/components/core';
+import { DemoWindow } from './demo-window';
 import { NonModalWindowDemo } from './non-modal-window.demo';
 
 describe('non-modal windows', () => {
@@ -249,6 +250,48 @@ describe('non-modal windows', () => {
       expect(document.activeElement).toBe(target);
     }
     expect(formField.value).toBe('Пример');
+  });
+
+  it('focuses the window when the previous control is disabled or removed', () => {
+    const { click, dialogs } = render();
+    click('Форма с рукояткой');
+    const [simple, form] = dialogs();
+    const cancel = form.querySelector<HTMLButtonElement>('footer button:last-child')!;
+    cancel.focus();
+    pressF6({ shiftKey: true });
+    expect(document.activeElement).toBe(simple);
+    cancel.disabled = true;
+    pressF6();
+    expect(document.activeElement).toBe(form);
+
+    const close = form.querySelector<HTMLButtonElement>('.close')!;
+    close.focus();
+    pressF6();
+    close.remove();
+    pressF6({ shiftKey: true });
+    expect(document.activeElement).toBe(form);
+  });
+
+  it('uses the initial focus target on each return when focus memory is off', () => {
+    const fixture = TestBed.createComponent(DemoWindow);
+    for (const [name, value] of Object.entries({
+      id: 1,
+      kind: 'form',
+      layer: 1,
+      offset: 0,
+      rememberLastFocus: false,
+    })) {
+      fixture.componentRef.setInput(name, value);
+    }
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const field = root.querySelector('input')!;
+    expect(document.activeElement).toBe(field);
+    field.value = 'Черновик';
+    root.querySelector<HTMLButtonElement>('footer button')!.focus();
+    fixture.componentInstance.focusOnReturn();
+    expect(document.activeElement).toBe(field);
+    expect(field.value).toBe('Черновик');
   });
 
   it('skips closed windows and leaves other shortcuts and empty-page F6 to the browser', () => {

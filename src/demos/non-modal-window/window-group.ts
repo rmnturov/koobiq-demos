@@ -20,7 +20,7 @@ export interface OpenWindow {
 })
 export abstract class WindowGroup {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly lastFocus = new WeakMap<HTMLElement, HTMLElement>();
+  private lastHostFocus?: HTMLElement;
   private readonly dialogs = viewChildren(DemoWindow);
   private readonly firstLauncher = viewChild.required('firstLauncher', {
     read: ElementRef<HTMLButtonElement>,
@@ -29,14 +29,14 @@ export abstract class WindowGroup {
   private topLayer = 0;
   protected readonly windows = signal<OpenWindow[]>([]);
 
-  private areaOf(target: HTMLElement): HTMLElement {
-    const dialog = target.closest<HTMLElement>('[role="dialog"]');
-    return dialog && this.host.contains(dialog) ? dialog : this.host;
+  private areaOf(target: HTMLElement): DemoWindow | this {
+    const dialog = target.closest('[role="dialog"]');
+    return this.dialogs().find((window) => window.dialog().nativeElement === dialog) ?? this;
   }
 
   protected rememberFocus(event: FocusEvent): void {
-    if (event.target instanceof HTMLElement) {
-      this.lastFocus.set(this.areaOf(event.target), event.target);
+    if (event.target instanceof HTMLElement && this.areaOf(event.target) === this) {
+      this.lastHostFocus = event.target;
     }
   }
 
@@ -47,32 +47,36 @@ export abstract class WindowGroup {
     if (!this.host.contains(target) && target !== this.host.ownerDocument.body) return;
 
     // DOM order stays stable as focus changes the stacking order.
-    const areas = [this.host, ...this.dialogs().map((window) => window.dialog().nativeElement)];
+    const areas = [this, ...this.dialogs()];
     if (areas.length === 1) return;
 
     event.preventDefault();
     const current = areas.indexOf(this.areaOf(target));
     const next = areas[(current + step + areas.length) % areas.length];
-    this.focusArea(next);
+    next.focusOnReturn();
   }
 
-  private focusArea(area: HTMLElement): void {
-    const fallback = area === this.host ? this.firstLauncher().nativeElement : area;
-    (this.lastFocus.get(area) ?? fallback).focus();
+  focusOnReturn(): void {
+    const target = this.lastHostFocus;
+    if (target && this.host.contains(target) && this.areaOf(target) === this) {
+      target.focus();
+      if (target.ownerDocument.activeElement === target) return;
+    }
+    this.firstLauncher().nativeElement.focus();
   }
 
   protected open(kind: WindowKind, trigger?: Event | HTMLElement, initialNote?: string): void {
     // WebKit can activate a launcher without focusing it first.
     const target = trigger instanceof Event ? trigger.currentTarget : trigger;
     const launcher = target instanceof HTMLElement ? target : undefined;
-    if (launcher) this.lastFocus.set(this.host, launcher);
+    if (launcher) this.lastHostFocus = launcher;
     if (kind === 'form' || kind === 'padding' || kind === 'incident') {
       const existing = this.windows().find((item) => item.kind === kind);
       if (existing) {
         this.activate(existing.id);
         // A second activation can arrive before the first render moves focus inside.
         const dialog = this.dialogs().find((window) => window.id() === existing.id);
-        if (dialog) this.focusArea(dialog.dialog().nativeElement);
+        dialog?.focusOnReturn();
         return;
       }
     }
