@@ -38,10 +38,43 @@ describe('non-modal windows', () => {
     expect(dialogs()).toEqual([dialog]);
   });
 
+  it('uses the full header by default and only the grip on the form', () => {
+    const { dialogs, click } = render();
+    click('Длинный текст');
+    click('Форма с рукояткой');
+    const [simple, long, form] = dialogs();
+    for (const dialog of [simple, long]) {
+      expect(dialog.querySelector('.cdk-drag-handle')).toBe(dialog.querySelector('header'));
+      expect(dialog.querySelector('header i')).toBeNull();
+    }
+    const grip = form.querySelector('.cdk-drag-handle')!;
+    expect(form.querySelectorAll('.cdk-drag-handle')).toHaveLength(1);
+    expect(form.querySelector('header')!.contains(grip)).toBe(true);
+    expect(grip.contains(form.querySelector('h2'))).toBe(false);
+  });
+
+  it('offers two named headerless windows with different drag targets', () => {
+    const { dialogs, click, escape } = render();
+    click('За рукоятку');
+    click('За верхний отступ');
+    const [, grip, padding] = dialogs();
+    for (const dialog of [grip, padding]) {
+      expect(dialog.querySelector('header, h2')).toBeNull();
+      expect(dialog.getAttribute('aria-label')).toBeTruthy();
+      expect(dialog.hasAttribute('aria-labelledby')).toBe(false);
+      expect(dialog.querySelectorAll('.cdk-drag-handle')).toHaveLength(1);
+    }
+    expect(grip.querySelector('.horizontal-grip.cdk-drag-handle')).toBeTruthy();
+    expect(padding.querySelector('.top-padding.cdk-drag-handle')).toBeTruthy();
+    escape(padding);
+    expect(document.activeElement?.textContent?.trim()).toBe('За верхний отступ');
+    expect(dialogs()).toContain(grip);
+  });
+
   it('raises windows on focus and pointer down without losing form values', () => {
     const { dialogs, click, sync } = render();
-    click('Открыть форму');
-    click('Открыть форму');
+    click('Форма с рукояткой');
+    click('Форма с рукояткой');
     expect(dialogs()).toHaveLength(3);
     const [, first, second] = dialogs();
     const layer = (dialog: HTMLElement) => Number(dialog.style.zIndex);
@@ -63,7 +96,7 @@ describe('non-modal windows', () => {
 
   it('applies text only from the submitted form and restores focus to its opener', () => {
     const { root, dialogs, click } = render();
-    click('Открыть форму');
+    click('Форма с рукояткой');
     const text = dialogs()[1].querySelector('input')!;
     text.value = 'Пример';
     text.dispatchEvent(new Event('input'));
@@ -72,24 +105,24 @@ describe('non-modal windows', () => {
     click('Применить');
     expect(field.value).toBe('Пример');
     expect(dialogs()).toHaveLength(1);
-    expect(document.activeElement?.textContent?.trim()).toBe('Открыть форму');
+    expect(document.activeElement?.textContent?.trim()).toBe('Форма с рукояткой');
   });
 
   it('exposes the long text as a named keyboard scroll region', () => {
     const { dialogs, click, escape } = render();
-    click('Открыть длинный текст');
+    click('Длинный текст');
     const region = dialogs()[1].querySelector<HTMLElement>('[role="region"]')!;
     expect(region.tabIndex).toBe(0);
     expect(region.getAttribute('aria-label')).toBeTruthy();
     region.focus();
     escape(region);
     expect(dialogs()).toHaveLength(1);
-    expect(document.activeElement?.textContent?.trim()).toBe('Открыть длинный текст');
+    expect(document.activeElement?.textContent?.trim()).toBe('Длинный текст');
   });
 
   it('closes only the requested window and allows reopening after the last closes', () => {
     const { dialogs, click, escape, sync } = render();
-    click('Открыть длинный текст');
+    click('Длинный текст');
     const [first, second] = dialogs();
     first.querySelector<HTMLButtonElement>('[aria-label="Закрыть"]')!.click();
     sync();
@@ -97,7 +130,7 @@ describe('non-modal windows', () => {
     second.focus();
     escape(second);
     expect(dialogs()).toHaveLength(0);
-    click('Открыть простое окно');
+    click('Простое окно');
     expect(dialogs()).toHaveLength(1);
   });
 });

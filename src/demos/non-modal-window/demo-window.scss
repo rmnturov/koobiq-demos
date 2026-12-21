@@ -27,23 +27,72 @@ section {
   outline: none;
 }
 
+// Keep the launch buttons above the initial window when the controls wrap.
+@media (max-width: 760px) {
+  section {
+    inset-block: 0 min(var(--shift-y), 15%);
+    margin-block-end: 0;
+  }
+}
+
 header {
   display: flex;
   align-items: center;
   gap: var(--kbq-size-s);
   padding: var(--kbq-modal-size-header-padding-vertical) var(--kbq-modal-size-header-padding-right)
     var(--kbq-modal-size-header-padding-vertical) var(--kbq-modal-size-header-padding-left);
+}
+
+[cdkDragHandle] {
   cursor: grab;
   user-select: none;
   touch-action: none;
+}
 
-  i {
-    color: var(--kbq-icon-contrast-fade);
+.cdk-drag-dragging [cdkDragHandle] {
+  cursor: grabbing;
+}
+
+.vertical-grip,
+.horizontal-grip {
+  display: grid;
+  place-items: center;
+  color: var(--kbq-icon-contrast-fade);
+
+  &:hover,
+  .cdk-drag-dragging & {
+    color: var(--kbq-icon-contrast);
   }
 }
 
-.cdk-drag-dragging header {
-  cursor: grabbing;
+.vertical-grip {
+  width: var(--kbq-size-xxl);
+  height: var(--kbq-size-xxl);
+  margin-inline: calc(-1 * var(--kbq-size-xxs));
+}
+
+.horizontal-grip,
+.top-padding {
+  flex: none;
+  height: var(--kbq-modal-size-content-padding-top-without-header);
+}
+
+.horizontal-grip {
+  align-self: center;
+  width: 72px;
+
+  &::before {
+    content: '';
+    width: 48px;
+    height: 4px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+}
+
+.headerless .body {
+  padding-top: 0;
+  padding-right: var(--kbq-modal-size-header-padding-right);
 }
 
 .close {

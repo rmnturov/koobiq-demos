@@ -3,7 +3,9 @@
   class="kbq-modal"
   role="dialog"
   tabindex="-1"
-  [attr.aria-labelledby]="'window-title-' + id()"
+  [attr.aria-labelledby]="headerless() ? null : 'window-title-' + id()"
+  [attr.aria-label]="headerless() ? titles[kind()] : null"
+  [class.headerless]="headerless()"
   [style.z-index]="layer()"
   [style.--offset.px]="offset()"
   cdkDrag
@@ -12,10 +14,25 @@
   (focusin)="activated.emit()"
   (keydown.escape)="closed.emit($event)"
 >
-  <header cdkDragHandle>
-    <i kbq-icon="kbq-grip-vertical_16" aria-hidden="true"></i>
-    <h2 class="kbq-title" [id]="'window-title-' + id()">{{ titles[kind()] }}</h2>
-  </header>
+  @if (headerless()) {
+    <div
+      cdkDragHandle
+      aria-hidden="true"
+      [class.horizontal-grip]="kind() === 'grip'"
+      [class.top-padding]="kind() === 'padding'"
+    ></div>
+  } @else if (kind() === 'form') {
+    <header>
+      <span class="vertical-grip" cdkDragHandle aria-hidden="true">
+        <i kbq-icon="kbq-grip-vertical_16"></i>
+      </span>
+      <h2 class="kbq-title" [id]="'window-title-' + id()">{{ titles[kind()] }}</h2>
+    </header>
+  } @else {
+    <header cdkDragHandle>
+      <h2 class="kbq-title" [id]="'window-title-' + id()">{{ titles[kind()] }}</h2>
+    </header>
+  }
   <button
     class="close"
     kbq-button
@@ -35,8 +52,14 @@
   >
     @switch (kind()) {
       @case ('simple') {
-        Перетащите окно за заголовок и прокрутите страницу. Окно останется на месте, а поле и кнопки
-        на странице по-прежнему будут доступны.
+        Потяните за любую часть шапки, кроме крестика. Прокрутите страницу — окно останется на
+        месте.
+      }
+      @case ('grip') {
+        Перетащите окно за горизонтальную рукоятку по центру верхнего края.
+      }
+      @case ('padding') {
+        Перетащите окно за свободное место между верхним краем и текстом.
       }
       @case ('form') {
         <label [for]="'text-' + id()">Текст для поля на странице</label>
@@ -56,8 +79,9 @@
         </p>
         <h3 class="kbq-subheading">Несколько окон</h3>
         <p>
-          Откройте две формы и расположите их рядом. Введите в каждую разный текст. Нажмите
-          «Применить» в одной форме и проверьте поле на странице. Вторая форма сохранит свой текст.
+          Откройте две формы. Потяните за рукоятки слева от заголовков, чтобы расположить окна
+          рядом. Введите в каждую разный текст. Нажмите «Применить» в одной форме и проверьте поле
+          на странице. Вторая форма сохранит свой текст.
         </p>
         <h3 class="kbq-subheading">Порядок окон</h3>
         <p>
@@ -85,7 +109,7 @@
     } @else {
       <button kbq-button color="contrast" (click)="closed.emit($event)">Готово</button>
     }
-    @if (kind() !== 'long') {
+    @if (kind() === 'simple' || kind() === 'form') {
       <button kbq-button color="contrast-fade" (click)="closed.emit($event)">Отмена</button>
     }
   </footer>

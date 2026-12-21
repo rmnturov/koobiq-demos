@@ -3,6 +3,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   ElementRef,
   input,
   output,
@@ -13,7 +14,7 @@ import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
 
-export type WindowKind = 'simple' | 'form' | 'long';
+export type WindowKind = 'simple' | 'form' | 'long' | 'grip' | 'padding';
 
 @Component({
   selector: 'app-demo-window',
@@ -37,7 +38,16 @@ export class DemoWindow {
   readonly activated = output<void>();
   readonly closed = output<Event>();
   readonly applied = output<string>();
-  protected readonly titles = { simple: 'Простое окно', form: 'Форма', long: 'Длинный текст' };
+  protected readonly headerless = computed(
+    () => this.kind() === 'grip' || this.kind() === 'padding',
+  );
+  protected readonly titles = {
+    simple: 'Простое окно',
+    form: 'Форма',
+    long: 'Длинный текст',
+    grip: 'Окно без шапки с горизонтальной рукояткой',
+    padding: 'Окно без шапки с перетаскиванием за верхний отступ',
+  };
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
   protected draft = '';
 

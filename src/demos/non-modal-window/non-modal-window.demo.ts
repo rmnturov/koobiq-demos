@@ -22,6 +22,8 @@ export class NonModalWindowDemo {
   private readonly simple = viewChild.required('simple', { read: ElementRef<HTMLButtonElement> });
   private readonly form = viewChild.required('form', { read: ElementRef<HTMLButtonElement> });
   private readonly long = viewChild.required('long', { read: ElementRef<HTMLButtonElement> });
+  private readonly grip = viewChild.required('grip', { read: ElementRef<HTMLButtonElement> });
+  private readonly padding = viewChild.required('padding', { read: ElementRef<HTMLButtonElement> });
   private nextId = 2;
   private topLayer = 1;
   protected readonly windows = signal<OpenWindow[]>([

@@ -1,15 +1,28 @@
 <div class="controls">
-  <div class="group">
-    <button #simple kbq-button (click)="open('simple')">Открыть простое окно</button>
-    <button #form kbq-button (click)="open('form')">Открыть форму</button>
-    <button #long kbq-button (click)="open('long')">Открыть длинный текст</button>
+  <div class="examples" role="group" aria-labelledby="with-header">
+    <span id="with-header" class="kbq-text-compact">С шапкой</span>
+    <div class="group">
+      <button #simple kbq-button (click)="open('simple')">Простое окно</button>
+      <button #long kbq-button (click)="open('long')">Длинный текст</button>
+      <button #form kbq-button (click)="open('form')">Форма с рукояткой</button>
+    </div>
   </div>
-  <div class="group">
-    <kbq-form-field>
-      <input #field kbqInput placeholder="Поле на странице" aria-label="Поле на странице" />
-    </kbq-form-field>
-    <button kbq-button kbqStyle="outline" (click)="count = count + 1">Счётчик +1</button>
-    <output class="kbq-text-normal">{{ count }}</output>
+  <div class="examples" role="group" aria-labelledby="without-header">
+    <span id="without-header" class="kbq-text-compact">Без шапки</span>
+    <div class="group">
+      <button #grip kbq-button (click)="open('grip')">За рукоятку</button>
+      <button #padding kbq-button (click)="open('padding')">За верхний отступ</button>
+    </div>
+  </div>
+  <div class="examples" role="group" aria-labelledby="page-controls">
+    <span id="page-controls" class="kbq-text-compact">На странице</span>
+    <div class="group">
+      <kbq-form-field>
+        <input #field kbqInput placeholder="Поле на странице" aria-label="Поле на странице" />
+      </kbq-form-field>
+      <button kbq-button kbqStyle="outline" (click)="count = count + 1">Счётчик +1</button>
+      <output class="kbq-text-normal">{{ count }}</output>
+    </div>
   </div>
 </div>
 

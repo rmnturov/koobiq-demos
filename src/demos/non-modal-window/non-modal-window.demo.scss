@@ -12,10 +12,19 @@
 }
 
 .controls {
-  justify-content: space-between;
+  align-items: flex-start;
   padding: var(--kbq-size-xl) var(--kbq-size-xxl);
-  gap: var(--kbq-size-l);
+  gap: var(--kbq-size-l) var(--kbq-size-3xl);
   border-bottom: 1px solid var(--kbq-line-contrast-less);
+}
+
+.examples {
+  display: grid;
+  gap: var(--kbq-size-s);
+
+  > span {
+    color: var(--kbq-foreground-contrast-secondary);
+  }
 }
 
 kbq-form-field {
