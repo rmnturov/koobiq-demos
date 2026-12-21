@@ -5,6 +5,7 @@ import {
   inject,
   signal,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqMarkdown } from '@koobiq/components/markdown';
@@ -33,6 +34,7 @@ interface OpenWindow {
 export class NonModalWindowDemo {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly lastFocus = new WeakMap<HTMLElement, HTMLElement>();
+  private readonly dialogs = viewChildren(DemoWindow);
   private readonly simple = viewChild.required('simple', { read: ElementRef<HTMLButtonElement> });
   private readonly form = viewChild.required('form', { read: ElementRef<HTMLButtonElement> });
   private readonly long = viewChild.required('long', { read: ElementRef<HTMLButtonElement> });
@@ -50,11 +52,19 @@ export class NonModalWindowDemo {
 
 ## Работа с несколькими окнами
 
-При загрузке страницы открыто одно простое окно. Каждое нажатие на кнопку примера открывает новое окно поверх остальных. Один и тот же пример можно открыть несколько раз.
+При загрузке страницы открыто одно простое окно. Остальные окна открываются поверх него.
 
 Чтобы вывести окно на передний план, нажмите на его видимую часть или переведите в него фокус с клавиатуры. Остальные окна сохраняют положение, введенные данные и место прокрутки.
 
 Нажатие за пределами окна оставляет его открытым. Простое окно и окно со свойствами файла закрываются крестиком в правом верхнем углу. В примере **Длинный текст** для этого есть кнопка **Закрыть** под текстом.
+
+## Повторное открытие
+
+Если у окна может быть только один экземпляр, кнопка вызова остается доступной. С ее помощью можно вернуться к окну, даже если его полностью перекрыли другие окна.
+
+Так работает кнопка **Простое окно**. Повторное нажатие выводит открытое окно на передний план и возвращает фокус на последний активный элемент внутри него. Окно сохраняет положение на экране и место в порядке обхода с клавиатуры. Если окно закрыто, кнопка открывает новое.
+
+Остальные кнопки при каждом нажатии открывают новое окно. Например, можно открыть две формы и ввести в них разные заметки.
 
 ## Перетаскивание
 
@@ -118,19 +128,32 @@ export class NonModalWindowDemo {
     if (target !== this.host.ownerDocument.body && !this.host.contains(target)) return;
 
     // DOM order stays stable as focus changes the stacking order.
-    const areas = [this.host, ...this.host.querySelectorAll<HTMLElement>('[role="dialog"]')];
+    const areas = [this.host, ...this.dialogs().map((window) => window.dialog().nativeElement)];
     if (areas.length === 1) return;
 
     event.preventDefault();
     const current = areas.indexOf(this.areaOf(target));
     const next = areas[(current + step + areas.length) % areas.length];
-    const fallback = next === this.host ? this.simple().nativeElement : next;
-    (this.lastFocus.get(next) ?? fallback).focus();
+    this.focusArea(next);
   }
 
-  protected open(kind: WindowKind): void {
+  private focusArea(area: HTMLElement): void {
+    const fallback = area === this.host ? this.simple().nativeElement : area;
+    (this.lastFocus.get(area) ?? fallback).focus();
+  }
+
+  protected open(kind: WindowKind, mode: 'single' | 'multiple' = 'multiple'): void {
     // WebKit can activate a launcher without focusing it first.
     this.lastFocus.set(this.host, this[kind]().nativeElement);
+    if (mode === 'single') {
+      const existing = this.dialogs().find((window) => window.kind() === kind);
+      if (existing) {
+        this.activate(existing.id());
+        this.focusArea(existing.dialog().nativeElement);
+        return;
+      }
+    }
+
     const id = this.nextId++;
     const layer = ++this.topLayer;
     const offset = ((id - 1) % 5) * 48;

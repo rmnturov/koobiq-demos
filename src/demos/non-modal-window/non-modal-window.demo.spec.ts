@@ -35,9 +35,42 @@ describe('non-modal windows', () => {
     expect(document.activeElement).toBe(opener);
     escape(opener);
     expect(dialogs()).toEqual([dialog]);
-    click('Простое окно');
+    click('Длинный текст');
     expect(dialogs()).toHaveLength(2);
     expect(dialogs()[0]).toBe(dialog);
+  });
+
+  it('raises the existing simple window and restores focus without changing the F6 order', () => {
+    const { root, dialogs, click, escape } = render();
+    const [simple] = dialogs();
+    const opener = root.querySelector('button')!;
+    opener.focus();
+    click('Простое окно');
+    expect(dialogs()).toEqual([simple]);
+    expect(document.activeElement).toBe(simple);
+
+    const close = simple.querySelector('button')!;
+    close.focus();
+    click('Форма с рукояткой');
+    const form = dialogs()[1];
+    opener.focus();
+    click('Простое окно');
+    expect(dialogs()).toEqual([simple, form]);
+    expect(document.activeElement).toBe(close);
+    expect(Number(simple.style.zIndex)).toBeGreaterThan(Number(form.style.zIndex));
+    pressF6();
+    expect(document.activeElement).toBe(form.querySelector('input'));
+    pressF6();
+    expect(document.activeElement).toBe(opener);
+
+    click('Простое окно');
+    escape(close);
+    expect(dialogs()).toEqual([form]);
+    expect(document.activeElement).toBe(opener);
+    click('Простое окно');
+    expect(dialogs()).toHaveLength(2);
+    expect(dialogs()[1]).not.toBe(simple);
+    expect(document.activeElement).toBe(dialogs()[1]);
   });
 
   it('keeps the Markdown specification on the page outside the floating windows', () => {
@@ -53,7 +86,7 @@ describe('non-modal windows', () => {
   it('moves focus into the initial window and each newly opened text window', () => {
     const { dialogs, click } = render();
     expect(document.activeElement).toBe(dialogs()[0]);
-    for (const name of ['Длинный текст', 'За рукоятку', 'Простое окно']) {
+    for (const name of ['Длинный текст', 'За рукоятку']) {
       click(name);
       expect(document.activeElement).toBe(dialogs().at(-1));
     }

@@ -61,7 +61,7 @@ export class DemoWindow {
     grip: 'Свойства файла',
     padding: 'Удалить заметку?',
   };
-  private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
+  readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
 
   protected readonly field = viewChild('field', { read: ElementRef<HTMLInputElement> });
   private readonly cancel = viewChild('cancel', { read: ElementRef<HTMLButtonElement> });
