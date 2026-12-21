@@ -1,0 +1,178 @@
+<section
+  #dialog
+  class="kbq-modal"
+  role="dialog"
+  tabindex="-1"
+  [attr.aria-labelledby]="headerless() ? null : titleId"
+  [attr.aria-label]="headerless() ? titles[kind()] : null"
+  [class.headerless]="headerless()"
+  [class.child]="kind() === 'child'"
+  [class.pointer-input]="modality() === 'mouse' || modality() === 'touch'"
+  [class.positioned]="!!position()"
+  [style.--window-x]="position()?.x"
+  [style.--window-y]="position()?.y"
+  [style.z-index]="layer()"
+  [style.--offset.px]="offset()"
+  cdkDrag
+  cdkDragBoundary=".windows"
+  (cdkDragEnded)="rememberPosition()"
+  (pointerdown)="activated.emit()"
+  (focusin)="onFocusIn($event)"
+  (keydown.escape)="$event.preventDefault(); closed.emit($event)"
+>
+  @if (kind() === 'long') {
+    <header cdkDragHandle [kbqOverflowShadowTop]="overflow">
+      <h2 class="kbq-title" [id]="titleId">{{ titles[kind()] }}</h2>
+    </header>
+    <kbq-scrollbar
+      #overflow="kbqOverflowShadowContainer"
+      kbqOverflowShadowContainer
+      kbqScrollbarMode="hover"
+      class="long"
+      role="region"
+      tabindex="0"
+      aria-label="Как работать с окнами"
+    >
+      <div class="body kbq-text-normal">
+        <p>
+          Прокрутите текст внутри окна. Заголовок и кнопка «Закрыть» останутся на месте. Чтобы
+          прокрутить саму страницу, переместите указатель за пределы окна.
+        </p>
+        <h3 class="kbq-subheading">Перемещение окна</h3>
+        <p>
+          Перетащите окно за шапку к краю экрана. Прокрутите статью на странице. Текст статьи
+          переместится, а окно останется на месте.
+        </p>
+        <h3 class="kbq-subheading">Несколько окон</h3>
+        <p>
+          Откройте форму и введите текст заметки. Откройте простое окно поверх формы. Снова нажмите
+          «Форма с рукояткой». Форма выйдет на передний план, а текст останется в поле.
+        </p>
+        <h3 class="kbq-subheading">Порядок окон</h3>
+        <p>
+          Переместите одно окно поверх другого так, чтобы часть нижнего окна осталась видна. Нажмите
+          на видимую часть нижнего окна, чтобы вывести его вперёд.
+        </p>
+        <h3 class="kbq-subheading">Работа с клавиатурой</h3>
+        <p>
+          Нажмите F6, чтобы перейти к следующему окну или вернуться на страницу после последнего
+          окна. Shift + F6 переключает в обратном порядке. В каждом окне и на странице фокус
+          возвращается к последнему выбранному элементу.
+        </p>
+        <p>
+          Tab переводит фокус с кнопок «С шапкой» в окна по порядку их открытия, затем на кнопки
+          «Без шапки». Shift + Tab ведёт в обратном порядке. Окно с фокусом выходит на передний
+          план.
+        </p>
+        <h3 class="kbq-subheading">Закрытие окна</h3>
+        <p>
+          Нажмите Escape, пока фокус находится внутри окна. Остальные окна останутся открытыми. Если
+          фокус на кнопке открытия, Escape не закроет ни одно окно.
+        </p>
+      </div>
+    </kbq-scrollbar>
+    <footer [kbqOverflowShadowBottom]="overflow">
+      <button kbq-button color="contrast" (click)="closed.emit($event)">Закрыть</button>
+    </footer>
+  } @else {
+    @if (headerless()) {
+      <div
+        cdkDragHandle
+        aria-hidden="true"
+        [class.horizontal-grip]="kind() === 'grip'"
+        [class.top-padding]="kind() === 'padding'"
+      ></div>
+    } @else if (kind() === 'form') {
+      <header>
+        <span class="vertical-grip" cdkDragHandle aria-hidden="true">
+          <i kbq-icon="kbq-grip-vertical_16"></i>
+        </span>
+        <h2 class="kbq-title" [id]="titleId">{{ titles[kind()] }}</h2>
+      </header>
+    } @else {
+      <header cdkDragHandle>
+        <h2 class="kbq-title" [id]="titleId">{{ titles[kind()] }}</h2>
+      </header>
+    }
+    @if (kind() !== 'padding') {
+      <button
+        class="close"
+        kbq-button
+        kbqStyle="transparent"
+        aria-label="Закрыть"
+        (click)="closed.emit($event)"
+      >
+        <i kbq-icon="kbq-xmark_16"></i>
+      </button>
+    }
+    <div class="body kbq-text-normal">
+      @switch (kind()) {
+        @case ('simple') {
+          Потяните за шапку, чтобы переместить окно. При прокрутке страницы оно останется на месте.
+          <p class="shortcut">F6 и Shift + F6 переключают фокус между окнами и страницей.</p>
+        }
+        @case ('incident') {
+          <kbq-dl [verticalBreakpoint]="240" [dtWidth]="100">
+            <kbq-dt>Событие</kbq-dt>
+            <kbq-dd>Несколько неудачных попыток входа</kbq-dd>
+            <kbq-dt>Статус</kbq-dt>
+            <kbq-dd>На проверке</kbq-dd>
+          </kbq-dl>
+          <p class="shortcut">
+            Перетащите окно и обновите страницу. Окно откроется на том же месте.
+          </p>
+        }
+        @case ('child') {
+          Перетащите окно за шапку. F6 переключает фокус между модальным окном и его дочерними
+          окнами.
+          <p class="shortcut">Esc закроет только это окно.</p>
+        }
+        @case ('grip') {
+          <kbq-dl [verticalBreakpoint]="240" [dtWidth]="100">
+            <kbq-dt>Имя файла</kbq-dt>
+            <kbq-dd>Отчёт за июнь.pdf</kbq-dd>
+            <kbq-dt>Размер</kbq-dt>
+            <kbq-dd>2,4 МБ</kbq-dd>
+            <kbq-dt>Автор</kbq-dt>
+            <kbq-dd>Анна Волкова</kbq-dd>
+            <kbq-dt>Изменён</kbq-dt>
+            <kbq-dd>30 июня 2026 г.</kbq-dd>
+          </kbq-dl>
+        }
+        @case ('padding') {
+          Удалить сохранённую заметку? Восстановить её не получится.
+        }
+        @case ('form') {
+          <label [for]="'text-' + id()">Текст заметки</label>
+          <kbq-form-field>
+            <input #field kbqInput [id]="'text-' + id()" [value]="initialNote()" />
+          </kbq-form-field>
+        }
+      }
+    </div>
+  }
+  @if (kind() === 'form' || kind() === 'padding') {
+    <footer>
+      @switch (kind()) {
+        @case ('form') {
+          <button
+            kbq-button
+            color="contrast"
+            (click)="noteChanged.emit(field()!.nativeElement.value); closed.emit($event)"
+          >
+            Сохранить
+          </button>
+          <button kbq-button color="contrast-fade" (click)="closed.emit($event)">Отмена</button>
+        }
+        @case ('padding') {
+          <button kbq-button color="contrast" (click)="noteChanged.emit(''); closed.emit($event)">
+            Удалить
+          </button>
+          <button #cancel kbq-button color="contrast-fade" (click)="closed.emit($event)">
+            Отмена
+          </button>
+        }
+      }
+    </footer>
+  }
+</section>

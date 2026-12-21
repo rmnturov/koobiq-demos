@@ -1,0 +1,188 @@
+@use '@koobiq/components/modal/modal-tokens';
+@use '@koobiq/components/core/styles/common/squircle' as *;
+
+:host {
+  display: contents;
+}
+
+section {
+  @include kbq-squircle(var(--kbq-modal-size-border-radius));
+  --shift-x: min(var(--offset), max(0px, (100% - var(--kbq-modal-size-small-width)) / 2));
+  --shift-y: min(var(--offset), max(0px, (100% - 260px) / 2));
+  &:has(.long) {
+    --shift-y: min(var(--offset), max(0px, (100% - 460px) / 2));
+
+    header,
+    footer {
+      z-index: 1;
+    }
+  }
+  position: absolute;
+  inset: calc(2 * var(--shift-y)) 0 0 calc(2 * var(--shift-x));
+  margin: auto;
+  width: min(100%, var(--kbq-modal-size-small-width));
+  height: fit-content;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  background: var(--kbq-modal-container-background);
+  box-shadow: var(--kbq-modal-container-shadow);
+  color: var(--kbq-modal-content-text-color);
+  &:focus-visible {
+    outline: 2px solid var(--kbq-states-line-focus-theme);
+  }
+
+  // An already focused dialog can retain :focus-visible throughout a pointer drag.
+  &:is(.pointer-input, .cdk-drag-dragging) {
+    outline: none;
+  }
+}
+
+// Keep the launch buttons above the initial window when the controls wrap.
+@media (max-width: 760px) {
+  section {
+    inset-block: 0 min(var(--shift-y), 15%);
+    margin-block-end: 0;
+  }
+}
+
+// Leave the parent's launcher accessible on short screens.
+@media (max-height: 720px) {
+  section.child {
+    margin-block-end: 0;
+  }
+}
+
+// The inset is a percentage of the boundary, the translation of the window itself.
+// Together they place the window at the same fraction of its available travel.
+section.positioned {
+  inset: calc(100% * var(--window-y)) auto auto calc(100% * var(--window-x));
+  margin: 0;
+  translate: calc(-100% * var(--window-x)) calc(-100% * var(--window-y));
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: var(--kbq-size-s);
+  padding: var(--kbq-modal-size-header-padding-vertical) var(--kbq-modal-size-header-padding-right)
+    var(--kbq-modal-size-header-padding-vertical) var(--kbq-modal-size-header-padding-left);
+}
+
+[cdkDragHandle] {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.cdk-drag-dragging [cdkDragHandle] {
+  cursor: grabbing;
+}
+
+.vertical-grip {
+  width: var(--kbq-size-xxl);
+  height: var(--kbq-size-xxl);
+  margin-inline: calc(-1 * var(--kbq-size-xxs));
+  display: grid;
+  place-items: center;
+  color: var(--kbq-icon-contrast-fade);
+
+  &:hover,
+  .cdk-drag-dragging & {
+    color: var(--kbq-icon-contrast);
+  }
+}
+
+.horizontal-grip,
+.top-padding {
+  flex: none;
+  height: var(--kbq-modal-size-content-padding-top-without-header);
+}
+
+.horizontal-grip {
+  display: flex;
+  justify-content: center;
+  align-self: center;
+  width: var(--kbq-size-6xl);
+
+  &::before {
+    content: '';
+    margin-top: var(--kbq-size-s);
+    width: var(--kbq-size-3xl);
+    height: var(--kbq-size-xxs);
+    border-radius: var(--kbq-size-3xs);
+    background: var(--kbq-background-contrast-fade);
+  }
+
+  &:hover::before {
+    background: var(--kbq-states-background-contrast-fade-hover);
+  }
+
+  &:active::before,
+  .cdk-drag-dragging &::before {
+    background: var(--kbq-states-background-contrast-fade-active);
+  }
+}
+
+.headerless .body {
+  padding-top: 0;
+}
+
+.headerless .close + .body {
+  padding-right: var(--kbq-modal-size-header-padding-right);
+}
+
+section > .body:last-child {
+  padding-bottom: var(--kbq-modal-size-content-padding-bottom-without-footer);
+}
+
+.close {
+  position: absolute;
+  top: var(--kbq-size-l);
+  right: var(--kbq-size-l);
+}
+
+h2,
+h3,
+p {
+  margin: 0;
+}
+h3 {
+  margin-top: var(--kbq-size-xl);
+  margin-bottom: var(--kbq-size-s);
+}
+
+.body {
+  padding: var(--kbq-modal-size-content-padding-top)
+    var(--kbq-modal-size-content-padding-horizontal) var(--kbq-modal-size-content-padding-bottom);
+}
+
+section > .body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.shortcut,
+.body p + p {
+  margin-top: var(--kbq-size-m);
+}
+
+.long {
+  flex: 0 1 auto;
+  max-height: calc(
+    300px + var(--kbq-modal-size-content-padding-top) + var(--kbq-modal-size-content-padding-bottom)
+  );
+  overscroll-behavior: contain;
+}
+kbq-form-field {
+  display: flex;
+  margin-top: var(--kbq-size-s);
+}
+
+footer {
+  display: flex;
+  gap: var(--kbq-modal-size-footer-content-gap-horizontal);
+  padding: var(--kbq-modal-size-footer-padding-vertical)
+    var(--kbq-modal-size-footer-padding-horizontal);
+}

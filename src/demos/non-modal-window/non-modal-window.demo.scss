@@ -1,0 +1,66 @@
+:host {
+  display: block;
+  color: var(--kbq-foreground-contrast);
+}
+
+.controls,
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kbq-size-m);
+}
+
+.controls {
+  align-items: flex-start;
+  padding: var(--kbq-size-xl) var(--kbq-size-xxl);
+  gap: var(--kbq-size-l) var(--kbq-size-3xl);
+  border-bottom: 1px solid var(--kbq-line-contrast-less);
+}
+
+.examples {
+  display: grid;
+  gap: var(--kbq-size-s);
+
+  > span {
+    color: var(--kbq-foreground-contrast-secondary);
+  }
+}
+
+// Keep the launchers above the initial window when the first group wraps to three rows.
+@media (max-width: 380px) {
+  .controls {
+    padding: var(--kbq-size-s) var(--kbq-size-m);
+  }
+
+  .controls,
+  .group {
+    row-gap: var(--kbq-size-s);
+  }
+
+  .examples {
+    gap: var(--kbq-size-xxs);
+  }
+}
+
+.article-copy {
+  --kbq-md-typography-md-h1-font-weight: 700;
+  --kbq-md-typography-md-h2-font-weight: 700;
+  box-sizing: content-box;
+  max-inline-size: 640px;
+  margin-inline: auto;
+  margin-block-start: 48px;
+  padding: 0 var(--kbq-size-xxl) 128px;
+}
+
+.article-copy kbq-markdown {
+  --kbq-markdown-h1-size-margin-bottom: var(--kbq-size-m);
+  --kbq-markdown-h2-size-margin-top: var(--kbq-size-3xl);
+}
+
+.windows {
+  position: fixed;
+  inset: 56px 8px 8px;
+  pointer-events: none;
+  z-index: 1;
+}

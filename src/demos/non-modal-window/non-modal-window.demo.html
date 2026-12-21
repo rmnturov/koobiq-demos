@@ -1,0 +1,42 @@
+<div class="controls">
+  <div class="examples" role="group" aria-labelledby="with-header">
+    <span id="with-header" class="kbq-text-compact">С шапкой</span>
+    <div class="group">
+      <button #firstLauncher kbq-button (click)="open('simple', $event)">Простое окно</button>
+      <button kbq-button (click)="open('long', $event)">Длинный текст</button>
+      <button kbq-button (click)="open('form', $event, savedNote)">Форма с рукояткой</button>
+      <button #incidentLauncher kbq-button (click)="openIncident()">Детали инцидента</button>
+    </div>
+  </div>
+  <!-- Keep native Tab order through the windows between the two button groups. -->
+  <div class="windows">
+    @for (item of windows(); track item.id) {
+      <app-demo-window
+        [id]="item.id"
+        [kind]="item.kind"
+        [layer]="item.layer"
+        [offset]="item.offset"
+        [positionKey]="item.kind === 'incident' ? 'non-modal-window:incident-details' : undefined"
+        [initialNote]="item.initialNote ?? ''"
+        (activated)="activate(item.id)"
+        (noteChanged)="savedNote = $event"
+        (closed)="close(item, $event)"
+      />
+    }
+  </div>
+  <div class="examples" role="group" aria-labelledby="without-header">
+    <span id="without-header" class="kbq-text-compact">Без шапки</span>
+    <div class="group">
+      <button kbq-button (click)="open('grip', $event)">За рукоятку</button>
+      <button kbq-button (click)="open('padding', $event)">За верхний отступ</button>
+    </div>
+  </div>
+  <div class="examples" role="group" aria-labelledby="from-modal">
+    <span id="from-modal" class="kbq-text-compact">Из модального окна</span>
+    <button kbq-button (click)="openModal($event)">Открыть модальное окно</button>
+  </div>
+</div>
+
+<article class="article-copy">
+  <kbq-markdown [markdownText]="articleText" />
+</article>
