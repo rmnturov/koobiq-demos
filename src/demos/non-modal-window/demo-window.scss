@@ -11,6 +11,10 @@ section {
   --shift-y: min(var(--offset), max(0px, (100% - 260px) / 2));
   &:has(.long) {
     --shift-y: min(var(--offset), max(0px, (100% - 460px) / 2));
+
+    header {
+      z-index: 1;
+    }
   }
   position: absolute;
   inset: calc(2 * var(--shift-y)) 0 0 calc(2 * var(--shift-x));
@@ -109,7 +113,7 @@ header {
   padding-right: var(--kbq-modal-size-header-padding-right);
 }
 
-.body:last-child {
+section > .body:last-child {
   padding-bottom: var(--kbq-modal-size-content-padding-bottom-without-footer);
 }
 
@@ -132,6 +136,9 @@ h3 {
 .body {
   padding: var(--kbq-modal-size-content-padding-top)
     var(--kbq-modal-size-content-padding-horizontal) var(--kbq-modal-size-content-padding-bottom);
+}
+
+section > .body {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -142,7 +149,11 @@ h3 {
 }
 
 .long {
-  max-height: 300px;
+  flex: 0 1 auto;
+  max-height: calc(
+    300px + var(--kbq-modal-size-content-padding-top) + var(--kbq-modal-size-content-padding-bottom)
+  );
+  overscroll-behavior: contain;
 }
 kbq-form-field {
   display: flex;

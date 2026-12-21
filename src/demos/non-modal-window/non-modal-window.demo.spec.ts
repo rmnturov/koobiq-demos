@@ -249,6 +249,26 @@ describe('non-modal windows', () => {
     expect(document.activeElement?.textContent?.trim()).toBe('Форма с рукояткой');
   });
 
+  it('shows a header shadow only in the long window scrolled away from the top', () => {
+    const { dialogs, click, sync } = render();
+    click('Длинный текст');
+    click('Длинный текст');
+    const [, first, second] = dialogs();
+    const region = first.querySelector<HTMLElement>('[role="region"]')!;
+    const header = first.querySelector('header')!;
+    expect(region.matches('kbq-scrollbar.kbq-scrollbar-viewport')).toBe(true);
+    expect(header.style.boxShadow).toBe('');
+    region.scrollTop = 42;
+    region.dispatchEvent(new Event('scroll'));
+    sync();
+    expect(header.style.boxShadow).toBe('var(--kbq-shadow-overflow-normal-bottom)');
+    expect(second.querySelector('header')!.style.boxShadow).toBe('');
+    region.scrollTop = 0;
+    region.dispatchEvent(new Event('scroll'));
+    sync();
+    expect(header.style.boxShadow).toBe('');
+  });
+
   it('exposes the long text as a named keyboard scroll region', () => {
     const { dialogs, click, escape } = render();
     click('Длинный текст');
