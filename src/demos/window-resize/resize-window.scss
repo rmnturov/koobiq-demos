@@ -88,7 +88,7 @@
     overflow: visible;
   }
 
-  .modal-scroll {
+  .body-scroll {
     flex: none;
     max-block-size: none;
     overflow: visible;
@@ -148,11 +148,11 @@ header .actions {
   padding: 0 var(--kbq-size-l) var(--kbq-size-xs);
 }
 
-.modal-scroll {
+.body-scroll {
   overscroll-behavior: contain;
 }
 
-.modal-content {
+.scroll-content {
   padding: 0 var(--kbq-size-xxl) var(--kbq-size-xxl);
 }
 
@@ -219,11 +219,11 @@ header .actions {
   right: 0;
 }
 
-.modal:not(.modal-rtl) .handle--right {
+.has-body-scrollbar:not(.rtl) .handle--right {
   right: -6px;
 }
 
-.modal-rtl .handle--left {
+.has-body-scrollbar.rtl .handle--left {
   left: -6px;
 }
 

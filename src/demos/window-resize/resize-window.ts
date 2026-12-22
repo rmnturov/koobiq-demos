@@ -159,15 +159,15 @@ export class ResizeWindow {
   protected readonly compact = computed(
     () => (this.dimensions()?.height ?? 0) < this.headerHeight() + 32,
   );
-  protected readonly modalBodyScrollable = signal(false);
+  protected readonly bodyScrollable = signal(false);
 
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly anchor = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly surface = viewChild.required<ElementRef<HTMLElement>>('surface');
   private readonly header = viewChild.required<ElementRef<HTMLElement>>('header');
-  private readonly modalContent = viewChild<ElementRef<HTMLElement>>('modalContent');
-  private readonly modalScrollbar = viewChild(KbqScrollbar);
+  private readonly scrollContent = viewChild<ElementRef<HTMLElement>>('scrollContent');
+  private readonly bodyScrollbar = viewChild(KbqScrollbar);
   private readonly closeButton = viewChild.required('close', {
     read: ElementRef<HTMLButtonElement>,
   });
@@ -226,7 +226,7 @@ export class ResizeWindow {
       });
       observer.observe(this.surface().nativeElement);
       observer.observe(this.header().nativeElement);
-      const content = this.modalContent()?.nativeElement;
+      const content = this.scrollContent()?.nativeElement;
       if (content) observer.observe(content);
       destroy.onDestroy(() => observer.disconnect());
     });
@@ -361,8 +361,8 @@ export class ResizeWindow {
   private measure(rect: ResizeRect): void {
     this.headerHeight.set(this.header().nativeElement.offsetHeight);
     this.measured.update((previous) => (sameRect(previous, rect) ? previous : rect));
-    const viewport = this.modalScrollbar()?.getNativeElement();
-    this.modalBodyScrollable.set(
+    const viewport = this.bodyScrollbar()?.getNativeElement();
+    this.bodyScrollable.set(
       !!viewport &&
         !this.compact() &&
         (viewport.scrollHeight > viewport.clientHeight ||
@@ -371,7 +371,8 @@ export class ResizeWindow {
   }
 
   private measureModalAutoHeight(): void {
-    const content = this.modalContent()?.nativeElement;
+    if (this.kind() !== 'modal') return;
+    const content = this.scrollContent()?.nativeElement;
     if (!content || this.rect()) return;
     const headerHeight = this.header().nativeElement.getBoundingClientRect().height;
     this.modalAutoHeight.set(Math.ceil(headerHeight + content.getBoundingClientRect().height));

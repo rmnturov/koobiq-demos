@@ -7,8 +7,8 @@
   (cdkDragEnded)="endMove($event.source)"
   class="surface kbq-modal"
   [class.popover]="kind() === 'popover'"
-  [class.modal]="kind() === 'modal'"
-  [class.modal-rtl]="kind() === 'modal' && rtl()"
+  [class.has-body-scrollbar]="kind() !== 'nonmodal'"
+  [class.rtl]="rtl()"
   [class.positioned]="rect()"
   [class.dragging]="gesture()"
   [class.auto-height]="kind() === 'modal' && !rect()"
@@ -62,15 +62,17 @@
       }
     </header>
 
-    @if (kind() === 'modal') {
+    @if (kind() !== 'nonmodal') {
       <kbq-scrollbar
         kbqScrollbarMode="hover"
-        class="modal-scroll"
+        class="body-scroll"
         role="region"
-        aria-label="Содержимое модального окна"
-        [attr.tabindex]="modalBodyScrollable() ? 0 : null"
+        [attr.aria-label]="
+          kind() === 'modal' ? 'Содержимое модального окна' : 'Содержимое поповера'
+        "
+        [attr.tabindex]="bodyScrollable() ? 0 : null"
       >
-        <div #modalContent class="modal-content">
+        <div #scrollContent class="scroll-content">
           <ng-container *ngTemplateOutlet="bodyContent" />
         </div>
       </kbq-scrollbar>
