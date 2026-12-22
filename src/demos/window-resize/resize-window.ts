@@ -163,8 +163,10 @@ export class ResizeWindow {
   private readonly surface = viewChild.required<ElementRef<HTMLElement>>('surface');
   private readonly header = viewChild.required<ElementRef<HTMLElement>>('header');
   private readonly modalContent = viewChild<ElementRef<HTMLElement>>('modalContent');
-  private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('close');
-  private readonly sizeButton = viewChild<ElementRef<HTMLButtonElement>>('sizeButton');
+  private readonly closeButton = viewChild.required('close', {
+    read: ElementRef<HTMLButtonElement>,
+  });
+  private readonly sizeButton = viewChild('sizeButton', { read: ElementRef<HTMLButtonElement> });
   private readonly editorForm = viewChild<ElementRef<HTMLFormElement>>('editorForm');
   private suppressClick = false;
   private lastPointerTarget?: HTMLElement;
