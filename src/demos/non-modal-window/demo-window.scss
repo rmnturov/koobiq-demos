@@ -20,7 +20,7 @@ section {
   position: absolute;
   inset: calc(2 * var(--shift-y)) 0 0 calc(2 * var(--shift-x));
   margin: auto;
-  width: min(100%, var(--kbq-modal-size-small-width));
+  width: min(100%, var(--demo-window-width, var(--kbq-modal-size-small-width)));
   height: fit-content;
   max-height: 100%;
   display: flex;
@@ -57,7 +57,8 @@ section {
 section.positioned {
   inset: calc(100% * var(--window-y)) auto auto calc(100% * var(--window-x));
   margin: 0;
-  translate: calc(-100% * var(--window-x)) calc(-100% * var(--window-y));
+  translate: calc(-100% * var(--window-x) + var(--outside-x))
+    calc(-100% * var(--window-y) + var(--outside-y));
 }
 
 header {
@@ -173,6 +174,11 @@ section > .body {
   );
   overscroll-behavior: contain;
 }
+p + label {
+  display: block;
+  margin-top: var(--kbq-size-m);
+}
+
 kbq-form-field {
   display: flex;
   margin-top: var(--kbq-size-s);

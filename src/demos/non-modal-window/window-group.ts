@@ -13,6 +13,7 @@ export interface OpenWindow {
 // Each group owns its windows, stacking order and keyboard navigation.
 @Directive({
   host: {
+    'data-window-group': '',
     '(focusin)': 'rememberFocus($event)',
     '(document:keydown.f6)': 'switchArea($event, 1)',
     '(document:keydown.shift.f6)': 'switchArea($event, -1)',
@@ -27,6 +28,7 @@ export abstract class WindowGroup {
   });
   private nextId = 1;
   private topLayer = 0;
+  protected readonly allowMultiple: readonly WindowKind[] = [];
   protected readonly windows = signal<OpenWindow[]>([]);
 
   private areaOf(target: HTMLElement): DemoWindow | this {
@@ -34,8 +36,20 @@ export abstract class WindowGroup {
     return this.dialogs().find((window) => window.dialog().nativeElement === dialog) ?? this;
   }
 
+  // The documentation example has its own focus history and F6 cycle.
+  private ownsFocus(target: HTMLElement): boolean {
+    if (target === this.host.ownerDocument.body) {
+      return !this.host.parentElement?.closest('[data-window-group]');
+    }
+    return target.closest('[data-window-group]') === this.host;
+  }
+
   protected rememberFocus(event: FocusEvent): void {
-    if (event.target instanceof HTMLElement && this.areaOf(event.target) === this) {
+    if (
+      event.target instanceof HTMLElement &&
+      this.ownsFocus(event.target) &&
+      this.areaOf(event.target) === this
+    ) {
       this.lastHostFocus = event.target;
     }
   }
@@ -44,7 +58,7 @@ export abstract class WindowGroup {
     const target = event.target;
     if (event.defaultPrevented || !(target instanceof HTMLElement)) return;
     if (this.host.closest('[inert]')) return;
-    if (!this.host.contains(target) && target !== this.host.ownerDocument.body) return;
+    if (!this.ownsFocus(target)) return;
 
     // DOM order stays stable as focus changes the stacking order.
     const areas = [this, ...this.dialogs()];
@@ -70,7 +84,7 @@ export abstract class WindowGroup {
     const target = trigger instanceof Event ? trigger.currentTarget : trigger;
     const launcher = target instanceof HTMLElement ? target : undefined;
     if (launcher) this.lastHostFocus = launcher;
-    if (kind === 'form' || kind === 'padding' || kind === 'incident') {
+    if (!this.allowMultiple.includes(kind)) {
       const existing = this.windows().find((item) => item.kind === kind);
       if (existing) {
         this.activate(existing.id);

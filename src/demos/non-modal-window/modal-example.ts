@@ -11,6 +11,7 @@ import {
   ModalSize,
 } from '@koobiq/components/modal';
 import { DemoWindow } from './demo-window';
+import { WindowBounds } from './window-bounds';
 import { WindowGroup } from './window-group';
 
 export function injectModalLauncher(level: 1 | 2) {
@@ -33,7 +34,7 @@ export function injectModalLauncher(level: 1 | 2) {
 
 @Component({
   selector: 'app-modal-example',
-  imports: [DemoWindow, KbqButtonModule, KbqModalTitle, KbqModalBody, KbqModalFooter],
+  imports: [DemoWindow, WindowBounds, KbqButtonModule, KbqModalTitle, KbqModalBody, KbqModalFooter],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <kbq-modal-title>{{ nested ? 'Второе модальное окно' : 'Модальное окно' }}</kbq-modal-title>
@@ -59,7 +60,7 @@ export function injectModalLauncher(level: 1 | 2) {
       }
     </kbq-modal-footer>
     <!-- Children stay in the modal's focus trap, outside its scrolling body. -->
-    <div class="windows">
+    <div appWindowBounds>
       @for (item of windows(); track item.id) {
         <app-demo-window
           [id]="item.id"
@@ -78,14 +79,12 @@ export function injectModalLauncher(level: 1 | 2) {
     }
 
     .windows {
-      position: fixed;
-      inset: 8px;
-      pointer-events: none;
       z-index: 2;
     }
   `,
 })
 class ModalExample extends WindowGroup {
+  protected override readonly allowMultiple = ['child'] as const;
   protected readonly nested = inject(KBQ_MODAL_DATA) === 2;
   protected readonly openNestedModal = injectModalLauncher(2);
 

@@ -8,6 +8,11 @@
     flex: none;
 }
 
+/* Let the fixed window layer in the following scrollbar reach the viewport's top edge. */
+.header--under-windows {
+    isolation: isolate;
+}
+
 .header__start {
     align-items: center;
     gap: var(--kbq-size-s);

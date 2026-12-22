@@ -1,5 +1,5 @@
 import { _IdGenerator, InputModalityDetector } from '@angular/cdk/a11y';
-import { CdkDrag, CdkDragHandle, Point } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragHandle, DragConstrainPosition, Point } from '@angular/cdk/drag-drop';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -9,6 +9,7 @@ import {
   ElementRef,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   viewChild,
@@ -25,7 +26,13 @@ import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
 import { KbqScrollbar } from '@koobiq/components/scrollbar';
-import { readPosition, relativePosition, savePosition } from './window-position';
+import {
+  overflowLimits,
+  overflowOffset,
+  readPosition,
+  relativePosition,
+  savePosition,
+} from './window-position';
 
 export const incidentId = '1042';
 
@@ -57,6 +64,13 @@ export class DemoWindow {
   readonly offset = input.required<number>();
   /** Fractions of the available travel on each axis, from 0 to 1. */
   readonly initialPosition = input<Point>();
+  readonly allowOutside = input(false);
+  // Only the in-bounds position is persisted. Disabling overflow brings the
+  // window back to its nearest edge without changing the saved preference.
+  protected readonly outside = linkedSignal({
+    source: this.allowOutside,
+    computation: () => ({ x: 0, y: 0 }),
+  });
   readonly positionKey = input<string>();
   protected readonly position = signal<Point | undefined>(undefined);
   private readonly inputModality = inject(InputModalityDetector);
@@ -65,6 +79,8 @@ export class DemoWindow {
   });
   private readonly drag = viewChild.required(CdkDrag);
   private readonly viewport = viewChild('overflow', { read: ElementRef<HTMLElement> });
+  readonly compact = input(false);
+  readonly autoFocus = input(true);
   readonly rememberLastFocus = input(true);
   private lastFocus?: HTMLElement;
   readonly initialNote = input('');
@@ -102,11 +118,24 @@ export class DemoWindow {
           )
         : undefined;
       this.position.set(saved ?? this.initialPosition());
+      if (typeof ResizeObserver !== 'undefined') {
+        const observer = new ResizeObserver(() => {
+          const { x, y } = this.outside();
+          if (!x && !y) return;
+          const limits = this.measureOverflow();
+          this.outside.set({
+            x: Math.max(-limits.left, Math.min(x, limits.right)),
+            y: Math.max(-limits.top, Math.min(y, limits.bottom)),
+          });
+        });
+        observer.observe(dialog);
+        destroyRef.onDestroy(() => observer.disconnect());
+      }
       const viewport = this.viewport()?.nativeElement;
       if (viewport && typeof ResizeObserver !== 'undefined') {
         destroyRef.onDestroy(keepEndVisible(viewport));
       }
-      this.initialFocusTarget().focus({ preventScroll: true });
+      if (this.autoFocus()) this.initialFocusTarget().focus({ preventScroll: true });
     });
   }
 
@@ -135,10 +164,48 @@ export class DemoWindow {
     dialog.focus();
   }
 
+  private measureOverflow() {
+    const dialog = this.dialog().nativeElement;
+    const handle = dialog.querySelector('.cdk-drag-handle')!;
+    const close = handle.matches('header') ? dialog.querySelector('.close') : null;
+    return overflowLimits(
+      dialog.getBoundingClientRect(),
+      handle.getBoundingClientRect(),
+      close?.getBoundingClientRect(),
+    );
+  }
+
+  private dragBounds!: DOMRect;
+
+  protected startDrag(): void {
+    const bounds = this.dialog().nativeElement.closest('.windows')!.getBoundingClientRect();
+    if (!this.allowOutside()) {
+      this.dragBounds = bounds;
+      return;
+    }
+    const { left, right, top, bottom } = this.measureOverflow();
+    this.dragBounds = new DOMRect(
+      bounds.left - left,
+      bounds.top - top,
+      bounds.width + left + right,
+      bounds.height + top + bottom,
+    );
+  }
+
+  protected readonly constrain: DragConstrainPosition = (pointer, _, rect, pickup) => {
+    const bounds = this.dragBounds;
+    return {
+      x: Math.max(bounds.left, Math.min(pointer.x - pickup.x, bounds.right - rect.width)),
+      y: Math.max(bounds.top, Math.min(pointer.y - pickup.y, bounds.bottom - rect.height)),
+    };
+  };
+
   protected rememberPosition(): void {
     const dialog = this.dialog().nativeElement;
     const bounds = dialog.closest('.windows')!.getBoundingClientRect();
-    const point = relativePosition(bounds, dialog.getBoundingClientRect(), this.position());
+    const rect = dialog.getBoundingClientRect();
+    const point = relativePosition(bounds, rect, this.position());
+    if (this.allowOutside()) this.outside.set(overflowOffset(bounds, rect));
     // Hand off from CDK's temporary pixel translation to responsive CSS placement.
     this.drag().reset();
     this.position.set(point);

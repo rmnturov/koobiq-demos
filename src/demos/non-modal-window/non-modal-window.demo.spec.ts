@@ -9,7 +9,8 @@ describe('non-modal windows', () => {
     const fixture = TestBed.createComponent(NonModalWindowDemo);
     const root: HTMLElement = fixture.nativeElement;
     const sync = () => fixture.detectChanges();
-    const dialogs = () => Array.from(root.querySelectorAll<HTMLElement>('[role="dialog"]'));
+    const dialogs = () =>
+      Array.from(root.querySelectorAll<HTMLElement>('.controls [role="dialog"]'));
     const click = (name: string) => {
       Array.from(root.querySelectorAll('button'))
         .find((b) => b.textContent.trim() === name)!
@@ -41,6 +42,27 @@ describe('non-modal windows', () => {
     click('Длинный текст');
     expect(dialogs()).toHaveLength(2);
     expect(dialogs()[0]).toBe(dialog);
+  });
+
+  it('starts in the viewport without insets and can switch the same windows to a parent', () => {
+    const { root, dialogs, click, sync } = render();
+    const [dialog] = dialogs();
+    const bounds = root.querySelector<HTMLElement>('.windows')!;
+    expect(bounds.style.position).toBe('fixed');
+    expect(bounds.style.inset).toMatch(/^0px( 0px)*$/);
+    click('Границы');
+    const [parent, overflow] = root.querySelectorAll<HTMLInputElement>(
+      '.settings kbq-toggle input',
+    );
+    expect(parent.checked).toBe(false);
+    expect(overflow.checked).toBe(false);
+    expect(root.querySelectorAll('.settings .insets input')).toHaveLength(4);
+    parent.click();
+    sync();
+    expect(bounds.style.position).toBe('absolute');
+    expect(dialogs()).toEqual([dialog]);
+    click('Границы');
+    expect(bounds.style.position).toBe('absolute');
   });
 
   it('opens the linked incident and keeps unrelated URL state when closing and reopening it', () => {
@@ -136,6 +158,29 @@ describe('non-modal windows', () => {
     expect(root.querySelector('article kbq-markdown')).toBe(article);
   });
 
+  it('embeds the example after the specification with independent focus and form labels', () => {
+    const { root, click, dialogs, sync } = render();
+    const example = root.querySelector<HTMLElement>(
+      '.article-copy > kbq-markdown + non-modal-window-example',
+    )!;
+    const launcher = example.querySelector<HTMLButtonElement>('.actions button:last-child')!;
+    click('Форма с рукояткой');
+    const pageField = dialogs()[1].querySelector('input')!;
+    launcher.click();
+    sync();
+    const exampleField = example.querySelector('input')!;
+    expect(example.querySelector('label')!.control).toBe(exampleField);
+    expect(exampleField.id).not.toBe(pageField.id);
+    expect(document.activeElement).toBe(exampleField);
+    pressF6();
+    expect(document.activeElement).toBe(launcher);
+    pressF6({ shiftKey: true });
+    expect(document.activeElement).toBe(exampleField);
+    pageField.focus();
+    pressF6();
+    expect(document.activeElement?.textContent?.trim()).toBe('Форма с рукояткой');
+  });
+
   it('moves focus into the initial window and each newly opened text window', () => {
     const { dialogs, click } = render();
     expect(document.activeElement).toBe(dialogs()[0]);
@@ -174,7 +219,7 @@ describe('non-modal windows', () => {
     sync();
 
     const controls = Array.from(
-      root.querySelectorAll<HTMLElement>('button, input, [tabindex="0"]'),
+      root.querySelectorAll<HTMLElement>('.controls :is(button, input, [tabindex="0"])'),
     );
     const openers = Array.from(root.querySelectorAll('.examples button'));
     const windowControls = [simple, form, grip].flatMap((dialog) =>

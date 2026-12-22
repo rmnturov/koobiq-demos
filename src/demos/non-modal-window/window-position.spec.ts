@@ -1,10 +1,43 @@
-import { readPosition, relativePosition, savePosition } from './window-position';
+import {
+  overflowLimits,
+  overflowOffset,
+  readPosition,
+  relativePosition,
+  savePosition,
+} from './window-position';
 
 describe('window placement', () => {
   const key = 'non-modal-window:test';
   const area = new DOMRect(8, 56, 800, 600);
   const dialog = new DOMRect(208, 256, 400, 200);
   afterEach(() => localStorage.removeItem(key));
+
+  it('keeps the usable part of the header visible beside the close button', () => {
+    const header = new DOMRect(208, 256, 400, 60);
+    const close = new DOMRect(560, 272, 32, 32);
+    expect(overflowLimits(dialog, header, close)).toEqual({
+      left: 304,
+      right: 352,
+      top: 36,
+      bottom: 176,
+    });
+  });
+
+  it('keeps a small drag grip fully inside the chosen area', () => {
+    const grip = new DOMRect(228, 276, 24, 24);
+    expect(overflowLimits(dialog, grip)).toEqual({
+      left: 20,
+      right: 356,
+      top: 20,
+      bottom: 156,
+    });
+  });
+
+  it('keeps the overflow separate from the relative position within the bounds', () => {
+    expect(overflowOffset(area, dialog)).toEqual({ x: 0, y: 0 });
+    expect(overflowOffset(area, new DOMRect(-8, 506, 400, 200))).toEqual({ x: -16, y: 50 });
+    expect(overflowOffset(area, new DOMRect(508, 40, 400, 200))).toEqual({ x: 100, y: -16 });
+  });
 
   it('uses the default placement when no valid coordinates are available', () => {
     expect(readPosition(key, area, dialog)).toBeUndefined();

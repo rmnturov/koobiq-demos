@@ -9,20 +9,28 @@
     </div>
   </div>
   <!-- Keep native Tab order through the windows between the two button groups. -->
-  <div class="windows">
-    @for (item of windows(); track item.id) {
-      <app-demo-window
-        [id]="item.id"
-        [kind]="item.kind"
-        [layer]="item.layer"
-        [offset]="item.offset"
-        [positionKey]="item.kind === 'incident' ? 'non-modal-window:incident-details' : undefined"
-        [initialNote]="item.initialNote ?? ''"
-        (activated)="activate(item.id)"
-        (noteChanged)="savedNote = $event"
-        (closed)="close(item, $event)"
-      />
-    }
+  <div class="window-area" [class.contained]="contained()">
+    <div
+      appWindowBounds
+      [scope]="contained() ? 'parent' : 'viewport'"
+      [insets]="insets()"
+      [class.show-bounds]="settingsOpen() || contained()"
+    >
+      @for (item of windows(); track item.id) {
+        <app-demo-window
+          [id]="item.id"
+          [kind]="item.kind"
+          [layer]="item.layer"
+          [offset]="item.offset"
+          [allowOutside]="allowOutside()"
+          [positionKey]="item.kind === 'incident' ? 'non-modal-window:incident-details' : undefined"
+          [initialNote]="item.initialNote ?? ''"
+          (activated)="activate(item.id)"
+          (noteChanged)="savedNote = $event"
+          (closed)="close(item, $event)"
+        />
+      }
+    </div>
   </div>
   <div class="examples" role="group" aria-labelledby="without-header">
     <span id="without-header" class="kbq-text-compact">Без шапки</span>
@@ -35,8 +43,44 @@
     <span id="from-modal" class="kbq-text-compact">Из модального окна</span>
     <button kbq-button (click)="openModal($event)">Открыть модальное окно</button>
   </div>
+  <div class="examples">
+    <span class="kbq-text-compact">Перетаскивание</span>
+    <button
+      kbq-button
+      type="button"
+      [attr.aria-expanded]="settingsOpen()"
+      aria-controls="drag-settings"
+      (click)="settingsOpen.set(!settingsOpen())"
+    >
+      Границы
+    </button>
+  </div>
+  @if (settingsOpen()) {
+    <div class="settings" id="drag-settings" role="group" aria-label="Границы перетаскивания">
+      <div class="options">
+        <kbq-toggle [(checked)]="contained">Ограничить родительским контейнером</kbq-toggle>
+        <kbq-toggle [(checked)]="allowOutside">Разрешить выход за границы</kbq-toggle>
+      </div>
+      <div class="insets" role="group" aria-label="Отступы от краев в пикселях">
+        @for (edge of edges; track edge) {
+          <kbq-form-field>
+            <kbq-label>{{ edge.label }}, px</kbq-label>
+            <input
+              kbqNumberInput
+              integer
+              min="0"
+              [ngModel]="insets()[edge.key]"
+              (ngModelChange)="setInset(edge.key, $event)"
+            />
+            <kbq-stepper />
+          </kbq-form-field>
+        }
+      </div>
+    </div>
+  }
 </div>
 
 <article class="article-copy">
   <kbq-markdown [markdownText]="articleText" />
+  <non-modal-window-example />
 </article>

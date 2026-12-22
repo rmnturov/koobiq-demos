@@ -4,7 +4,7 @@
   role="dialog"
   tabindex="-1"
   [attr.aria-labelledby]="headerless() ? null : titleId"
-  [attr.aria-label]="headerless() ? titles[kind()] : null"
+  [attr.aria-label]="headerless() ? (compact() ? 'Окно без шапки' : titles[kind()]) : null"
   [class.headerless]="headerless()"
   [class.child]="kind() === 'child'"
   [class.keyboard-input]="modality() === 'keyboard'"
@@ -14,7 +14,10 @@
   [style.z-index]="layer()"
   [style.--offset.px]="offset()"
   cdkDrag
-  cdkDragBoundary=".windows"
+  [style.--outside-x.px]="outside().x"
+  [style.--outside-y.px]="outside().y"
+  [cdkDragConstrainPosition]="constrain"
+  (cdkDragStarted)="startDrag()"
   (cdkDragEnded)="rememberPosition()"
   (pointerdown)="activated.emit()"
   (focusin)="onFocusIn($event)"
@@ -108,8 +111,14 @@
     <div class="body kbq-text-normal">
       @switch (kind()) {
         @case ('simple') {
-          Потяните за шапку, чтобы переместить окно. При прокрутке страницы оно останется на месте.
-          <p class="shortcut">F6 и Shift + F6 переключают фокус между окнами и страницей.</p>
+          @if (compact()) {
+            Перетаскивание за шапку. Окно сдвигается вплотную к границам экрана, но не выходит за
+            его пределы.
+          } @else {
+            Потяните за шапку, чтобы переместить окно. При прокрутке страницы оно останется на
+            месте.
+            <p class="shortcut">F6 и Shift + F6 переключают фокус между окнами и страницей.</p>
+          }
         }
         @case ('incident') {
           <kbq-dl [verticalBreakpoint]="240" [dtWidth]="100">
@@ -128,24 +137,31 @@
           <p class="shortcut">Esc закроет только это окно.</p>
         }
         @case ('grip') {
-          <kbq-dl [verticalBreakpoint]="240" [dtWidth]="100">
-            <kbq-dt>Имя файла</kbq-dt>
-            <kbq-dd>Отчёт за июнь.pdf</kbq-dd>
-            <kbq-dt>Размер</kbq-dt>
-            <kbq-dd>2,4 МБ</kbq-dd>
-            <kbq-dt>Автор</kbq-dt>
-            <kbq-dd>Анна Волкова</kbq-dd>
-            <kbq-dt>Изменён</kbq-dt>
-            <kbq-dd>30 июня 2026 г.</kbq-dd>
-          </kbq-dl>
+          @if (compact()) {
+            Перетаскивание за полоску у верхней стороны. Окно может выходить за пределы экрана.
+          } @else {
+            <kbq-dl [verticalBreakpoint]="240" [dtWidth]="100">
+              <kbq-dt>Имя файла</kbq-dt>
+              <kbq-dd>Отчёт за июнь.pdf</kbq-dd>
+              <kbq-dt>Размер</kbq-dt>
+              <kbq-dd>2,4 МБ</kbq-dd>
+              <kbq-dt>Автор</kbq-dt>
+              <kbq-dd>Анна Волкова</kbq-dd>
+              <kbq-dt>Изменён</kbq-dt>
+              <kbq-dd>30 июня 2026 г.</kbq-dd>
+            </kbq-dl>
+          }
         }
         @case ('padding') {
           Удалить сохранённую заметку? Восстановить её не получится.
         }
         @case ('form') {
-          <label [for]="'text-' + id()">Текст заметки</label>
+          @if (compact()) {
+            <p>Перетаскивание за рукоятку в шапке. Отступ от границ — 16 px.</p>
+          }
+          <label [for]="titleId + '-text'">Текст заметки</label>
           <kbq-form-field>
-            <input #field kbqInput [id]="'text-' + id()" [value]="initialNote()" />
+            <input #field kbqInput [id]="titleId + '-text'" [value]="initialNote()" />
           </kbq-form-field>
         }
       }

@@ -58,9 +58,48 @@
   --kbq-markdown-h2-size-margin-top: var(--kbq-size-3xl);
 }
 
-.windows {
+non-modal-window-example {
+  margin-block-start: var(--kbq-size-l);
+}
+
+.settings,
+.options,
+.insets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kbq-size-m);
+}
+
+.settings {
+  width: 100%;
+  align-items: center;
+  column-gap: var(--kbq-size-3xl);
+}
+
+.options {
+  flex-direction: column;
+}
+
+.insets kbq-form-field {
+  width: 104px;
+}
+
+.window-area {
   position: fixed;
-  inset: 56px 8px 8px;
+  inset: 0;
   pointer-events: none;
   z-index: 1;
+}
+
+// The same layer becomes a smaller parent over the article.
+.window-area.contained {
+  inset: min(40vh, 320px) var(--kbq-size-l) var(--kbq-size-l);
+  max-width: 688px;
+  margin-inline: auto;
+  outline: 1px solid var(--kbq-line-contrast-fade);
+}
+
+.show-bounds {
+  outline: 1px dashed var(--kbq-line-theme);
+  outline-offset: -1px;
 }
