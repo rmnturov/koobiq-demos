@@ -1,20 +1,14 @@
 :host {
   display: block;
-  padding: var(--kbq-size-xxl) var(--kbq-size-xl);
-}
-
-.workspace {
-  min-height: calc(100dvh + 96px);
+  color: var(--kbq-foreground-contrast);
 }
 
 .controls {
   display: grid;
-  gap: var(--kbq-size-m);
+  gap: var(--kbq-size-l);
   justify-items: start;
-}
-
-.controls.room-above {
-  padding-block-start: 64px;
+  padding: var(--kbq-size-xl) var(--kbq-size-xxl);
+  border-block-end: 1px solid var(--kbq-line-contrast-less);
 }
 
 .launchers,
@@ -25,20 +19,52 @@
   gap: var(--kbq-size-s) var(--kbq-size-l);
 }
 
+.launchers {
+  width: 100%;
+  align-items: center;
+}
+
+.controls[data-placement='top'] .launchers {
+  margin-block-start: 224px;
+}
+
 .anchor {
   position: relative;
 }
 
+.controls[data-placement='left'] .anchor {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.controls[data-placement='right'] .anchor {
+  margin-left: 0;
+  margin-right: auto;
+}
+
 .popover-window {
   position: absolute;
-  top: calc(100% + var(--kbq-size-s));
-  inset-inline-start: 0;
   z-index: 2;
 }
 
-.popover-window.above {
-  top: auto;
+.popover-window[data-placement='bottom'] {
+  top: calc(100% + var(--kbq-size-s));
+  inset-inline-start: 0;
+}
+
+.popover-window[data-placement='top'] {
   bottom: calc(100% + var(--kbq-size-s));
+  inset-inline-start: 0;
+}
+
+.popover-window[data-placement='left'] {
+  top: 0;
+  right: calc(100% + var(--kbq-size-s));
+}
+
+.popover-window[data-placement='right'] {
+  top: 0;
+  left: calc(100% + var(--kbq-size-s));
 }
 
 .window-layer {
@@ -81,21 +107,24 @@ dialog {
   }
 }
 
-.description {
-  max-width: 640px;
-  margin-block-end: var(--kbq-size-xl);
+.article-copy {
+  --kbq-md-typography-md-h1-font-weight: 700;
+  --kbq-md-typography-md-h2-font-weight: 700;
+  box-sizing: content-box;
+  max-inline-size: 640px;
+  margin-inline: auto;
+  margin-block-start: 48px;
+  padding: 0 var(--kbq-size-xxl) 128px;
 }
 
-h1 {
-  margin: 0 0 var(--kbq-size-l);
+.article-copy kbq-markdown {
+  --kbq-markdown-h1-size-margin-bottom: var(--kbq-size-m);
+  --kbq-markdown-h2-size-margin-top: var(--kbq-size-3xl);
 }
 
-p {
-  margin: 0;
-}
-
-p + p {
-  margin-block-start: var(--kbq-size-m);
+.modal-copy {
+  display: block;
+  margin-block-start: var(--kbq-size-l);
 }
 
 summary {
@@ -103,19 +132,8 @@ summary {
   width: fit-content;
 }
 
-.shortcut-help,
 .more-settings {
   margin-block-start: var(--kbq-size-m);
-}
-
-.shortcut-help dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--kbq-size-xs) var(--kbq-size-l);
-}
-
-.shortcut-help dd {
-  margin: 0;
 }
 
 .more-settings > .resize-settings {

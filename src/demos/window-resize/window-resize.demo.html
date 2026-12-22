@@ -1,32 +1,5 @@
 <div class="workspace" [dir]="rtl() ? 'rtl' : 'ltr'">
-  <article class="description">
-    <h1 class="kbq-display-compact">Изменение размера окон</h1>
-    <p>
-      Потяните за уголок или сторону окна. Чтобы изменить размер с клавиатуры, перейдите на ручку
-      клавишей Tab и используйте стрелки.
-    </p>
-    <details class="shortcut-help">
-      <summary>Клавиатурные команды</summary>
-      <dl>
-        <dt>Стрелки</dt>
-        <dd>Шаг 8 px</dd>
-        <dt>Shift + стрелки</dt>
-        <dd>Шаг 32 px</dd>
-        <dt>Home / End</dt>
-        <dd>Минимальный / максимальный размер за сторону</dd>
-        <dt>Page Up / Page Down</dt>
-        <dd>Шаг 32 px за сторону</dd>
-        <dt>Escape</dt>
-        <dd>Отмена текущего изменения размера</dd>
-        <dt>Enter / Пробел</dt>
-        <dd>Открыть редактор размеров</dd>
-      </dl>
-    </details>
-  </article>
-  <div
-    class="controls"
-    [class.room-above]="(popoverOpen() ? openPopoverSide() : popoverSide()) === 'top'"
-  >
+  <div class="controls" [attr.data-placement]="currentPopoverSide()">
     <div class="launchers">
       <button #nonmodalTrigger type="button" kbq-button (click)="openNonmodal()">
         Немодальное окно
@@ -49,7 +22,7 @@
           <app-resize-window
             #popoverWindow
             class="popover-window"
-            [class.above]="openPopoverSide() === 'top'"
+            [attr.data-placement]="openPopoverSide()"
             kind="popover"
             title="Поповер"
             [options]="floatingOptions()"
@@ -59,10 +32,7 @@
             [cornerTemplate]="customCorner() ? customGrip : undefined"
             (closed)="popoverOpen.set(false); popoverTrigger.focus()"
           >
-            <p>
-              Измените размер, затем прокрутите страницу. Поповер сохранит положение относительно
-              кнопки.
-            </p>
+            <kbq-markdown [markdownText]="popoverText" />
           </app-resize-window>
         }
       </div>
@@ -84,13 +54,13 @@
         [cornerTemplate]="customCorner() ? customGrip : undefined"
         (closed)="nonmodalOpen.set(false); nonmodalTrigger.focus()"
       >
-        <p>
-          Потяните за шапку, чтобы переместить окно. Если включены стороны, верхний край шапки
-          меняет высоту. Действие «Размер» позволяет задать ширину и высоту.
-        </p>
+        <kbq-markdown [markdownText]="nonmodalText" />
       </app-resize-window>
     </div>
   }
+  <article class="article-copy">
+    <kbq-markdown [markdownText]="articleText" />
+  </article>
 </div>
 
 <dialog
@@ -113,12 +83,7 @@
     >
       <ng-container *ngTemplateOutlet="settings; context: { modal: true }" />
       @if (longModal()) {
-        @for (paragraph of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track paragraph) {
-          <p>
-            При уменьшении окна прокручивается его содержимое. Заголовок и кнопка закрытия остаются
-            доступны.
-          </p>
-        }
+        <kbq-markdown class="modal-copy" [markdownText]="modalText" />
       }
     </app-resize-window>
   }
@@ -130,12 +95,23 @@
       <kbq-label>Зоны захвата</kbq-label>
       <kbq-select [value]="zones()" (valueChange)="selectZones($event)">
         <kbq-option value="default">По типу окна</kbq-option>
-        <kbq-option value="corner">За уголок</kbq-option>
-        <kbq-option value="sides">За стороны</kbq-option>
-        <kbq-option value="both">За уголок и стороны</kbq-option>
+        <kbq-option value="corner">Уголок</kbq-option>
+        <kbq-option value="sides">Стороны</kbq-option>
+        <kbq-option value="both">Уголок и стороны</kbq-option>
         <kbq-option value="off">Выключено</kbq-option>
       </kbq-select>
     </kbq-form-field>
+    @if (!modal) {
+      <kbq-form-field>
+        <kbq-label>Сторона открытия поповера</kbq-label>
+        <kbq-select [value]="popoverSide()" (valueChange)="popoverSide.set($event)">
+          <kbq-option value="bottom">Снизу</kbq-option>
+          <kbq-option value="top">Сверху</kbq-option>
+          <kbq-option value="left">Слева</kbq-option>
+          <kbq-option value="right">Справа</kbq-option>
+        </kbq-select>
+      </kbq-form-field>
+    }
     <kbq-checkbox [(checked)]="grid">Привязка к сетке 8 px</kbq-checkbox>
   </div>
 
@@ -179,7 +155,7 @@
       }
       <button type="submit" kbq-button>Применить пределы</button>
       @if (limitError()) {
-        <p class="limit-error" role="status">{{ limitError() }}</p>
+        <div class="limit-error" role="status"><kbq-markdown [markdownText]="limitError()" /></div>
       }
     </form>
     @if (!modal) {
@@ -187,12 +163,6 @@
         <kbq-checkbox [(checked)]="nonmodalCentered">Немодальное окно по центру</kbq-checkbox>
         <kbq-checkbox [(checked)]="modalCentered">Модальное окно по центру</kbq-checkbox>
         <kbq-checkbox [(checked)]="longModal">Длинное содержимое модального окна</kbq-checkbox>
-        <kbq-checkbox
-          [checked]="popoverSide() === 'top'"
-          (checkedChange)="popoverSide.set($event ? 'top' : 'bottom')"
-        >
-          Поповер над кнопкой
-        </kbq-checkbox>
         <kbq-checkbox [(checked)]="keepAnchor">Сохранять край поповера у кнопки</kbq-checkbox>
       </div>
     }

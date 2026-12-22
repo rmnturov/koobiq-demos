@@ -22,6 +22,7 @@ import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
+import { KbqScrollbar } from '@koobiq/components/scrollbar';
 import { KbqSelectModule } from '@koobiq/components/select';
 import {
   boundedSize,
@@ -94,6 +95,13 @@ const labels: Record<ResizeHandle, string> = {
 };
 
 const sides: readonly ResizeSide[] = ['top', 'right', 'bottom', 'left'];
+const corners: readonly ResizeCorner[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+const oppositeSide: Record<ResizeSide, ResizeSide> = {
+  top: 'bottom',
+  right: 'left',
+  bottom: 'top',
+  left: 'right',
+};
 
 @Component({
   selector: 'app-resize-window',
@@ -105,6 +113,7 @@ const sides: readonly ResizeSide[] = ['top', 'right', 'bottom', 'left'];
     KbqFormFieldModule,
     KbqIconModule,
     KbqInputModule,
+    KbqScrollbar,
     KbqSelectModule,
     NgTemplateOutlet,
   ],
@@ -126,7 +135,7 @@ export class ResizeWindow {
   readonly title = input.required<string>();
   readonly kind = input.required<'nonmodal' | 'modal' | 'popover'>();
   readonly rtl = input(false);
-  readonly popoverSide = input<'top' | 'bottom'>('bottom');
+  readonly popoverSide = input<ResizeSide>('bottom');
   readonly keepAnchor = input(true);
   readonly cornerTemplate = input<TemplateRef<unknown>>();
   readonly closed = output<void>();
@@ -164,8 +173,10 @@ export class ResizeWindow {
   protected readonly corner = computed<ResizeCorner>(() => {
     const active = this.gesture()?.corner;
     if (active) return active;
-    const vertical = this.kind() === 'popover' ? this.popoverSide() : 'bottom';
-    return `${vertical}-${this.rtl() ? 'left' : 'right'}`;
+    const side = this.kind() === 'popover' ? this.popoverSide() : 'bottom';
+    const vertical = side === 'top' ? 'top' : 'bottom';
+    const horizontal = side === 'left' || side === 'right' ? side : this.rtl() ? 'left' : 'right';
+    return `${vertical}-${horizontal}`;
   });
 
   protected readonly handles = computed(() => {
@@ -173,16 +184,16 @@ export class ResizeWindow {
     if (active) return active;
     const { zones, axes } = this.effective();
     if (zones === 'off') return [];
-    const hiddenSide =
-      this.kind() === 'popover' && this.keepAnchor()
-        ? this.popoverSide() === 'bottom'
-          ? 'top'
-          : 'bottom'
-        : undefined;
-    const available: ResizeHandle[] =
-      zones === 'corner' ? [] : sides.filter((side) => side !== hiddenSide);
-    if (zones !== 'sides') available.push(this.corner());
-    return available.filter((handle) => directionFor(handle, axes).some(Boolean));
+    const heldSide =
+      this.kind() === 'popover' && this.keepAnchor() ? oppositeSide[this.popoverSide()] : '';
+    const corner = this.corner();
+    const available: readonly ResizeHandle[] =
+      zones === 'corner'
+        ? [corner]
+        : [...sides, ...corners.filter((handle) => handle !== corner), corner];
+    return available.filter(
+      (handle) => !handle.split('-').includes(heldSide) && directionFor(handle, axes).some(Boolean),
+    );
   });
 
   protected readonly editorDirections = computed(() => {
@@ -290,14 +301,21 @@ export class ResizeWindow {
     const [x, y] = directionFor(this.lastHandle ?? this.corner(), 'both');
     // Keep an anchored popup's position relative to its trigger, even when it scrolls out of view.
     const anchored = this.kind() === 'popover';
-    const nearY = this.popoverSide() === 'top' ? current.top + current.height : current.top;
-    const canFit = anchored && nearY > bounds.top && nearY < bounds.top + bounds.height;
-    const verticalSpace = canFit
-      ? this.popoverSide() === 'top'
-        ? nearY - bounds.top
-        : bounds.top + bounds.height - nearY
-      : bounds.height;
-    const widthLimit = Math.min(bounds.width, constraints.maxWidth ?? Infinity);
+    const nearX = x < 0 ? current.left + current.width : current.left;
+    const nearY = y < 0 ? current.top + current.height : current.top;
+    const horizontalSpace =
+      anchored && nearX > bounds.left && nearX < bounds.left + bounds.width
+        ? x < 0
+          ? nearX - bounds.left
+          : bounds.left + bounds.width - nearX
+        : bounds.width;
+    const verticalSpace =
+      anchored && nearY > bounds.top && nearY < bounds.top + bounds.height
+        ? y < 0
+          ? nearY - bounds.top
+          : bounds.top + bounds.height - nearY
+        : bounds.height;
+    const widthLimit = Math.min(horizontalSpace, constraints.maxWidth ?? Infinity);
     const heightLimit = Math.min(verticalSpace, constraints.maxHeight ?? Infinity);
     const width = boundedSize(current.width, {
       min: Math.min(constraints.minWidth, widthLimit),

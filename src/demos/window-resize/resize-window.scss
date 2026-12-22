@@ -63,6 +63,9 @@
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
+  isolation: isolate;
+  border-radius: inherit;
+  corner-shape: inherit;
   overflow: hidden;
 }
 
@@ -73,6 +76,12 @@
 
   .body {
     flex: none;
+    overflow: visible;
+  }
+
+  .modal-scroll {
+    flex: none;
+    max-block-size: none;
     overflow: visible;
   }
 }
@@ -130,6 +139,14 @@ header .actions {
   padding: 0 var(--kbq-size-l) var(--kbq-size-xs);
 }
 
+.modal-scroll {
+  overscroll-behavior: contain;
+}
+
+.modal-content {
+  padding: 0 var(--kbq-size-xxl) var(--kbq-size-xxl);
+}
+
 .size-editor,
 .size-field {
   display: flex;
@@ -160,7 +177,7 @@ header .actions {
   color: var(--kbq-states-line-focus-theme);
 
   &:focus-visible {
-    outline: 2px solid currentColor;
+    outline: 2px solid var(--kbq-states-line-focus-theme);
     outline-offset: -2px;
   }
 }
@@ -193,12 +210,26 @@ header .actions {
   right: 0;
 }
 
-.handle--corner {
+.modal:not(.modal-rtl) .handle--right {
+  right: -6px;
+}
+
+.modal-rtl .handle--left {
+  left: -6px;
+}
+
+.handle--diagonal {
   z-index: 2;
+  width: 14px;
+  height: 14px;
+}
+
+.handle--corner {
+  z-index: 3;
   width: 28px;
   height: 28px;
   border-radius: var(--kbq-size-s);
-  color: var(--kbq-icon-contrast-secondary);
+  color: var(--kbq-icon-contrast-fade);
 }
 
 .handle--bottom-left {
@@ -243,14 +274,18 @@ header .actions {
   transform: rotate(180deg);
 }
 
-.handle--corner:is(:hover, :focus-visible, .handle--active) {
-  color: var(--kbq-states-line-focus-theme);
+.handle--corner:is(:hover, :focus-visible) {
+  color: var(--kbq-states-icon-contrast-fade-hover);
+}
+
+.handle--corner.handle--active {
+  color: var(--kbq-states-icon-contrast-fade-active);
 }
 
 .surface[data-corner-visibility='focus-within']:not(:focus-within, .dragging)
-  .handle--corner:not(:focus-visible) {
+  .handle--corner:not(:focus-visible)
+  .corner-art {
   opacity: 0;
-  pointer-events: none;
 }
 
 @media (hover: hover) {
@@ -258,14 +293,14 @@ header .actions {
       [data-corner-visibility='hover'],
       [data-corner-visibility='hover-or-focus']:not(:focus-within)
     ):not(:hover, .dragging)
-    .handle--corner:not(:focus-visible) {
+    .handle--corner:not(:focus-visible)
+    .corner-art {
     opacity: 0;
-    pointer-events: none;
   }
 }
 
 .handle--corner.handle--active[style*='not-allowed'] {
-  color: var(--kbq-foreground-error, #ca2642);
+  color: var(--kbq-states-icon-disabled);
 }
 
 ::ng-deep [data-window-resize-active] * {

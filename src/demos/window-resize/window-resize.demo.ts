@@ -17,9 +17,16 @@ import { KbqCheckboxModule } from '@koobiq/components/checkbox';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
+import { KbqMarkdown } from '@koobiq/components/markdown';
 import { KbqSelectModule } from '@koobiq/components/select';
 import { WindowBounds } from '../non-modal-window/window-bounds';
-import { type ResizeAxes, type ResizeLimits, type ResizeZones } from './resize-geometry';
+import {
+  type ResizeAxes,
+  type ResizeLimits,
+  type ResizeSide,
+  type ResizeZones,
+} from './resize-geometry';
+import { articleText, modalText, nonmodalText, popoverText } from './window-resize-copy';
 import { type ResizeOptions, ResizeWindow } from './resize-window';
 
 @Component({
@@ -31,6 +38,7 @@ import { type ResizeOptions, ResizeWindow } from './resize-window';
     KbqFormFieldModule,
     KbqIconModule,
     KbqInputModule,
+    KbqMarkdown,
     KbqSelectModule,
     NgTemplateOutlet,
     ResizeWindow,
@@ -52,8 +60,15 @@ export class WindowResizeDemo {
   protected readonly modalCentered = signal(false);
   protected readonly openModalCentered = signal(false);
   protected readonly longModal = signal(false);
-  protected readonly popoverSide = signal<'top' | 'bottom'>('bottom');
-  protected readonly openPopoverSide = signal<'top' | 'bottom'>('bottom');
+  protected readonly popoverSide = signal<ResizeSide>('bottom');
+  protected readonly openPopoverSide = signal<ResizeSide>('bottom');
+  protected readonly currentPopoverSide = computed(() =>
+    this.popoverOpen() ? this.openPopoverSide() : this.popoverSide(),
+  );
+  protected readonly articleText = articleText;
+  protected readonly modalText = modalText;
+  protected readonly nonmodalText = nonmodalText;
+  protected readonly popoverText = popoverText;
   protected readonly keepAnchor = signal(true);
   protected readonly nonmodalOpen = signal(false);
   protected readonly modalOpen = signal(false);

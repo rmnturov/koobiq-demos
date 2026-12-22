@@ -7,6 +7,8 @@
   (cdkDragEnded)="endMove($event.source)"
   class="surface kbq-modal"
   [class.popover]="kind() === 'popover'"
+  [class.modal]="kind() === 'modal'"
+  [class.modal-rtl]="kind() === 'modal' && rtl()"
   [class.positioned]="rect()"
   [class.dragging]="gesture()"
   [class.auto-height]="kind() === 'modal' && !rect()"
@@ -38,9 +40,10 @@
             type="button"
             kbq-button
             kbqStyle="transparent"
+            aria-label="Размер"
             (click)="openEditor($event)"
           >
-            Размер
+            <i kbq-icon="kbq-gear_16"></i>
           </button>
         }
         <button
@@ -59,73 +62,90 @@
       }
     </header>
 
-    <div class="body">
-      @if (editor(); as value) {
-        <form #editorForm #sizeForm="ngForm" class="size-editor" (ngSubmit)="applyEditor()">
-          @for (field of fieldAxes; track field) {
-            @let direction = field === 'width' ? value.x : value.y;
-            @let range = editorRange(field);
-            @let label = field === 'width' ? 'Ширина' : 'Высота';
-            @let directions = field === 'width' ? editorDirections().x : editorDirections().y;
-            <div class="size-field">
-              <kbq-form-field>
-                <kbq-label>{{ label }}, px</kbq-label>
-                <input
-                  kbqNumberInput
-                  required
-                  [name]="field"
-                  [disabled]="!direction"
-                  [min]="range.min"
-                  [max]="range.max"
-                  [step]="step"
-                  [ngModel]="value[field]"
-                  (ngModelChange)="updateEditor(field, $event)"
-                />
-                <kbq-stepper />
-                @if (direction) {
-                  <kbq-hint>{{ formatLimit(range.min) }}–{{ formatLimit(range.max) }} px</kbq-hint>
-                }
-              </kbq-form-field>
-              @if (directions.length > 1) {
-                <kbq-form-field>
-                  <kbq-label>Фиксированный край</kbq-label>
-                  <kbq-select
-                    [value]="direction"
-                    (valueChange)="selectAnchor(field === 'width' ? 'x' : 'y', $event)"
-                  >
-                    <kbq-option [value]="1">{{
-                      field === 'width' ? 'Левый' : 'Верхний'
-                    }}</kbq-option>
-                    <kbq-option [value]="-1">{{
-                      field === 'width' ? 'Правый' : 'Нижний'
-                    }}</kbq-option>
-                  </kbq-select>
-                </kbq-form-field>
-              }
-            </div>
-          }
-          <div class="actions">
-            <button type="submit" kbq-button color="contrast" [disabled]="sizeForm.invalid">
-              Применить
-            </button>
-            <button type="button" kbq-button (click)="resetEditor()">Сбросить размер</button>
-            <button type="button" kbq-button kbqStyle="transparent" (click)="closeEditor()">
-              Отмена
-            </button>
-          </div>
-        </form>
-      } @else {
-        <ng-content />
-      }
-    </div>
+    @if (kind() === 'modal') {
+      <kbq-scrollbar
+        kbqScrollbarMode="hover"
+        class="modal-scroll"
+        role="region"
+        aria-label="Содержимое модального окна"
+        tabindex="0"
+      >
+        <div class="modal-content">
+          <ng-container *ngTemplateOutlet="bodyContent" />
+        </div>
+      </kbq-scrollbar>
+    } @else {
+      <div class="body">
+        <ng-container *ngTemplateOutlet="bodyContent" />
+      </div>
+    }
   </div>
+
+  <ng-template #bodyContent>
+    @if (editor(); as value) {
+      <form #editorForm #sizeForm="ngForm" class="size-editor" (ngSubmit)="applyEditor()">
+        @for (field of fieldAxes; track field) {
+          @let direction = field === 'width' ? value.x : value.y;
+          @let range = editorRange(field);
+          @let label = field === 'width' ? 'Ширина' : 'Высота';
+          @let directions = field === 'width' ? editorDirections().x : editorDirections().y;
+          <div class="size-field">
+            <kbq-form-field>
+              <kbq-label>{{ label }}, px</kbq-label>
+              <input
+                kbqNumberInput
+                required
+                [name]="field"
+                [disabled]="!direction"
+                [min]="range.min"
+                [max]="range.max"
+                [step]="step"
+                [ngModel]="value[field]"
+                (ngModelChange)="updateEditor(field, $event)"
+              />
+              <kbq-stepper />
+              @if (direction) {
+                <kbq-hint>{{ formatLimit(range.min) }}–{{ formatLimit(range.max) }} px</kbq-hint>
+              }
+            </kbq-form-field>
+            @if (directions.length > 1) {
+              <kbq-form-field>
+                <kbq-label>Фиксированный край</kbq-label>
+                <kbq-select
+                  [value]="direction"
+                  (valueChange)="selectAnchor(field === 'width' ? 'x' : 'y', $event)"
+                >
+                  <kbq-option [value]="1">{{ field === 'width' ? 'Левый' : 'Верхний' }}</kbq-option>
+                  <kbq-option [value]="-1">{{
+                    field === 'width' ? 'Правый' : 'Нижний'
+                  }}</kbq-option>
+                </kbq-select>
+              </kbq-form-field>
+            }
+          </div>
+        }
+        <div class="actions">
+          <button type="submit" kbq-button color="contrast" [disabled]="sizeForm.invalid">
+            Применить
+          </button>
+          <button type="button" kbq-button (click)="resetEditor()">Сбросить размер</button>
+          <button type="button" kbq-button kbqStyle="transparent" (click)="closeEditor()">
+            Отмена
+          </button>
+        </div>
+      </form>
+    } @else {
+      <ng-content />
+    }
+  </ng-template>
 
   <span class="cdk-visually-hidden" role="status">{{ announcement() }}</span>
   @for (handle of handles(); track handle) {
     <button
       type="button"
       [class]="'handle handle--' + handle"
-      [class.handle--corner]="handle === corner()"
+      [class.handle--diagonal]="handle.includes('-')"
+      [class.handle--corner]="handle === corner() && effective().zones !== 'sides'"
       [class.handle--active]="gesture()?.handle === handle"
       [class.handle--inactive]="editor()"
       [attr.tabindex]="editor() ? -1 : null"
@@ -139,7 +159,7 @@
       (keydown)="resizeWithKey($event, handle)"
       (click)="openEditor($event, handle)"
     >
-      @if (handle === corner()) {
+      @if (handle === corner() && effective().zones !== 'sides') {
         <span class="corner-art" aria-hidden="true">
           @if (cornerTemplate(); as template) {
             <ng-container *ngTemplateOutlet="template" />
