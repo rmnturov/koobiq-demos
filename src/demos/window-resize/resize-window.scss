@@ -12,15 +12,23 @@
 }
 
 :host(.popover-window) {
-  --initial-width: min(320px, calc(100vw - 32px));
+  --initial-width: min(320px, calc(100vw - 40px));
   --initial-height: 184px;
+}
+
+:host(.modal-window) {
+  --modal-width-limit: min(var(--configured-max-width, 100vw), calc(100vw - 32px));
+  --initial-width: clamp(
+    min(var(--configured-min-width, 224px), var(--modal-width-limit)),
+    480px,
+    var(--modal-width-limit)
+  );
+  --initial-height: auto;
 }
 
 .surface {
   @include kbq-squircle(var(--kbq-modal-size-border-radius));
-  position: absolute;
-  top: 0;
-  left: 0;
+  position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -34,9 +42,39 @@
   color: var(--kbq-modal-content-text-color, var(--kbq-foreground-contrast));
 }
 
+.surface.positioned {
+  position: absolute;
+}
+
+.surface.auto-height {
+  --modal-height-limit: min(var(--configured-max-height, 100dvh), calc(100dvh - 64px));
+  height: auto;
+  min-height: min(var(--configured-min-height, 160px), var(--modal-height-limit));
+  max-height: var(--modal-height-limit);
+}
+
 .surface.popover {
   border-radius: var(--kbq-size-m);
   box-shadow: var(--kbq-shadow-popup);
+}
+
+.frame {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.surface.compact {
+  .frame {
+    overflow: auto;
+  }
+
+  .body {
+    flex: none;
+    overflow: visible;
+  }
 }
 
 header {
@@ -44,13 +82,31 @@ header {
   flex: none;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--kbq-size-s);
+  flex-wrap: wrap;
+  gap: var(--kbq-size-xs);
   padding: var(--kbq-size-l) var(--kbq-size-l) var(--kbq-size-s) var(--kbq-size-xxl);
 }
 
 h2 {
   margin: 0;
-  padding-block: var(--kbq-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.dimensions {
+  font-variant-numeric: tabular-nums;
+  color: var(--kbq-foreground-contrast-secondary);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--kbq-size-xxs);
+}
+
+header .actions {
+  position: relative;
+  z-index: 2;
 }
 
 .body {
@@ -61,86 +117,165 @@ h2 {
   padding: 0 var(--kbq-size-l) var(--kbq-size-xs);
 }
 
+.size-editor,
+.size-field,
+.size-field label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kbq-size-s);
+}
+
+.size-field {
+  width: 100%;
+}
+
+.size-field input,
+.size-field select {
+  box-sizing: border-box;
+  min-height: 32px;
+  padding-inline: var(--kbq-size-s);
+  border: 1px solid var(--kbq-line-contrast-fade);
+  border-radius: var(--kbq-size-xs);
+  color: var(--kbq-foreground-contrast);
+  background: var(--kbq-background-card);
+  font: inherit;
+}
+
+.size-field input {
+  width: 74px;
+}
+
 .handle {
   position: absolute;
   box-sizing: border-box;
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
   touch-action: none;
   user-select: none;
+  color: var(--kbq-states-line-focus-theme);
 
-  &:hover,
-  &:active {
-    color: var(--kbq-states-line-focus-theme);
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
   }
 }
 
-.handle--corner {
-  right: 0;
-  bottom: 0;
-  width: 26px;
-  height: 26px;
-  cursor: nwse-resize;
-  color: var(--kbq-icon-contrast-fade);
-
-  &::before {
-    content: '';
-    position: absolute;
-    right: 5px;
-    bottom: 5px;
-    width: 14px;
-    height: 14px;
-    background: repeating-linear-gradient(135deg, transparent 0 3px, currentColor 3px 4.5px);
-    clip-path: polygon(100% 0, 100% 100%, 0 100%);
-  }
+.handle--inactive {
+  pointer-events: none;
 }
 
 .handle--top,
 .handle--bottom {
   inset-inline: 8px;
-  height: 12px;
-  cursor: ns-resize;
-
-  &:hover,
-  &:active {
-    border-block-start: 2px solid currentColor;
-  }
+  height: 10px;
 }
-
 .handle--top {
   top: 0;
 }
-
 .handle--bottom {
   bottom: 0;
-
-  &:hover,
-  &:active {
-    border-block-width: 0 2px;
-    border-block-end-style: solid;
-  }
 }
 
 .handle--left,
 .handle--right {
   inset-block: 0;
   width: 8px;
-  cursor: ew-resize;
-
-  &:hover,
-  &:active {
-    border-inline-start: 2px solid currentColor;
-  }
 }
-
 .handle--left {
   left: 0;
 }
-
 .handle--right {
   right: 0;
+}
 
-  &:hover,
-  &:active {
-    border-inline-width: 0 2px;
-    border-inline-end-style: solid;
+.handle--top:is(:hover, .handle--active) {
+  box-shadow: inset 0 2px currentColor;
+}
+.handle--bottom:is(:hover, .handle--active) {
+  box-shadow: inset 0 -2px currentColor;
+}
+.handle--left:is(:hover, .handle--active) {
+  box-shadow: inset 2px 0 currentColor;
+}
+.handle--right:is(:hover, .handle--active) {
+  box-shadow: inset -2px 0 currentColor;
+}
+
+.handle--corner {
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--kbq-size-s);
+  color: var(--kbq-icon-contrast-secondary);
+}
+
+.handle--bottom-left {
+  bottom: 0;
+  left: 0;
+}
+.handle--bottom-right {
+  bottom: 0;
+  right: 0;
+}
+.handle--top-left {
+  top: 0;
+  left: 0;
+}
+.handle--top-right {
+  top: 0;
+  right: 0;
+}
+
+.corner-art {
+  position: absolute;
+  inset: 5px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.corner-strokes {
+  width: 14px;
+  height: 14px;
+  background: repeating-linear-gradient(135deg, transparent 0 3px, currentColor 3px 4.5px);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.handle--bottom-left .corner-strokes {
+  transform: scaleX(-1);
+}
+.handle--top-right .corner-strokes {
+  transform: scaleY(-1);
+}
+.handle--top-left .corner-strokes {
+  transform: rotate(180deg);
+}
+
+.handle--corner:is(:hover, :focus-visible, .handle--active) {
+  color: var(--kbq-states-line-focus-theme);
+}
+
+.surface[data-corner-visibility='focus-within']:not(:focus-within, .dragging)
+  .handle--corner:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .surface[data-corner-visibility='hover']:not(:hover, .dragging)
+    .handle--corner:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
   }
+}
+
+.handle--active[style*='not-allowed'] {
+  color: var(--kbq-foreground-error, #ca2642);
+}
+
+::ng-deep [data-window-resize-active] * {
+  cursor: var(--window-resize-active-cursor) !important;
 }

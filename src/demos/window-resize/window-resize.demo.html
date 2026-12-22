@@ -1,22 +1,39 @@
-<div class="workspace">
+<div class="workspace" [dir]="rtl() ? 'rtl' : 'ltr'">
   <article class="description">
     <h1 class="kbq-display-compact">Изменение размера окон</h1>
     <p>
-      Потяните за уголок, чтобы изменить ширину и высоту одновременно. Правый нижний угол отмечен
-      диагональными штрихами.
+      Потяните за уголок или сторону окна. Чтобы изменить размер с клавиатуры, перейдите на ручку
+      клавишей Tab и используйте стрелки.
     </p>
-    <p>
-      При изменении размера за сторону курсор показывает направление. Верхняя и нижняя стороны
-      меняют высоту, левая и правая — ширину. Противоположная сторона остаётся на месте.
-    </p>
+    <details class="shortcut-help">
+      <summary>Клавиатурные команды</summary>
+      <dl>
+        <dt>Стрелки</dt>
+        <dd>Шаг 8 px</dd>
+        <dt>Shift + стрелки</dt>
+        <dd>Шаг 32 px</dd>
+        <dt>Home / End</dt>
+        <dd>Минимальный / максимальный размер за сторону</dd>
+        <dt>Page Up / Page Down</dt>
+        <dd>Шаг 32 px за сторону</dd>
+        <dt>Escape</dt>
+        <dd>Отмена текущего изменения размера</dd>
+        <dt>Enter / Пробел</dt>
+        <dd>Открыть редактор размеров</dd>
+      </dl>
+    </details>
   </article>
-  <div class="controls">
-    <ng-container *ngTemplateOutlet="modeControl" />
+  <div
+    class="controls"
+    [class.room-above]="(popoverOpen() ? openPopoverSide() : popoverSide()) === 'top'"
+  >
     <div class="launchers">
       <button #nonmodalTrigger type="button" kbq-button (click)="openNonmodal()">
         Немодальное окно
       </button>
-      <button type="button" kbq-button (click)="openModal(dialog, $event)">Модальное окно</button>
+      <button type="button" kbq-button aria-haspopup="dialog" (click)="openModal(dialog, $event)">
+        Модальное окно
+      </button>
       <div class="anchor">
         <button
           #popoverTrigger
@@ -32,67 +49,199 @@
           <app-resize-window
             #popoverWindow
             class="popover-window"
+            [class.above]="openPopoverSide() === 'top'"
             kind="popover"
             title="Поповер"
-            [mode]="mode()"
+            [options]="floatingOptions()"
+            [rtl]="rtl()"
+            [popoverSide]="openPopoverSide()"
+            [keepAnchor]="keepAnchor()"
+            [cornerTemplate]="customCorner() ? customGrip : undefined"
             (closed)="popoverOpen.set(false); popoverTrigger.focus()"
           >
-            <ng-container *ngTemplateOutlet="resizeHint" />
-            <p>Прокрутите страницу, чтобы проверить привязку поповера после изменения размера.</p>
+            <p>
+              Измените размер, затем прокрутите страницу. Поповер сохранит положение относительно
+              кнопки.
+            </p>
           </app-resize-window>
         }
       </div>
     </div>
+
+    <ng-container *ngTemplateOutlet="settings; context: { modal: false }" />
   </div>
 
   @if (nonmodalOpen()) {
-    <div appWindowBounds class="window-layer">
+    <div appWindowBounds [insets]="layerInsets" class="window-layer">
       <app-resize-window
         #nonmodalWindow
         class="nonmodal-window"
+        [class.centered]="openNonmodalCentered()"
         kind="nonmodal"
         title="Немодальное окно"
-        [mode]="mode()"
+        [options]="floatingOptions()"
+        [rtl]="rtl()"
+        [cornerTemplate]="customCorner() ? customGrip : undefined"
         (closed)="nonmodalOpen.set(false); nonmodalTrigger.focus()"
       >
-        <ng-container *ngTemplateOutlet="resizeHint" />
-        <p>При уменьшении окна содержимое можно прокручивать.</p>
+        <p>
+          Проверьте, как меняется размер за уголок и за разные стороны. Действие «Размер» позволяет
+          задать точную ширину или высоту.
+        </p>
       </app-resize-window>
     </div>
   }
 </div>
 
-<dialog #dialog aria-label="Модальное окно" (close)="modalOpen.set(false)">
+<dialog
+  #dialog
+  aria-label="Модальное окно"
+  [dir]="rtl() ? 'rtl' : 'ltr'"
+  [class.centered]="openModalCentered()"
+  (close)="!dialog.open && modalOpen.set(false)"
+>
   @if (modalOpen()) {
     <app-resize-window
       #modalWindow
+      class="modal-window"
       kind="modal"
       title="Модальное окно"
-      [mode]="mode()"
+      [options]="modalOptions()"
+      [rtl]="rtl()"
+      [cornerTemplate]="customCorner() ? customGrip : undefined"
       (closed)="dialog.close()"
     >
-      <ng-container *ngTemplateOutlet="modeControl" />
-      <ng-container *ngTemplateOutlet="resizeHint" />
+      <ng-container *ngTemplateOutlet="settings; context: { modal: true }" />
+      @if (longModal()) {
+        @for (paragraph of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track paragraph) {
+          <p>
+            При уменьшении окна прокручивается его содержимое. Заголовок и кнопка закрытия остаются
+            доступны.
+          </p>
+        }
+      }
     </app-resize-window>
   }
 </dialog>
 
-<ng-template #modeControl>
-  <kbq-radio-group
-    class="modes"
-    aria-label="Способ изменения размера"
-    [ngModel]="mode()"
-    (ngModelChange)="mode.set($event)"
-  >
-    <kbq-radio-button value="corner">За уголок</kbq-radio-button>
-    <kbq-radio-button value="sides">За любую сторону</kbq-radio-button>
-  </kbq-radio-group>
+<ng-template #settings let-modal="modal">
+  <div class="resize-settings">
+    <label>
+      Зоны захвата
+      <select #zonesSelect [value]="zones()" (change)="selectZones(zonesSelect.value)">
+        <option value="default">По типу окна</option>
+        <option value="corner">За уголок</option>
+        <option value="sides">За стороны</option>
+        <option value="both">За уголок и стороны</option>
+        <option value="off">Выключено</option>
+      </select>
+    </label>
+    <label class="checkbox">
+      <input type="checkbox" [checked]="grid()" (change)="grid.set($event.target.checked)" />
+      Привязка к сетке 8 px
+    </label>
+  </div>
+
+  <details class="more-settings">
+    <summary>Настройки изменения размера</summary>
+    <div class="resize-settings">
+      <label>
+        Оси
+        <select #axesSelect [value]="axes()" (change)="selectAxes(axesSelect.value)">
+          <option value="both">Ширина и высота</option>
+          <option value="width">Только ширина</option>
+          <option value="height">Только высота</option>
+        </select>
+      </label>
+      <label>
+        Показывать уголок
+        <select
+          #visibilitySelect
+          [value]="visibility()"
+          (change)="selectVisibility(visibilitySelect.value)"
+        >
+          <option value="always">Всегда</option>
+          <option value="hover">При наведении на окно</option>
+          <option value="focus-within">При фокусе внутри окна</option>
+        </select>
+      </label>
+      <label class="checkbox"
+        ><input
+          type="checkbox"
+          [checked]="customCorner()"
+          (change)="customCorner.set($event.target.checked)"
+        />
+        Свой уголок</label
+      >
+      <label class="checkbox"
+        ><input type="checkbox" [checked]="rtl()" (change)="rtl.set($event.target.checked)" />
+        RTL</label
+      >
+    </div>
+    <form class="resize-settings limits" (submit)="applyLimits($event)">
+      @for (field of limitFields; track field.key) {
+        <label>
+          {{ field.label }}, px
+          <input
+            type="number"
+            min="1"
+            step="any"
+            [name]="field.key"
+            [value]="limits()[field.key] ?? ''"
+            [required]="field.key.startsWith('min')"
+          />
+        </label>
+      }
+      <button type="submit" kbq-button>Применить пределы</button>
+      @if (limitError()) {
+        <p class="limit-error" role="status">{{ limitError() }}</p>
+      }
+    </form>
+    @if (!modal) {
+      <div class="resize-settings positioning">
+        <label class="checkbox"
+          ><input
+            type="checkbox"
+            [checked]="nonmodalCentered()"
+            (change)="nonmodalCentered.set($event.target.checked)"
+          />
+          Немодальное окно по центру</label
+        >
+        <label class="checkbox"
+          ><input
+            type="checkbox"
+            [checked]="modalCentered()"
+            (change)="modalCentered.set($event.target.checked)"
+          />
+          Модальное окно по центру</label
+        >
+        <label class="checkbox"
+          ><input
+            type="checkbox"
+            [checked]="longModal()"
+            (change)="longModal.set($event.target.checked)"
+          />
+          Длинное содержимое модального окна</label
+        >
+        <label class="checkbox"
+          ><input
+            type="checkbox"
+            [checked]="popoverSide() === 'top'"
+            (change)="popoverSide.set($event.target.checked ? 'top' : 'bottom')"
+          />
+          Поповер над кнопкой</label
+        >
+        <label class="checkbox"
+          ><input
+            type="checkbox"
+            [checked]="keepAnchor()"
+            (change)="keepAnchor.set($event.target.checked)"
+          />
+          Сохранять край поповера у кнопки</label
+        >
+      </div>
+    }
+  </details>
 </ng-template>
 
-<ng-template #resizeHint>
-  @if (mode() === 'corner') {
-    <p>Потяните за правый нижний угол, чтобы изменить ширину и высоту.</p>
-  } @else {
-    <p>Потяните за любую сторону окна, чтобы изменить его ширину или высоту.</p>
-  }
-</ng-template>
+<ng-template #customGrip><span class="custom-grip">•••</span></ng-template>

@@ -2,6 +2,11 @@
   #surface
   class="surface kbq-modal"
   [class.popover]="kind() === 'popover'"
+  [class.positioned]="rect()"
+  [class.dragging]="gesture()"
+  [class.auto-height]="kind() === 'modal' && !rect()"
+  [class.compact]="(dimensions()?.height ?? 0) < headerHeight() + 32"
+  [attr.data-corner-visibility]="effective().cornerVisibility"
   [attr.role]="kind() === 'modal' ? null : 'dialog'"
   [attr.aria-label]="kind() === 'modal' ? null : title()"
   [style.width.px]="rect()?.width"
@@ -10,30 +15,143 @@
   [style.top.px]="rect()?.top"
   (keydown.escape)="closeFromEscape($event)"
 >
-  <header>
-    <h2 class="kbq-title">{{ title() }}</h2>
-    <button
-      #close
-      type="button"
-      kbq-button
-      kbqStyle="transparent"
-      aria-label="Закрыть"
-      (click)="closed.emit()"
-    >
-      <i kbq-icon="kbq-xmark_16"></i>
-    </button>
-  </header>
-  <div class="body">
-    <ng-content />
+  <div class="frame">
+    <header #header>
+      <div>
+        <h2 class="kbq-title">{{ title() }}</h2>
+        @if (dimensions(); as size) {
+          <span class="dimensions kbq-text-compact" aria-hidden="true">
+            {{ size.width.toFixed(0) }} × {{ size.height.toFixed(0) }} px
+          </span>
+        }
+      </div>
+      <div class="actions">
+        @if (handles().length) {
+          <button
+            #sizeButton
+            type="button"
+            kbq-button
+            kbqStyle="transparent"
+            (click)="openEditor($event)"
+          >
+            Размер
+          </button>
+        }
+        <button
+          #close
+          type="button"
+          kbq-button
+          kbqStyle="transparent"
+          aria-label="Закрыть"
+          (click)="closed.emit()"
+        >
+          <i kbq-icon="kbq-xmark_16"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="body">
+      @if (editor(); as value) {
+        <form #editorForm class="size-editor" (submit)="applyEditor($event)">
+          @for (field of fieldAxes; track field) {
+            @let direction = field === 'width' ? value.x : value.y;
+            @let range = editorRange(field);
+            @let label = field === 'width' ? 'Ширина' : 'Высота';
+            @let directions = field === 'width' ? editorDirections().x : editorDirections().y;
+            <div class="size-field">
+              <label>
+                <span>{{ label }}, px</span>
+                <input
+                  type="number"
+                  step="any"
+                  required
+                  [disabled]="!direction"
+                  [min]="range.min"
+                  [max]="range.max"
+                  [value]="value[field]"
+                  (input)="updateEditor(field, $event.target.value)"
+                />
+                @if (direction) {
+                  <small class="dimensions"
+                    >{{ formatLimit(range.min) }}–{{ formatLimit(range.max) }} px</small
+                  >
+                }
+              </label>
+              <button
+                type="button"
+                kbq-button
+                [disabled]="!direction"
+                [attr.aria-label]="'Уменьшить — ' + label"
+                (click)="stepEditor(field, -1)"
+              >
+                −
+              </button>
+              <button
+                type="button"
+                kbq-button
+                [disabled]="!direction"
+                [attr.aria-label]="'Увеличить — ' + label"
+                (click)="stepEditor(field, 1)"
+              >
+                +
+              </button>
+              @if (directions.length > 1) {
+                <label>
+                  Фиксированный край
+                  <select
+                    #fixedEdge
+                    [value]="direction"
+                    (change)="selectAnchor(field === 'width' ? 'x' : 'y', fixedEdge.value)"
+                  >
+                    <option value="1">{{ field === 'width' ? 'Левый' : 'Верхний' }}</option>
+                    <option value="-1">{{ field === 'width' ? 'Правый' : 'Нижний' }}</option>
+                  </select>
+                </label>
+              }
+            </div>
+          }
+          <div class="actions">
+            <button type="submit" kbq-button color="contrast">Применить</button>
+            <button type="button" kbq-button (click)="resetEditor()">Сбросить размер</button>
+            <button type="button" kbq-button kbqStyle="transparent" (click)="closeEditor()">
+              Отмена
+            </button>
+          </div>
+        </form>
+      } @else {
+        <ng-content />
+      }
+    </div>
   </div>
 
-  @for (edge of mode() === 'corner' ? corner : sides; track edge) {
-    <span
-      [class]="'handle handle--' + edge"
-      aria-hidden="true"
-      (pointerdown)="startResize($event, edge)"
+  <span class="cdk-visually-hidden" role="status">{{ announcement() }}</span>
+  @for (handle of handles(); track handle) {
+    <button
+      type="button"
+      [class]="'handle handle--' + handle"
+      [class.handle--corner]="handle === corner()"
+      [class.handle--active]="gesture()?.handle === handle"
+      [class.handle--inactive]="editor()"
+      [attr.tabindex]="editor() ? -1 : null"
+      [attr.aria-label]="labels[handle] + ' — изменить размер'"
+      [style.cursor]="cursor(handle)"
+      (pointerdown)="startResize($event, handle)"
       (pointermove)="moveResize($event)"
-      (lostpointercapture)="endResize($event)"
-    ></span>
+      (pointerup)="endResize($event, true)"
+      (pointercancel)="endResize($event, false)"
+      (lostpointercapture)="endResize($event, false)"
+      (keydown)="resizeWithKey($event, handle)"
+      (click)="openEditor($event, handle)"
+    >
+      @if (handle === corner()) {
+        <span class="corner-art" aria-hidden="true">
+          @if (cornerTemplate(); as template) {
+            <ng-container *ngTemplateOutlet="template" />
+          } @else {
+            <span class="corner-strokes"></span>
+          }
+        </span>
+      }
+    </button>
   }
 </section>
