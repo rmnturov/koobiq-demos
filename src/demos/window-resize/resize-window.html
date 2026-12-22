@@ -1,0 +1,39 @@
+<section
+  #surface
+  class="surface kbq-modal"
+  [class.popover]="kind() === 'popover'"
+  [attr.role]="kind() === 'modal' ? null : 'dialog'"
+  [attr.aria-label]="kind() === 'modal' ? null : title()"
+  [style.width.px]="rect()?.width"
+  [style.height.px]="rect()?.height"
+  [style.left.px]="rect()?.left"
+  [style.top.px]="rect()?.top"
+  (keydown.escape)="closeFromEscape($event)"
+>
+  <header>
+    <h2 class="kbq-title">{{ title() }}</h2>
+    <button
+      #close
+      type="button"
+      kbq-button
+      kbqStyle="transparent"
+      aria-label="Закрыть"
+      (click)="closed.emit()"
+    >
+      <i kbq-icon="kbq-xmark_16"></i>
+    </button>
+  </header>
+  <div class="body">
+    <ng-content />
+  </div>
+
+  @for (edge of mode() === 'corner' ? corner : sides; track edge) {
+    <span
+      [class]="'handle handle--' + edge"
+      aria-hidden="true"
+      (pointerdown)="startResize($event, edge)"
+      (pointermove)="moveResize($event)"
+      (lostpointercapture)="endResize($event)"
+    ></span>
+  }
+</section>

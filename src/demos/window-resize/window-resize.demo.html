@@ -1,0 +1,98 @@
+<div class="workspace">
+  <article class="description">
+    <h1 class="kbq-display-compact">Изменение размера окон</h1>
+    <p>
+      Потяните за уголок, чтобы изменить ширину и высоту одновременно. Правый нижний угол отмечен
+      диагональными штрихами.
+    </p>
+    <p>
+      При изменении размера за сторону курсор показывает направление. Верхняя и нижняя стороны
+      меняют высоту, левая и правая — ширину. Противоположная сторона остаётся на месте.
+    </p>
+  </article>
+  <div class="controls">
+    <ng-container *ngTemplateOutlet="modeControl" />
+    <div class="launchers">
+      <button #nonmodalTrigger type="button" kbq-button (click)="openNonmodal()">
+        Немодальное окно
+      </button>
+      <button type="button" kbq-button (click)="openModal(dialog, $event)">Модальное окно</button>
+      <div class="anchor">
+        <button
+          #popoverTrigger
+          type="button"
+          kbq-button
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="popoverOpen()"
+          (click)="togglePopover()"
+        >
+          Поповер
+        </button>
+        @if (popoverOpen()) {
+          <app-resize-window
+            #popoverWindow
+            class="popover-window"
+            kind="popover"
+            title="Поповер"
+            [mode]="mode()"
+            (closed)="popoverOpen.set(false); popoverTrigger.focus()"
+          >
+            <ng-container *ngTemplateOutlet="resizeHint" />
+            <p>Прокрутите страницу, чтобы проверить привязку поповера после изменения размера.</p>
+          </app-resize-window>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (nonmodalOpen()) {
+    <div appWindowBounds class="window-layer">
+      <app-resize-window
+        #nonmodalWindow
+        class="nonmodal-window"
+        kind="nonmodal"
+        title="Немодальное окно"
+        [mode]="mode()"
+        (closed)="nonmodalOpen.set(false); nonmodalTrigger.focus()"
+      >
+        <ng-container *ngTemplateOutlet="resizeHint" />
+        <p>При уменьшении окна содержимое можно прокручивать.</p>
+      </app-resize-window>
+    </div>
+  }
+</div>
+
+<dialog #dialog aria-label="Модальное окно" (close)="modalOpen.set(false)">
+  @if (modalOpen()) {
+    <app-resize-window
+      #modalWindow
+      kind="modal"
+      title="Модальное окно"
+      [mode]="mode()"
+      (closed)="dialog.close()"
+    >
+      <ng-container *ngTemplateOutlet="modeControl" />
+      <ng-container *ngTemplateOutlet="resizeHint" />
+    </app-resize-window>
+  }
+</dialog>
+
+<ng-template #modeControl>
+  <kbq-radio-group
+    class="modes"
+    aria-label="Способ изменения размера"
+    [ngModel]="mode()"
+    (ngModelChange)="mode.set($event)"
+  >
+    <kbq-radio-button value="corner">За уголок</kbq-radio-button>
+    <kbq-radio-button value="sides">За любую сторону</kbq-radio-button>
+  </kbq-radio-group>
+</ng-template>
+
+<ng-template #resizeHint>
+  @if (mode() === 'corner') {
+    <p>Потяните за правый нижний угол, чтобы изменить ширину и высоту.</p>
+  } @else {
+    <p>Потяните за любую сторону окна, чтобы изменить его ширину или высоту.</p>
+  }
+</ng-template>

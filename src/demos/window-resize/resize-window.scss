@@ -1,0 +1,146 @@
+@use '@koobiq/components/modal/modal-tokens';
+@use '@koobiq/components/core/styles/common/squircle' as *;
+
+:host {
+  --initial-width: min(352px, calc(100vw - 32px));
+  --initial-height: min(216px, calc(100dvh - 32px));
+  position: relative;
+  display: block;
+  width: var(--initial-width);
+  height: var(--initial-height);
+  pointer-events: none;
+}
+
+:host(.popover-window) {
+  --initial-width: min(320px, calc(100vw - 32px));
+  --initial-height: 184px;
+}
+
+.surface {
+  @include kbq-squircle(var(--kbq-modal-size-border-radius));
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  pointer-events: auto;
+  background: var(--kbq-modal-container-background, var(--kbq-background-card));
+  box-shadow: var(--kbq-modal-container-shadow, var(--kbq-shadow-popup));
+  color: var(--kbq-modal-content-text-color, var(--kbq-foreground-contrast));
+}
+
+.surface.popover {
+  border-radius: var(--kbq-size-m);
+  box-shadow: var(--kbq-shadow-popup);
+}
+
+header {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--kbq-size-s);
+  padding: var(--kbq-size-l) var(--kbq-size-l) var(--kbq-size-s) var(--kbq-size-xxl);
+}
+
+h2 {
+  margin: 0;
+  padding-block: var(--kbq-size-xs);
+}
+
+.body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0 var(--kbq-size-s) var(--kbq-size-l);
+  padding: 0 var(--kbq-size-l) var(--kbq-size-xs);
+}
+
+.handle {
+  position: absolute;
+  box-sizing: border-box;
+  touch-action: none;
+  user-select: none;
+
+  &:hover,
+  &:active {
+    color: var(--kbq-states-line-focus-theme);
+  }
+}
+
+.handle--corner {
+  right: 0;
+  bottom: 0;
+  width: 26px;
+  height: 26px;
+  cursor: nwse-resize;
+  color: var(--kbq-icon-contrast-fade);
+
+  &::before {
+    content: '';
+    position: absolute;
+    right: 5px;
+    bottom: 5px;
+    width: 14px;
+    height: 14px;
+    background: repeating-linear-gradient(135deg, transparent 0 3px, currentColor 3px 4.5px);
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  }
+}
+
+.handle--top,
+.handle--bottom {
+  inset-inline: 8px;
+  height: 12px;
+  cursor: ns-resize;
+
+  &:hover,
+  &:active {
+    border-block-start: 2px solid currentColor;
+  }
+}
+
+.handle--top {
+  top: 0;
+}
+
+.handle--bottom {
+  bottom: 0;
+
+  &:hover,
+  &:active {
+    border-block-width: 0 2px;
+    border-block-end-style: solid;
+  }
+}
+
+.handle--left,
+.handle--right {
+  inset-block: 0;
+  width: 8px;
+  cursor: ew-resize;
+
+  &:hover,
+  &:active {
+    border-inline-start: 2px solid currentColor;
+  }
+}
+
+.handle--left {
+  left: 0;
+}
+
+.handle--right {
+  right: 0;
+
+  &:hover,
+  &:active {
+    border-inline-width: 0 2px;
+    border-inline-end-style: solid;
+  }
+}

@@ -1,0 +1,98 @@
+:host {
+  display: block;
+  padding: var(--kbq-size-xxl) var(--kbq-size-xl);
+}
+
+.workspace {
+  // Leave room to resize the popover and scroll its trigger with the page.
+  min-height: calc(100dvh + 96px);
+}
+
+.controls {
+  display: grid;
+  gap: var(--kbq-size-xl);
+  justify-items: start;
+}
+
+.launchers,
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--kbq-size-l);
+  row-gap: var(--kbq-size-s);
+}
+
+.modes {
+  flex-direction: row;
+}
+
+.anchor {
+  position: relative;
+}
+
+.popover-window {
+  position: absolute;
+  top: calc(100% + var(--kbq-size-s));
+  left: 0;
+  z-index: 2;
+}
+
+.window-layer {
+  z-index: 1;
+}
+
+.nonmodal-window {
+  position: absolute;
+  top: 50%;
+  left: clamp(16px, 42vw, calc(100vw - 368px));
+  translate: 0 -50%;
+}
+
+dialog {
+  position: fixed;
+  box-sizing: border-box;
+  width: max-content;
+  height: max-content;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+
+  &::backdrop {
+    background: var(--kbq-background-overlay, rgb(0 0 0 / 48%));
+  }
+}
+
+.description {
+  max-width: 640px;
+  margin-block-end: var(--kbq-size-xxl);
+}
+
+h1 {
+  margin: 0 0 var(--kbq-size-l);
+}
+
+p {
+  margin: 0;
+}
+
+p + p,
+.modes + p {
+  margin-block-start: var(--kbq-size-m);
+}
+
+@media (max-width: 820px) {
+  .launchers {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .nonmodal-window {
+    top: auto;
+    bottom: 24px;
+    left: 16px;
+    translate: none;
+  }
+}
