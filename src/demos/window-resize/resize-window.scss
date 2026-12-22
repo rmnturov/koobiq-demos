@@ -270,13 +270,13 @@ header .actions {
   display: block;
 }
 
-.handle--bottom-left .corner-strokes {
+.handle--bottom-left .corner-art {
   transform: scaleX(-1);
 }
-.handle--top-right .corner-strokes {
+.handle--top-right .corner-art {
   transform: scaleY(-1);
 }
-.handle--top-left .corner-strokes {
+.handle--top-left .corner-art {
   transform: rotate(180deg);
 }
 

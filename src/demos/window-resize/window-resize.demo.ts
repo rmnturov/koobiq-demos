@@ -15,7 +15,6 @@ import { FormsModule } from '@angular/forms';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqCheckboxModule } from '@koobiq/components/checkbox';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
-import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
 import { KbqMarkdown } from '@koobiq/components/markdown';
 import { KbqSelectModule } from '@koobiq/components/select';
@@ -36,7 +35,6 @@ import { type ResizeOptions, ResizeWindow } from './resize-window';
     KbqButtonModule,
     KbqCheckboxModule,
     KbqFormFieldModule,
-    KbqIconModule,
     KbqInputModule,
     KbqMarkdown,
     KbqSelectModule,
