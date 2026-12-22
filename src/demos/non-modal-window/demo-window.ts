@@ -65,6 +65,8 @@ export class DemoWindow {
   });
   private readonly drag = viewChild.required(CdkDrag);
   private readonly viewport = viewChild('overflow', { read: ElementRef<HTMLElement> });
+  readonly compact = input(false);
+  readonly autoFocus = input(true);
   readonly rememberLastFocus = input(true);
   private lastFocus?: HTMLElement;
   readonly initialNote = input('');
@@ -106,7 +108,7 @@ export class DemoWindow {
       if (viewport && typeof ResizeObserver !== 'undefined') {
         destroyRef.onDestroy(keepEndVisible(viewport));
       }
-      this.initialFocusTarget().focus({ preventScroll: true });
+      if (this.autoFocus()) this.initialFocusTarget().focus({ preventScroll: true });
     });
   }
 

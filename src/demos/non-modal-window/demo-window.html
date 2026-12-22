@@ -108,8 +108,13 @@
     <div class="body kbq-text-normal">
       @switch (kind()) {
         @case ('simple') {
-          Потяните за шапку, чтобы переместить окно. При прокрутке страницы оно останется на месте.
-          <p class="shortcut">F6 и Shift + F6 переключают фокус между окнами и страницей.</p>
+          @if (compact()) {
+            Перетащите окно за шапку. Второе окно можно открыть, не закрывая первое.
+          } @else {
+            Потяните за шапку, чтобы переместить окно. При прокрутке страницы оно останется на
+            месте.
+            <p class="shortcut">F6 и Shift + F6 переключают фокус между окнами и страницей.</p>
+          }
         }
         @case ('incident') {
           <kbq-dl [verticalBreakpoint]="240" [dtWidth]="100">
@@ -128,15 +133,17 @@
           <p class="shortcut">Esc закроет только это окно.</p>
         }
         @case ('grip') {
-          <kbq-dl [verticalBreakpoint]="240" [dtWidth]="100">
+          <kbq-dl [verticalBreakpoint]="compact() ? 175 : 240" [dtWidth]="compact() ? 80 : 100">
             <kbq-dt>Имя файла</kbq-dt>
             <kbq-dd>Отчёт за июнь.pdf</kbq-dd>
             <kbq-dt>Размер</kbq-dt>
             <kbq-dd>2,4 МБ</kbq-dd>
             <kbq-dt>Автор</kbq-dt>
             <kbq-dd>Анна Волкова</kbq-dd>
-            <kbq-dt>Изменён</kbq-dt>
-            <kbq-dd>30 июня 2026 г.</kbq-dd>
+            @if (!compact()) {
+              <kbq-dt>Изменён</kbq-dt>
+              <kbq-dd>30 июня 2026 г.</kbq-dd>
+            }
           </kbq-dl>
         }
         @case ('padding') {

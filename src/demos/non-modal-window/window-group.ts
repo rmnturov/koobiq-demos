@@ -27,6 +27,7 @@ export abstract class WindowGroup {
   });
   private nextId = 1;
   private topLayer = 0;
+  protected readonly singleInstance: readonly WindowKind[] = ['form', 'padding', 'incident'];
   protected readonly windows = signal<OpenWindow[]>([]);
 
   private areaOf(target: HTMLElement): DemoWindow | this {
@@ -70,7 +71,7 @@ export abstract class WindowGroup {
     const target = trigger instanceof Event ? trigger.currentTarget : trigger;
     const launcher = target instanceof HTMLElement ? target : undefined;
     if (launcher) this.lastHostFocus = launcher;
-    if (kind === 'form' || kind === 'padding' || kind === 'incident') {
+    if (this.singleInstance.includes(kind)) {
       const existing = this.windows().find((item) => item.kind === kind);
       if (existing) {
         this.activate(existing.id);
