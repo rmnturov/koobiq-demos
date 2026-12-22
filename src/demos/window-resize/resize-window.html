@@ -9,6 +9,7 @@
   [class.popover]="kind() === 'popover'"
   [class.has-body-scrollbar]="kind() !== 'nonmodal'"
   [class.rtl]="rtl()"
+  [class.keyboard-surface]="surfaceKeyboard()"
   [class.positioned]="rect()"
   [class.dragging]="gesture()"
   [class.auto-height]="kind() === 'modal' && !rect()"
@@ -16,12 +17,13 @@
   [attr.data-corner-visibility]="effective().cornerVisibility"
   [attr.role]="kind() === 'modal' ? null : 'dialog'"
   [attr.aria-label]="kind() === 'modal' ? null : title()"
-  tabindex="-1"
+  [attr.tabindex]="surfaceKeyboard() && handles().length ? 0 : -1"
   [style.width.px]="rect()?.width"
   [style.height.px]="rect()?.height"
   [style.left.px]="rect()?.left"
   [style.top.px]="rect()?.top"
   (keydown.escape)="closeFromEscape($event)"
+  (keydown)="resizeSurfaceWithKey($event)"
 >
   <div class="frame">
     <header #header>
@@ -151,7 +153,8 @@
       [class.handle--corner]="handle === corner() && effective().zones !== 'sides'"
       [class.handle--active]="gesture()?.handle === handle"
       [class.handle--inactive]="editor()"
-      [attr.tabindex]="editor() ? -1 : null"
+      [attr.tabindex]="surfaceKeyboard() || editor() ? -1 : null"
+      [attr.aria-hidden]="surfaceKeyboard() ? 'true' : null"
       [attr.aria-label]="labels[handle] + ' — изменить размер'"
       [style.cursor]="cursor(handle)"
       (pointerdown)="startResize($event, handle)"
@@ -159,7 +162,7 @@
       (pointerup)="endResize($event, true)"
       (pointercancel)="endResize($event, false)"
       (lostpointercapture)="endResize($event, false)"
-      (keydown)="resizeWithKey($event, handle)"
+      (keydown)="!surfaceKeyboard() && resizeWithKey($event, handle)"
       (click)="openEditor($event, handle)"
     >
       @if (handle === corner() && effective().zones !== 'sides') {

@@ -47,6 +47,11 @@
   position: absolute;
 }
 
+.surface.keyboard-surface:focus {
+  outline: 2px solid var(--kbq-states-line-focus-theme);
+  outline-offset: -2px;
+}
+
 .surface.auto-height {
   --modal-height-limit: min(var(--configured-max-height, 100dvh), calc(100dvh - 64px));
   height: var(--modal-auto-height, auto);

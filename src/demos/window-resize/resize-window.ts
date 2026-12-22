@@ -160,6 +160,7 @@ export class ResizeWindow {
     () => (this.dimensions()?.height ?? 0) < this.headerHeight() + 32,
   );
   protected readonly bodyScrollable = signal(false);
+  protected readonly surfaceKeyboard = computed(() => this.kind() !== 'nonmodal');
 
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
@@ -241,8 +242,9 @@ export class ResizeWindow {
     });
   }
 
-  focusClose(): void {
-    this.closeButton().nativeElement.focus({ preventScroll: true });
+  focusInitial(): void {
+    const target = this.surfaceKeyboard() ? this.surface() : this.closeButton();
+    target.nativeElement.focus({ preventScroll: true });
   }
 
   protected startMove(): void {
@@ -410,6 +412,7 @@ export class ResizeWindow {
   }
 
   protected startResize(event: PointerEvent, handle: ResizeHandle): void {
+    if (this.surfaceKeyboard() && event.button === 0) event.preventDefault();
     if (
       !event.isPrimary ||
       event.button !== 0 ||
@@ -527,6 +530,16 @@ export class ResizeWindow {
     const grid =
       this.effective().grid && event.key !== 'Home' && event.key !== 'End' ? resizeStep : 0;
     this.commit(resizeFrom(start, handle, ...delta, constraints, grid), start, handle);
+  }
+
+  protected resizeSurfaceWithKey(event: KeyboardEvent): void {
+    if (
+      this.surfaceKeyboard() &&
+      event.target === this.surface().nativeElement &&
+      this.handles().length
+    ) {
+      this.resizeWithKey(event, this.corner());
+    }
   }
 
   private commit(next: ResizeRect, start: ResizeRect, handle: ResizeHandle): void {

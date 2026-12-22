@@ -158,12 +158,12 @@ export class WindowResizeDemo {
 
   protected openNonmodal(): void {
     if (this.nonmodalOpen()) {
-      this.nonmodal()?.focusClose();
+      this.nonmodal()?.focusInitial();
       return;
     }
     this.openNonmodalCentered.set(this.nonmodalCentered());
     this.nonmodalOpen.set(true);
-    afterNextRender(() => this.nonmodal()?.focusClose(), { injector: this.injector });
+    afterNextRender(() => this.nonmodal()?.focusInitial(), { injector: this.injector });
   }
 
   protected openModal(dialog: HTMLDialogElement, event: Event): void {
@@ -178,7 +178,7 @@ export class WindowResizeDemo {
       this.restoreOverlays = () => parent.append(container);
     }
     this.modalOpen.set(true);
-    afterNextRender(() => this.modal()?.focusClose(), { injector: this.injector });
+    afterNextRender(() => this.modal()?.focusInitial(), { injector: this.injector });
   }
 
   protected modalClosed(dialog: HTMLDialogElement): void {
@@ -192,6 +192,6 @@ export class WindowResizeDemo {
     this.popoverOpen.update((open) => !open);
     if (!this.popoverOpen()) return;
     this.openPopoverSide.set(this.popoverSide());
-    afterNextRender(() => this.popover()?.focusClose(), { injector: this.injector });
+    afterNextRender(() => this.popover()?.focusInitial(), { injector: this.injector });
   }
 }
