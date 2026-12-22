@@ -51,7 +51,7 @@ import { type ResizeOptions, ResizeWindow } from './resize-window';
 export class WindowResizeDemo {
   protected readonly zones = signal<ResizeZones | 'default'>('default');
   protected readonly axes = signal<ResizeAxes>('both');
-  protected readonly visibility = signal<ResizeOptions['cornerVisibility']>('always');
+  protected readonly visibility = signal<ResizeOptions['cornerVisibility'] | 'default'>('default');
   protected readonly grid = signal(false);
   protected readonly customCorner = signal(false);
   protected readonly rtl = signal(false);
@@ -88,8 +88,8 @@ export class WindowResizeDemo {
     maxHeight: null,
   });
   protected readonly limitError = signal('');
-  protected readonly floatingOptions = computed(() => this.options('both'));
-  protected readonly modalOptions = computed(() => this.options('corner'));
+  protected readonly floatingOptions = computed(() => this.options('both', 'hover-or-focus'));
+  protected readonly modalOptions = computed(() => this.options('corner', 'always'));
 
   private readonly injector = inject(Injector);
   private readonly overlayContainer = inject(OverlayContainer);
@@ -102,14 +102,18 @@ export class WindowResizeDemo {
     inject(DestroyRef).onDestroy(() => this.restoreOverlays?.());
   }
 
-  private options(defaultZones: ResizeZones): ResizeOptions {
+  private options(
+    defaultZones: ResizeZones,
+    defaultVisibility: ResizeOptions['cornerVisibility'],
+  ): ResizeOptions {
     const zones = this.zones();
+    const visibility = this.visibility();
     return {
       zones: zones === 'default' ? defaultZones : zones,
       axes: this.axes(),
       limits: this.limits(),
       grid: this.grid(),
-      cornerVisibility: this.visibility(),
+      cornerVisibility: visibility === 'default' ? defaultVisibility : visibility,
     };
   }
 
@@ -122,7 +126,7 @@ export class WindowResizeDemo {
   }
 
   protected selectVisibility(value: string): void {
-    this.visibility.set(value as ResizeOptions['cornerVisibility']);
+    this.visibility.set(value as ResizeOptions['cornerVisibility'] | 'default');
   }
 
   protected updateLimit(key: keyof ResizeLimits, value: number | null): void {

@@ -129,6 +129,7 @@
       <kbq-form-field>
         <kbq-label>Показывать уголок</kbq-label>
         <kbq-select [value]="visibility()" (valueChange)="selectVisibility($event)">
+          <kbq-option value="default">По типу окна</kbq-option>
           <kbq-option value="always">Всегда</kbq-option>
           <kbq-option value="hover">При наведении на окно</kbq-option>
           <kbq-option value="focus-within">При фокусе на окне или внутри</kbq-option>

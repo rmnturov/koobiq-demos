@@ -164,7 +164,18 @@
           @if (cornerTemplate(); as template) {
             <ng-container *ngTemplateOutlet="template" />
           } @else {
-            <span class="corner-strokes"></span>
+            <svg
+              class="corner-strokes"
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              focusable="false"
+            >
+              <path
+                fill="currentColor"
+                d="m13.354 5.354-8 8-.708-.707 8-8zm0 4-4 4-.708-.707 4-4z"
+              />
+            </svg>
           }
         </span>
       }
