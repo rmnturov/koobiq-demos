@@ -254,7 +254,10 @@ header .actions {
 }
 
 @media (hover: hover) {
-  .surface[data-corner-visibility='hover']:not(:hover, .dragging)
+  .surface:is(
+      [data-corner-visibility='hover'],
+      [data-corner-visibility='hover-or-focus']:not(:focus-within)
+    ):not(:hover, .dragging)
     .handle--corner:not(:focus-visible) {
     opacity: 0;
     pointer-events: none;

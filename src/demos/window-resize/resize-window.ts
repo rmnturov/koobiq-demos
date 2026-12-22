@@ -47,7 +47,7 @@ export type ResizeOptions = {
   axes: ResizeAxes;
   limits: ResizeLimits;
   grid: boolean;
-  cornerVisibility: 'always' | 'hover' | 'focus-within';
+  cornerVisibility: 'always' | 'hover' | 'focus-within' | 'hover-or-focus';
 };
 
 type Gesture = {

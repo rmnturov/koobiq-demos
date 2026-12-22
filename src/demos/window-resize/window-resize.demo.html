@@ -155,7 +155,8 @@
         <kbq-select [value]="visibility()" (valueChange)="selectVisibility($event)">
           <kbq-option value="always">Всегда</kbq-option>
           <kbq-option value="hover">При наведении на окно</kbq-option>
-          <kbq-option value="focus-within">При фокусе внутри окна</kbq-option>
+          <kbq-option value="focus-within">При фокусе на окне или внутри</kbq-option>
+          <kbq-option value="hover-or-focus">При наведении или фокусе</kbq-option>
         </kbq-select>
       </kbq-form-field>
       <kbq-checkbox [(checked)]="customCorner">Свой уголок</kbq-checkbox>
