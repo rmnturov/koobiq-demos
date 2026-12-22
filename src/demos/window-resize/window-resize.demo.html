@@ -145,6 +145,7 @@
           <kbq-label>{{ field.label }}, px</kbq-label>
           <input
             kbqNumberInput
+            integer
             min="1"
             [name]="field.key"
             [required]="field.key.startsWith('min')"

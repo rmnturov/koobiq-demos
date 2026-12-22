@@ -44,8 +44,7 @@ export function resizeRange(
   const minSize = horizontal ? constraints.minWidth : constraints.minHeight;
   // A scrolling anchor may already be partly outside. Preserve its current size on pickup.
   const space = preserveOutside ? Math.max(size, available) : available;
-  const max = Math.max(1, Math.min(space, maxSize ?? Infinity));
-  return { min: Math.min(minSize, max), max };
+  return wholePixelRange(minSize, Math.min(space, maxSize ?? Infinity));
 }
 
 export function resizeFrom(
@@ -75,11 +74,13 @@ export function resizeFrom(
 
 export function boundedSize(
   value: number,
-  { min, max }: { min: number; max: number },
+  range: { min: number; max: number },
   gridStep = 0,
 ): number {
+  const { min, max } = wholePixelRange(range.min, range.max);
   const size = Math.max(min, Math.min(max, value));
-  if (!gridStep || size === min || size === max) return size;
+  if (!gridStep) return Math.round(size);
+  if (size === min || size === max) return size;
 
   const candidates = [
     min,
@@ -95,6 +96,11 @@ export function boundedSize(
       ? candidate
       : nearest;
   }, min);
+}
+
+function wholePixelRange(minimum: number, maximum: number): { min: number; max: number } {
+  const max = Math.max(1, Math.floor(maximum));
+  return { min: Math.min(Math.ceil(minimum), max), max };
 }
 
 export function cursorFor(

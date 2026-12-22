@@ -139,10 +139,10 @@ export class WindowResizeDemo {
       !minWidth ||
       !minHeight ||
       [minWidth, minHeight, maxWidth, maxHeight].some(
-        (value) => value !== null && (!Number.isFinite(value) || value < 1),
+        (value) => value !== null && (!Number.isInteger(value) || value < 1),
       )
     ) {
-      this.limitError.set('Укажите размеры от 1 px.');
+      this.limitError.set('Укажите целые размеры от 1 px.');
       return;
     }
     if (minWidth > (maxWidth ?? Infinity) || minHeight > (maxHeight ?? Infinity)) {

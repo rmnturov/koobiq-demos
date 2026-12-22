@@ -7,6 +7,7 @@
   position: relative;
   display: block;
   width: var(--initial-width);
+  width: round(down, var(--initial-width), 1px);
   height: var(--initial-height);
   pointer-events: none;
 }
@@ -48,9 +49,17 @@
 
 .surface.auto-height {
   --modal-height-limit: min(var(--configured-max-height, 100dvh), calc(100dvh - 64px));
-  height: auto;
+  height: var(--modal-auto-height, auto);
   min-height: min(var(--configured-min-height, 160px), var(--modal-height-limit));
   max-height: var(--modal-height-limit);
+
+  @supports (height: round(down, 20px, 1px)) {
+    --modal-height-limit: round(
+      down,
+      min(var(--configured-max-height, 100dvh), calc(100dvh - 64px)),
+      1px
+    );
+  }
 }
 
 .surface.popover {

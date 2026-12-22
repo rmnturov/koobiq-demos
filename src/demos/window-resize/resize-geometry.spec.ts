@@ -27,6 +27,23 @@ describe('resizeFrom', () => {
     });
   });
 
+  it('rounds fractional drag sizes without moving the fixed edges', () => {
+    const fractionalPosition = { ...start, left: 100.25, top: 100.75 };
+    expect(resizeFrom(fractionalPosition, 'top-left', -40.4, 35.6, constraints)).toEqual({
+      left: 60.25,
+      top: 136.75,
+      width: 360,
+      height: 204,
+    });
+  });
+
+  it('fits a fractional viewport limit to the last whole pixel', () => {
+    const bounds = { ...constraints.bounds, width: 776.9 };
+    const limit = { ...constraints, bounds };
+    expect(resizeFrom(start, 'right', 500, 0, limit).width).toBe(688);
+    expect(resizeFrom(start, 'right', 500, 0, limit, 8).width).toBe(688);
+  });
+
   it('ignores deltas on disabled axes', () => {
     expect(resizeFrom(start, 'bottom-right', 40, 30, { ...constraints, axes: 'width' })).toEqual({
       ...start,
@@ -72,6 +89,7 @@ describe('resizeFrom', () => {
       width: 352,
     });
     expect(resizeFrom(start, 'right', 36, 0, constraints, 8).width).toBe(360);
+    expect(resizeFrom(start, 'right', 35.9, 0, constraints, 8).width).toBe(352);
     expect(resizeFrom(start, 'right', 90, 0, { ...constraints, maxWidth: 365 }, 8).width).toBe(365);
   });
 

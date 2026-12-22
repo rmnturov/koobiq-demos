@@ -123,6 +123,7 @@ const oppositeSide: Record<ResizeSide, ResizeSide> = {
   host: {
     '[style.width.px]': 'anchorWidth()',
     '[style.height.px]': 'anchorHeight()',
+    '[style.--modal-auto-height.px]': 'modalAutoHeight()',
     '[style.--configured-min-width.px]': 'options().limits.minWidth',
     '[style.--configured-max-width.px]': 'options().limits.maxWidth',
     '[style.--configured-min-height.px]': 'options().limits.minHeight',
@@ -146,6 +147,7 @@ export class ResizeWindow {
   protected readonly rect = signal<ResizeRect | null>(null);
   protected readonly anchorHeight = signal<number | null>(null);
   protected readonly anchorWidth = signal<number | null>(null);
+  protected readonly modalAutoHeight = signal<number | null>(null);
   protected readonly viewportChanged = signal(0);
   protected readonly gesture = signal<Gesture | null>(null);
   protected readonly effective = computed(() => this.gesture()?.options ?? this.options());
@@ -160,6 +162,7 @@ export class ResizeWindow {
   private readonly anchor = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly surface = viewChild.required<ElementRef<HTMLElement>>('surface');
   private readonly header = viewChild.required<ElementRef<HTMLElement>>('header');
+  private readonly modalContent = viewChild<ElementRef<HTMLElement>>('modalContent');
   private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('close');
   private readonly sizeButton = viewChild<ElementRef<HTMLButtonElement>>('sizeButton');
   private readonly editorForm = viewChild<ElementRef<HTMLFormElement>>('editorForm');
@@ -210,10 +213,14 @@ export class ResizeWindow {
     afterNextRender(() => {
       if (typeof ResizeObserver === 'undefined') return;
       const observer = new ResizeObserver(() => {
-        if (!this.gesture()) this.measure(this.readRect());
+        if (this.gesture()) return;
+        this.measureModalAutoHeight();
+        this.measure(this.readRect());
       });
       observer.observe(this.surface().nativeElement);
       observer.observe(this.header().nativeElement);
+      const content = this.modalContent()?.nativeElement;
+      if (content) observer.observe(content);
       destroy.onDestroy(() => observer.disconnect());
     });
     afterRenderEffect({
@@ -296,6 +303,10 @@ export class ResizeWindow {
     const viewport = this.viewportChanged();
     if (this.lastFit?.limits === limits && this.lastFit.viewport === viewport) return;
     this.lastFit = { limits, viewport };
+    if (this.kind() === 'modal' && !this.rect()) {
+      this.measureModalAutoHeight();
+      return;
+    }
     const constraints = this.constraints();
     const { bounds } = constraints;
     const [x, y] = directionFor(this.lastHandle ?? this.corner(), 'both');
@@ -343,6 +354,13 @@ export class ResizeWindow {
   private measure(rect: ResizeRect): void {
     this.headerHeight.set(this.header().nativeElement.offsetHeight);
     this.measured.update((previous) => (sameRect(previous, rect) ? previous : rect));
+  }
+
+  private measureModalAutoHeight(): void {
+    const content = this.modalContent()?.nativeElement;
+    if (!content || this.rect()) return;
+    const headerHeight = this.header().nativeElement.getBoundingClientRect().height;
+    this.modalAutoHeight.set(Math.ceil(headerHeight + content.getBoundingClientRect().height));
   }
 
   private snapshot(): LayoutSnapshot {
@@ -528,8 +546,8 @@ export class ResizeWindow {
       trigger: event.currentTarget as HTMLElement,
       x: choices.x.includes(x) ? x : (choices.x[0] ?? 0),
       y: choices.y.includes(y) ? y : (choices.y[0] ?? 0),
-      width: start.width,
-      height: start.height,
+      width: Math.round(start.width),
+      height: Math.round(start.height),
       layout,
     });
     afterNextRender(
@@ -550,10 +568,6 @@ export class ResizeWindow {
     const start = this.dimensions();
     if (!editor || !start) return { min: 1, max: 1 };
     return resizeRange(start, axis, axis === 'width' ? editor.x : editor.y, this.constraints());
-  }
-
-  protected formatLimit(value: number): string {
-    return String(Math.round(value * 100) / 100);
   }
 
   protected selectAnchor(axis: 'x' | 'y', direction: Direction): void {

@@ -70,7 +70,7 @@
         aria-label="Содержимое модального окна"
         tabindex="0"
       >
-        <div class="modal-content">
+        <div #modalContent class="modal-content">
           <ng-container *ngTemplateOutlet="bodyContent" />
         </div>
       </kbq-scrollbar>
@@ -94,6 +94,7 @@
               <kbq-label>{{ label }}, px</kbq-label>
               <input
                 kbqNumberInput
+                integer
                 required
                 [name]="field"
                 [disabled]="!direction"
@@ -105,7 +106,7 @@
               />
               <kbq-stepper />
               @if (direction) {
-                <kbq-hint>{{ formatLimit(range.min) }}–{{ formatLimit(range.max) }} px</kbq-hint>
+                <kbq-hint>{{ range.min }}–{{ range.max }} px</kbq-hint>
               }
             </kbq-form-field>
             @if (directions.length > 1) {
