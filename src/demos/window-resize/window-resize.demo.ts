@@ -13,6 +13,7 @@ import {
   type WritableSignal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { KbqAccordionModule } from '@koobiq/components/accordion';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqCheckboxModule } from '@koobiq/components/checkbox';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
@@ -39,6 +40,7 @@ import { type ResizeOptions, ResizeWindow } from './resize-window';
   selector: 'app-window-resize-demo',
   imports: [
     FormsModule,
+    KbqAccordionModule,
     KbqButtonModule,
     KbqCheckboxModule,
     KbqFormFieldModule,

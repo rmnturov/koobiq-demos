@@ -119,60 +119,68 @@
     <kbq-checkbox [(checked)]="grid">Привязка к сетке 8 px</kbq-checkbox>
   </div>
 
-  <details class="more-settings">
-    <summary>Настройки изменения размера</summary>
-    <div class="resize-settings">
-      <kbq-form-field>
-        <kbq-label>Оси</kbq-label>
-        <kbq-select [value]="axes()" (valueChange)="selectAxes($event)">
-          <kbq-option value="both">Ширина и высота</kbq-option>
-          <kbq-option value="width">Только ширина</kbq-option>
-          <kbq-option value="height">Только высота</kbq-option>
-        </kbq-select>
-      </kbq-form-field>
-      <kbq-form-field>
-        <kbq-label>Показывать уголок</kbq-label>
-        <kbq-select [value]="visibility()" (valueChange)="selectVisibility($event)">
-          <kbq-option value="default">По типу окна</kbq-option>
-          <kbq-option value="always">Всегда</kbq-option>
-          <kbq-option value="hover">При наведении на окно</kbq-option>
-          <kbq-option value="focus-within">При фокусе на окне или внутри</kbq-option>
-          <kbq-option value="hover-or-focus">При наведении или фокусе</kbq-option>
-        </kbq-select>
-      </kbq-form-field>
-      <kbq-checkbox [(checked)]="customCorner">Свой уголок</kbq-checkbox>
-      <kbq-checkbox [(checked)]="rtl">RTL</kbq-checkbox>
-    </div>
-    <form class="resize-settings limits" (ngSubmit)="applyLimits()">
-      @for (field of limitFields; track field.key) {
-        <kbq-form-field>
-          <kbq-label>{{ field.label }}, px</kbq-label>
-          <input
-            kbqNumberInput
-            integer
-            min="1"
-            [name]="field.key"
-            [required]="field.key.startsWith('min')"
-            [ngModel]="draftLimits()[field.key]"
-            (ngModelChange)="updateLimit(field.key, $event)"
-          />
-          <kbq-stepper />
-        </kbq-form-field>
-      }
-      <button type="submit" kbq-button>Применить пределы</button>
-      @if (limitError()) {
-        <div class="limit-error" role="status"><kbq-markdown [markdownText]="limitError()" /></div>
-      }
-    </form>
-    @if (!modal) {
-      <div class="resize-settings positioning">
-        <kbq-checkbox [(checked)]="nonmodalCentered">Немодальное окно по центру</kbq-checkbox>
-        <kbq-checkbox [(checked)]="modalCentered">Модальное окно по центру</kbq-checkbox>
-        <kbq-checkbox [(checked)]="longModal">Длинное содержимое модального окна</kbq-checkbox>
-        <kbq-checkbox [(checked)]="keepAnchor">Сохранять край поповера у кнопки</kbq-checkbox>
-      </div>
-    }
-  </details>
+  <kbq-accordion class="more-settings" [useStateSaving]="false">
+    <kbq-accordion-item>
+      <kbq-accordion-header>
+        <button type="button" kbq-accordion-trigger>Настройки изменения размера</button>
+      </kbq-accordion-header>
+      <kbq-accordion-content>
+        <div class="resize-settings">
+          <kbq-form-field>
+            <kbq-label>Оси</kbq-label>
+            <kbq-select [value]="axes()" (valueChange)="selectAxes($event)">
+              <kbq-option value="both">Ширина и высота</kbq-option>
+              <kbq-option value="width">Только ширина</kbq-option>
+              <kbq-option value="height">Только высота</kbq-option>
+            </kbq-select>
+          </kbq-form-field>
+          <kbq-form-field>
+            <kbq-label>Показывать уголок</kbq-label>
+            <kbq-select [value]="visibility()" (valueChange)="selectVisibility($event)">
+              <kbq-option value="default">По типу окна</kbq-option>
+              <kbq-option value="always">Всегда</kbq-option>
+              <kbq-option value="hover">При наведении на окно</kbq-option>
+              <kbq-option value="focus-within">При фокусе на окне или внутри</kbq-option>
+              <kbq-option value="hover-or-focus">При наведении или фокусе</kbq-option>
+            </kbq-select>
+          </kbq-form-field>
+          <kbq-checkbox [(checked)]="customCorner">Свой уголок</kbq-checkbox>
+          <kbq-checkbox [(checked)]="rtl">RTL</kbq-checkbox>
+        </div>
+        <form class="resize-settings limits" (ngSubmit)="applyLimits()">
+          @for (field of limitFields; track field.key) {
+            <kbq-form-field>
+              <kbq-label>{{ field.label }}, px</kbq-label>
+              <input
+                kbqNumberInput
+                integer
+                min="1"
+                [name]="field.key"
+                [required]="field.key.startsWith('min')"
+                [ngModel]="draftLimits()[field.key]"
+                (ngModelChange)="updateLimit(field.key, $event)"
+              />
+              <kbq-stepper />
+            </kbq-form-field>
+          }
+          <button type="submit" kbq-button>Применить пределы</button>
+          @if (limitError()) {
+            <div class="limit-error" role="status">
+              <kbq-markdown [markdownText]="limitError()" />
+            </div>
+          }
+        </form>
+        @if (!modal) {
+          <div class="resize-settings positioning">
+            <kbq-checkbox [(checked)]="nonmodalCentered">Немодальное окно по центру</kbq-checkbox>
+            <kbq-checkbox [(checked)]="modalCentered">Модальное окно по центру</kbq-checkbox>
+            <kbq-checkbox [(checked)]="longModal">Длинное содержимое модального окна</kbq-checkbox>
+            <kbq-checkbox [(checked)]="keepAnchor">Сохранять край поповера у кнопки</kbq-checkbox>
+          </div>
+        }
+      </kbq-accordion-content>
+    </kbq-accordion-item>
+  </kbq-accordion>
 </ng-template>
 
 <ng-template #customGrip><span class="custom-grip"></span></ng-template>

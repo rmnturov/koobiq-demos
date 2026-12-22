@@ -122,16 +122,7 @@ dialog {
   --kbq-markdown-h2-size-margin-top: var(--kbq-size-3xl);
 }
 
-summary {
-  cursor: pointer;
-  width: fit-content;
-}
-
 .more-settings {
-  margin-block-start: var(--kbq-size-m);
-}
-
-.more-settings > .resize-settings {
   margin-block-start: var(--kbq-size-m);
 }
 
