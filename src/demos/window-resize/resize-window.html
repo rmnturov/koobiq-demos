@@ -12,7 +12,7 @@
   [class.positioned]="rect()"
   [class.dragging]="gesture()"
   [class.auto-height]="kind() === 'modal' && !rect()"
-  [class.compact]="(dimensions()?.height ?? 0) < headerHeight() + 32"
+  [class.compact]="compact()"
   [attr.data-corner-visibility]="effective().cornerVisibility"
   [attr.role]="kind() === 'modal' ? null : 'dialog'"
   [attr.aria-label]="kind() === 'modal' ? null : title()"
@@ -68,7 +68,7 @@
         class="modal-scroll"
         role="region"
         aria-label="Содержимое модального окна"
-        tabindex="0"
+        [attr.tabindex]="modalBodyScrollable() ? 0 : null"
       >
         <div #modalContent class="modal-content">
           <ng-container *ngTemplateOutlet="bodyContent" />

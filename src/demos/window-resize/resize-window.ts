@@ -156,6 +156,10 @@ export class ResizeWindow {
   protected readonly measured = signal<ResizeRect | null>(null);
   protected readonly dimensions = computed(() => this.rect() ?? this.measured());
   protected readonly headerHeight = signal(0);
+  protected readonly compact = computed(
+    () => (this.dimensions()?.height ?? 0) < this.headerHeight() + 32,
+  );
+  protected readonly modalBodyScrollable = signal(false);
 
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
@@ -163,6 +167,7 @@ export class ResizeWindow {
   private readonly surface = viewChild.required<ElementRef<HTMLElement>>('surface');
   private readonly header = viewChild.required<ElementRef<HTMLElement>>('header');
   private readonly modalContent = viewChild<ElementRef<HTMLElement>>('modalContent');
+  private readonly modalScrollbar = viewChild(KbqScrollbar);
   private readonly closeButton = viewChild.required('close', {
     read: ElementRef<HTMLButtonElement>,
   });
@@ -356,6 +361,13 @@ export class ResizeWindow {
   private measure(rect: ResizeRect): void {
     this.headerHeight.set(this.header().nativeElement.offsetHeight);
     this.measured.update((previous) => (sameRect(previous, rect) ? previous : rect));
+    const viewport = this.modalScrollbar()?.getNativeElement();
+    this.modalBodyScrollable.set(
+      !!viewport &&
+        !this.compact() &&
+        (viewport.scrollHeight > viewport.clientHeight ||
+          viewport.scrollWidth > viewport.clientWidth),
+    );
   }
 
   private measureModalAutoHeight(): void {
