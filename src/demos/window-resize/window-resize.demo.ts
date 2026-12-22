@@ -1,22 +1,41 @@
+import { OverlayContainer } from '@angular/cdk/overlay';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   Injector,
   signal,
   viewChild,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { KbqButtonModule } from '@koobiq/components/button';
+import { KbqCheckboxModule } from '@koobiq/components/checkbox';
+import { KbqFormFieldModule } from '@koobiq/components/form-field';
+import { KbqIconModule } from '@koobiq/components/icon';
+import { KbqInputModule } from '@koobiq/components/input';
+import { KbqSelectModule } from '@koobiq/components/select';
 import { WindowBounds } from '../non-modal-window/window-bounds';
 import { type ResizeAxes, type ResizeLimits, type ResizeZones } from './resize-geometry';
 import { type ResizeOptions, ResizeWindow } from './resize-window';
 
 @Component({
   selector: 'app-window-resize-demo',
-  imports: [KbqButtonModule, NgTemplateOutlet, ResizeWindow, WindowBounds],
+  imports: [
+    FormsModule,
+    KbqButtonModule,
+    KbqCheckboxModule,
+    KbqFormFieldModule,
+    KbqIconModule,
+    KbqInputModule,
+    KbqSelectModule,
+    NgTemplateOutlet,
+    ResizeWindow,
+    WindowBounds,
+  ],
   templateUrl: './window-resize.demo.html',
   styleUrl: './window-resize.demo.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,14 +66,26 @@ export class WindowResizeDemo {
     { key: 'maxHeight', label: 'Макс. высота' },
   ] as const;
   protected readonly limits = signal<ResizeLimits>({ minWidth: 224, minHeight: 160 });
+  protected readonly draftLimits = signal<Record<keyof ResizeLimits, number | null>>({
+    minWidth: 224,
+    minHeight: 160,
+    maxWidth: null,
+    maxHeight: null,
+  });
   protected readonly limitError = signal('');
   protected readonly floatingOptions = computed(() => this.options('both'));
   protected readonly modalOptions = computed(() => this.options('corner'));
 
   private readonly injector = inject(Injector);
+  private readonly overlayContainer = inject(OverlayContainer);
   private readonly nonmodal = viewChild<ResizeWindow>('nonmodalWindow');
   private readonly modal = viewChild<ResizeWindow>('modalWindow');
   private readonly popover = viewChild<ResizeWindow>('popoverWindow');
+  private restoreOverlays?: () => void;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.restoreOverlays?.());
+  }
 
   private options(defaultZones: ResizeZones): ResizeOptions {
     const zones = this.zones();
@@ -79,28 +110,33 @@ export class WindowResizeDemo {
     this.visibility.set(value as ResizeOptions['cornerVisibility']);
   }
 
-  protected applyLimits(event: SubmitEvent): void {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget as HTMLFormElement);
-    const number = (key: keyof ResizeLimits) => {
-      const value = data.get(key);
-      return value ? Number(value) : undefined;
-    };
-    const minWidth = number('minWidth');
-    const minHeight = number('minHeight');
-    const maxWidth = number('maxWidth');
-    const maxHeight = number('maxHeight');
+  protected updateLimit(key: keyof ResizeLimits, value: number | null): void {
+    this.draftLimits.update((limits) => ({ ...limits, [key]: value }));
+  }
+
+  protected applyLimits(): void {
+    const { minWidth, minHeight, maxWidth, maxHeight } = this.draftLimits();
     if (
       !minWidth ||
       !minHeight ||
-      minWidth > (maxWidth ?? Infinity) ||
-      minHeight > (maxHeight ?? Infinity)
+      [minWidth, minHeight, maxWidth, maxHeight].some(
+        (value) => value !== null && (!Number.isFinite(value) || value < 1),
+      )
     ) {
+      this.limitError.set('Укажите размеры от 1 px.');
+      return;
+    }
+    if (minWidth > (maxWidth ?? Infinity) || minHeight > (maxHeight ?? Infinity)) {
       this.limitError.set('Минимум должен быть меньше максимума или равен ему.');
       return;
     }
     this.limitError.set('');
-    this.limits.set({ minWidth, minHeight, maxWidth, maxHeight });
+    this.limits.set({
+      minWidth,
+      minHeight,
+      maxWidth: maxWidth ?? undefined,
+      maxHeight: maxHeight ?? undefined,
+    });
   }
 
   protected openNonmodal(): void {
@@ -117,8 +153,22 @@ export class WindowResizeDemo {
     (event.currentTarget as HTMLButtonElement).focus({ preventScroll: true });
     this.openModalCentered.set(this.modalCentered());
     dialog.showModal();
+    // CDK overlays must be inside the native dialog to participate in its top layer.
+    const container = this.overlayContainer.getContainerElement();
+    const parent = container.parentElement;
+    if (parent && parent !== dialog) {
+      dialog.append(container);
+      this.restoreOverlays = () => parent.append(container);
+    }
     this.modalOpen.set(true);
     afterNextRender(() => this.modal()?.focusClose(), { injector: this.injector });
+  }
+
+  protected modalClosed(dialog: HTMLDialogElement): void {
+    if (dialog.open) return;
+    this.modalOpen.set(false);
+    this.restoreOverlays?.();
+    this.restoreOverlays = undefined;
   }
 
   protected togglePopover(): void {

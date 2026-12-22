@@ -1,5 +1,10 @@
 <section
   #surface
+  cdkDrag
+  [cdkDragDisabled]="kind() !== 'nonmodal' || !!gesture()"
+  [cdkDragConstrainPosition]="constrainMove"
+  (cdkDragStarted)="startMove()"
+  (cdkDragEnded)="endMove($event.source)"
   class="surface kbq-modal"
   [class.popover]="kind() === 'popover'"
   [class.positioned]="rect()"
@@ -48,70 +53,60 @@
           <i kbq-icon="kbq-xmark_16"></i>
         </button>
       </div>
+      @if (kind() === 'nonmodal') {
+        <span cdkDragHandle class="window-move-area" aria-hidden="true"></span>
+      }
     </header>
 
     <div class="body">
       @if (editor(); as value) {
-        <form #editorForm class="size-editor" (submit)="applyEditor($event)">
+        <form #editorForm #sizeForm="ngForm" class="size-editor" (ngSubmit)="applyEditor()">
           @for (field of fieldAxes; track field) {
             @let direction = field === 'width' ? value.x : value.y;
             @let range = editorRange(field);
             @let label = field === 'width' ? 'Ширина' : 'Высота';
             @let directions = field === 'width' ? editorDirections().x : editorDirections().y;
             <div class="size-field">
-              <label>
-                <span>{{ label }}, px</span>
+              <kbq-form-field>
+                <kbq-label>{{ label }}, px</kbq-label>
                 <input
-                  type="number"
-                  step="any"
+                  kbqNumberInput
                   required
+                  [name]="field"
                   [disabled]="!direction"
                   [min]="range.min"
                   [max]="range.max"
-                  [value]="value[field]"
-                  (input)="updateEditor(field, $event.target.value)"
+                  [step]="step"
+                  [ngModel]="value[field]"
+                  (ngModelChange)="updateEditor(field, $event)"
                 />
+                <kbq-stepper />
                 @if (direction) {
-                  <small class="dimensions"
-                    >{{ formatLimit(range.min) }}–{{ formatLimit(range.max) }} px</small
-                  >
+                  <kbq-hint>{{ formatLimit(range.min) }}–{{ formatLimit(range.max) }} px</kbq-hint>
                 }
-              </label>
-              <button
-                type="button"
-                kbq-button
-                [disabled]="!direction"
-                [attr.aria-label]="'Уменьшить — ' + label"
-                (click)="stepEditor(field, -1)"
-              >
-                −
-              </button>
-              <button
-                type="button"
-                kbq-button
-                [disabled]="!direction"
-                [attr.aria-label]="'Увеличить — ' + label"
-                (click)="stepEditor(field, 1)"
-              >
-                +
-              </button>
+              </kbq-form-field>
               @if (directions.length > 1) {
-                <label>
-                  Фиксированный край
-                  <select
-                    #fixedEdge
+                <kbq-form-field>
+                  <kbq-label>Фиксированный край</kbq-label>
+                  <kbq-select
                     [value]="direction"
-                    (change)="selectAnchor(field === 'width' ? 'x' : 'y', fixedEdge.value)"
+                    (valueChange)="selectAnchor(field === 'width' ? 'x' : 'y', $event)"
                   >
-                    <option value="1">{{ field === 'width' ? 'Левый' : 'Верхний' }}</option>
-                    <option value="-1">{{ field === 'width' ? 'Правый' : 'Нижний' }}</option>
-                  </select>
-                </label>
+                    <kbq-option [value]="1">{{
+                      field === 'width' ? 'Левый' : 'Верхний'
+                    }}</kbq-option>
+                    <kbq-option [value]="-1">{{
+                      field === 'width' ? 'Правый' : 'Нижний'
+                    }}</kbq-option>
+                  </kbq-select>
+                </kbq-form-field>
               }
             </div>
           }
           <div class="actions">
-            <button type="submit" kbq-button color="contrast">Применить</button>
+            <button type="submit" kbq-button color="contrast" [disabled]="sizeForm.invalid">
+              Применить
+            </button>
             <button type="button" kbq-button (click)="resetEditor()">Сбросить размер</button>
             <button type="button" kbq-button kbqStyle="transparent" (click)="closeEditor()">
               Отмена

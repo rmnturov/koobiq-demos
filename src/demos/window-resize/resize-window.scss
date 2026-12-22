@@ -78,6 +78,7 @@
 }
 
 header {
+  position: relative;
   display: flex;
   flex: none;
   align-items: flex-start;
@@ -106,7 +107,19 @@ h2 {
 
 header .actions {
   position: relative;
-  z-index: 2;
+  z-index: 3;
+}
+
+.window-move-area {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.cdk-drag-dragging .window-move-area {
+  cursor: grabbing;
 }
 
 .body {
@@ -118,11 +131,10 @@ header .actions {
 }
 
 .size-editor,
-.size-field,
-.size-field label {
+.size-field {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: start;
   gap: var(--kbq-size-s);
 }
 
@@ -130,24 +142,14 @@ header .actions {
   width: 100%;
 }
 
-.size-field input,
-.size-field select {
-  box-sizing: border-box;
-  min-height: 32px;
-  padding-inline: var(--kbq-size-s);
-  border: 1px solid var(--kbq-line-contrast-fade);
-  border-radius: var(--kbq-size-xs);
-  color: var(--kbq-foreground-contrast);
-  background: var(--kbq-background-card);
-  font: inherit;
-}
-
-.size-field input {
-  width: 74px;
+.size-field kbq-form-field {
+  flex: 1 1 112px;
+  min-width: 0;
 }
 
 .handle {
   position: absolute;
+  z-index: 1;
   box-sizing: border-box;
   appearance: none;
   padding: 0;
@@ -191,21 +193,8 @@ header .actions {
   right: 0;
 }
 
-.handle--top:is(:hover, .handle--active) {
-  box-shadow: inset 0 2px currentColor;
-}
-.handle--bottom:is(:hover, .handle--active) {
-  box-shadow: inset 0 -2px currentColor;
-}
-.handle--left:is(:hover, .handle--active) {
-  box-shadow: inset 2px 0 currentColor;
-}
-.handle--right:is(:hover, .handle--active) {
-  box-shadow: inset -2px 0 currentColor;
-}
-
 .handle--corner {
-  z-index: 1;
+  z-index: 2;
   width: 28px;
   height: 28px;
   border-radius: var(--kbq-size-s);
@@ -272,7 +261,7 @@ header .actions {
   }
 }
 
-.handle--active[style*='not-allowed'] {
+.handle--corner.handle--active[style*='not-allowed'] {
   color: var(--kbq-foreground-error, #ca2642);
 }
 

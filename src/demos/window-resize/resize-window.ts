@@ -1,3 +1,4 @@
+import { CdkDrag, CdkDragHandle, DragConstrainPosition } from '@angular/cdk/drag-drop';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
@@ -16,8 +17,12 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { KbqButtonModule } from '@koobiq/components/button';
+import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
+import { KbqInputModule } from '@koobiq/components/input';
+import { KbqSelectModule } from '@koobiq/components/select';
 import {
   boundedSize,
   cursorFor,
@@ -66,8 +71,8 @@ type SizeEditor = {
   trigger: HTMLElement;
   x: Direction;
   y: Direction;
-  width: string;
-  height: string;
+  width: number | null;
+  height: number | null;
   layout: LayoutSnapshot;
 };
 
@@ -92,7 +97,17 @@ const sides: readonly ResizeSide[] = ['top', 'right', 'bottom', 'left'];
 
 @Component({
   selector: 'app-resize-window',
-  imports: [KbqButtonModule, KbqIconModule, NgTemplateOutlet],
+  imports: [
+    CdkDrag,
+    CdkDragHandle,
+    FormsModule,
+    KbqButtonModule,
+    KbqFormFieldModule,
+    KbqIconModule,
+    KbqInputModule,
+    KbqSelectModule,
+    NgTemplateOutlet,
+  ],
   templateUrl: './resize-window.html',
   styleUrl: './resize-window.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -118,6 +133,7 @@ export class ResizeWindow {
 
   protected readonly labels = labels;
   protected readonly fieldAxes = ['width', 'height'] as const;
+  protected readonly step = resizeStep;
   protected readonly rect = signal<ResizeRect | null>(null);
   protected readonly anchorHeight = signal<number | null>(null);
   protected readonly anchorWidth = signal<number | null>(null);
@@ -143,6 +159,7 @@ export class ResizeWindow {
   private lastHandle?: ResizeHandle;
   private cursorCleanup?: () => void;
   private lastFit?: { limits: ResizeLimits; viewport: number };
+  private moveBounds?: ResizeRect;
 
   protected readonly corner = computed<ResizeCorner>(() => {
     const active = this.gesture()?.corner;
@@ -201,6 +218,35 @@ export class ResizeWindow {
 
   focusClose(): void {
     this.closeButton().nativeElement.focus({ preventScroll: true });
+  }
+
+  protected startMove(): void {
+    const anchor = this.anchor.getBoundingClientRect();
+    const bounds = this.constraints().bounds;
+    this.moveBounds = {
+      ...bounds,
+      left: bounds.left + anchor.left + (this.document.defaultView?.scrollX ?? 0),
+      top: bounds.top + anchor.top + (this.document.defaultView?.scrollY ?? 0),
+    };
+  }
+
+  protected readonly constrainMove: DragConstrainPosition = (pointer, _, rect, pickup) => {
+    const bounds = this.moveBounds;
+    const x = pointer.x - pickup.x;
+    const y = pointer.y - pickup.y;
+    return bounds
+      ? {
+          x: Math.max(bounds.left, Math.min(x, bounds.left + bounds.width - rect.width)),
+          y: Math.max(bounds.top, Math.min(y, bounds.top + bounds.height - rect.height)),
+        }
+      : { x, y };
+  };
+
+  protected endMove(drag: CdkDrag): void {
+    const position = this.readRect();
+    drag.reset();
+    this.rect.set(position);
+    this.moveBounds = undefined;
   }
 
   private readRect(): ResizeRect {
@@ -464,8 +510,8 @@ export class ResizeWindow {
       trigger: event.currentTarget as HTMLElement,
       x: choices.x.includes(x) ? x : (choices.x[0] ?? 0),
       y: choices.y.includes(y) ? y : (choices.y[0] ?? 0),
-      width: String(Math.round(start.width)),
-      height: String(Math.round(start.height)),
+      width: start.width,
+      height: start.height,
       layout,
     });
     afterNextRender(
@@ -477,7 +523,7 @@ export class ResizeWindow {
     );
   }
 
-  protected updateEditor(axis: 'width' | 'height', value: string): void {
+  protected updateEditor(axis: 'width' | 'height', value: number | null): void {
     this.editor.update((editor) => editor && { ...editor, [axis]: value });
   }
 
@@ -492,24 +538,14 @@ export class ResizeWindow {
     return String(Math.round(value * 100) / 100);
   }
 
-  protected stepEditor(axis: 'width' | 'height', direction: number): void {
-    const editor = this.editor();
-    if (!editor) return;
-    const range = this.editorRange(axis);
-    this.updateEditor(
-      axis,
-      String(boundedSize(Number(editor[axis]) + direction * resizeStep, range)),
-    );
+  protected selectAnchor(axis: 'x' | 'y', direction: Direction): void {
+    this.editor.update((editor) => editor && { ...editor, [axis]: direction });
   }
 
-  protected selectAnchor(axis: 'x' | 'y', direction: string): void {
-    this.editor.update((editor) => editor && { ...editor, [axis]: Number(direction) as Direction });
-  }
-
-  protected applyEditor(event: Event): void {
-    event.preventDefault();
+  protected applyEditor(): void {
     const editor = this.editor();
-    if (!editor) return;
+    if (!editor || (editor.x && editor.width === null) || (editor.y && editor.height === null))
+      return;
     const start = this.readRect();
     const horizontal = editor.x < 0 ? 'left' : 'right';
     const vertical = editor.y < 0 ? 'top' : 'bottom';
@@ -519,8 +555,8 @@ export class ResizeWindow {
         : editor.x
           ? horizontal
           : vertical;
-    const dx = editor.x * (Number(editor.width) - start.width);
-    const dy = editor.y * (Number(editor.height) - start.height);
+    const dx = editor.x * ((editor.width ?? start.width) - start.width);
+    const dy = editor.y * ((editor.height ?? start.height) - start.height);
     const next = resizeFrom(start, handle, dx, dy, this.constraints());
     this.commit(next, start, handle);
     this.closeEditor(sameRect(start, next));

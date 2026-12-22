@@ -85,8 +85,8 @@
         (closed)="nonmodalOpen.set(false); nonmodalTrigger.focus()"
       >
         <p>
-          Проверьте, как меняется размер за уголок и за разные стороны. Действие «Размер» позволяет
-          задать точную ширину или высоту.
+          Потяните за шапку, чтобы переместить окно. Если включены стороны, верхний край шапки
+          меняет высоту. Действие «Размер» позволяет задать ширину и высоту.
         </p>
       </app-resize-window>
     </div>
@@ -98,7 +98,7 @@
   aria-label="Модальное окно"
   [dir]="rtl() ? 'rtl' : 'ltr'"
   [class.centered]="openModalCentered()"
-  (close)="!dialog.open && modalOpen.set(false)"
+  (close)="modalClosed(dialog)"
 >
   @if (modalOpen()) {
     <app-resize-window
@@ -126,71 +126,55 @@
 
 <ng-template #settings let-modal="modal">
   <div class="resize-settings">
-    <label>
-      Зоны захвата
-      <select #zonesSelect [value]="zones()" (change)="selectZones(zonesSelect.value)">
-        <option value="default">По типу окна</option>
-        <option value="corner">За уголок</option>
-        <option value="sides">За стороны</option>
-        <option value="both">За уголок и стороны</option>
-        <option value="off">Выключено</option>
-      </select>
-    </label>
-    <label class="checkbox">
-      <input type="checkbox" [checked]="grid()" (change)="grid.set($event.target.checked)" />
-      Привязка к сетке 8 px
-    </label>
+    <kbq-form-field>
+      <kbq-label>Зоны захвата</kbq-label>
+      <kbq-select [value]="zones()" (valueChange)="selectZones($event)">
+        <kbq-option value="default">По типу окна</kbq-option>
+        <kbq-option value="corner">За уголок</kbq-option>
+        <kbq-option value="sides">За стороны</kbq-option>
+        <kbq-option value="both">За уголок и стороны</kbq-option>
+        <kbq-option value="off">Выключено</kbq-option>
+      </kbq-select>
+    </kbq-form-field>
+    <kbq-checkbox [(checked)]="grid">Привязка к сетке 8 px</kbq-checkbox>
   </div>
 
   <details class="more-settings">
     <summary>Настройки изменения размера</summary>
     <div class="resize-settings">
-      <label>
-        Оси
-        <select #axesSelect [value]="axes()" (change)="selectAxes(axesSelect.value)">
-          <option value="both">Ширина и высота</option>
-          <option value="width">Только ширина</option>
-          <option value="height">Только высота</option>
-        </select>
-      </label>
-      <label>
-        Показывать уголок
-        <select
-          #visibilitySelect
-          [value]="visibility()"
-          (change)="selectVisibility(visibilitySelect.value)"
-        >
-          <option value="always">Всегда</option>
-          <option value="hover">При наведении на окно</option>
-          <option value="focus-within">При фокусе внутри окна</option>
-        </select>
-      </label>
-      <label class="checkbox"
-        ><input
-          type="checkbox"
-          [checked]="customCorner()"
-          (change)="customCorner.set($event.target.checked)"
-        />
-        Свой уголок</label
-      >
-      <label class="checkbox"
-        ><input type="checkbox" [checked]="rtl()" (change)="rtl.set($event.target.checked)" />
-        RTL</label
-      >
+      <kbq-form-field>
+        <kbq-label>Оси</kbq-label>
+        <kbq-select [value]="axes()" (valueChange)="selectAxes($event)">
+          <kbq-option value="both">Ширина и высота</kbq-option>
+          <kbq-option value="width">Только ширина</kbq-option>
+          <kbq-option value="height">Только высота</kbq-option>
+        </kbq-select>
+      </kbq-form-field>
+      <kbq-form-field>
+        <kbq-label>Показывать уголок</kbq-label>
+        <kbq-select [value]="visibility()" (valueChange)="selectVisibility($event)">
+          <kbq-option value="always">Всегда</kbq-option>
+          <kbq-option value="hover">При наведении на окно</kbq-option>
+          <kbq-option value="focus-within">При фокусе внутри окна</kbq-option>
+        </kbq-select>
+      </kbq-form-field>
+      <kbq-checkbox [(checked)]="customCorner">Свой уголок</kbq-checkbox>
+      <kbq-checkbox [(checked)]="rtl">RTL</kbq-checkbox>
     </div>
-    <form class="resize-settings limits" (submit)="applyLimits($event)">
+    <form class="resize-settings limits" (ngSubmit)="applyLimits()">
       @for (field of limitFields; track field.key) {
-        <label>
-          {{ field.label }}, px
+        <kbq-form-field>
+          <kbq-label>{{ field.label }}, px</kbq-label>
           <input
-            type="number"
+            kbqNumberInput
             min="1"
-            step="any"
             [name]="field.key"
-            [value]="limits()[field.key] ?? ''"
             [required]="field.key.startsWith('min')"
+            [ngModel]="draftLimits()[field.key]"
+            (ngModelChange)="updateLimit(field.key, $event)"
           />
-        </label>
+          <kbq-stepper />
+        </kbq-form-field>
       }
       <button type="submit" kbq-button>Применить пределы</button>
       @if (limitError()) {
@@ -199,49 +183,19 @@
     </form>
     @if (!modal) {
       <div class="resize-settings positioning">
-        <label class="checkbox"
-          ><input
-            type="checkbox"
-            [checked]="nonmodalCentered()"
-            (change)="nonmodalCentered.set($event.target.checked)"
-          />
-          Немодальное окно по центру</label
+        <kbq-checkbox [(checked)]="nonmodalCentered">Немодальное окно по центру</kbq-checkbox>
+        <kbq-checkbox [(checked)]="modalCentered">Модальное окно по центру</kbq-checkbox>
+        <kbq-checkbox [(checked)]="longModal">Длинное содержимое модального окна</kbq-checkbox>
+        <kbq-checkbox
+          [checked]="popoverSide() === 'top'"
+          (checkedChange)="popoverSide.set($event ? 'top' : 'bottom')"
         >
-        <label class="checkbox"
-          ><input
-            type="checkbox"
-            [checked]="modalCentered()"
-            (change)="modalCentered.set($event.target.checked)"
-          />
-          Модальное окно по центру</label
-        >
-        <label class="checkbox"
-          ><input
-            type="checkbox"
-            [checked]="longModal()"
-            (change)="longModal.set($event.target.checked)"
-          />
-          Длинное содержимое модального окна</label
-        >
-        <label class="checkbox"
-          ><input
-            type="checkbox"
-            [checked]="popoverSide() === 'top'"
-            (change)="popoverSide.set($event.target.checked ? 'top' : 'bottom')"
-          />
-          Поповер над кнопкой</label
-        >
-        <label class="checkbox"
-          ><input
-            type="checkbox"
-            [checked]="keepAnchor()"
-            (change)="keepAnchor.set($event.target.checked)"
-          />
-          Сохранять край поповера у кнопки</label
-        >
+          Поповер над кнопкой
+        </kbq-checkbox>
+        <kbq-checkbox [(checked)]="keepAnchor">Сохранять край поповера у кнопки</kbq-checkbox>
       </div>
     }
   </details>
 </ng-template>
 
-<ng-template #customGrip><span class="custom-grip">•••</span></ng-template>
+<ng-template #customGrip><i kbq-icon="kbq-ellipsis-horizontal_16"></i></ng-template>
