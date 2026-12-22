@@ -36,14 +36,16 @@
         }
       </div>
       <div class="actions">
-        @if (handles().length) {
+        @if (handles().length || editorSettings() || editor()) {
           <button
             #sizeButton
             type="button"
             kbq-button
             kbqStyle="transparent"
             aria-label="Размер"
-            (click)="openEditor($event)"
+            [class.kbq-active]="surfaceKeyboard() && !!editor()"
+            [attr.aria-expanded]="!!editor()"
+            (click)="toggleEditor($event)"
           >
             <i kbq-icon="kbq-gear_16"></i>
           </button>
@@ -86,7 +88,7 @@
   </div>
 
   <ng-template #bodyContent>
-    @if (editor(); as value) {
+    @if (editorValues(); as value) {
       <form #editorForm #sizeForm="ngForm" class="size-editor" (ngSubmit)="applyEditor()">
         @for (field of fieldAxes; track field) {
           @let direction = field === 'width' ? value.x : value.y;
@@ -139,6 +141,11 @@
           </button>
         </div>
       </form>
+      @if (editorSettings(); as settings) {
+        <div class="editor-settings">
+          <ng-container *ngTemplateOutlet="settings" />
+        </div>
+      }
     } @else {
       <ng-content />
     }

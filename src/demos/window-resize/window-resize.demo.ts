@@ -10,6 +10,7 @@ import {
   Injector,
   signal,
   viewChild,
+  type WritableSignal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { KbqButtonModule } from '@koobiq/components/button';
@@ -25,7 +26,13 @@ import {
   type ResizeSide,
   type ResizeZones,
 } from './resize-geometry';
-import { articleText, modalText, nonmodalText, popoverText } from './window-resize-copy';
+import {
+  articleText,
+  modalIntroText,
+  modalText,
+  nonmodalText,
+  popoverText,
+} from './window-resize-copy';
 import { type ResizeOptions, ResizeWindow } from './resize-window';
 
 @Component({
@@ -65,6 +72,7 @@ export class WindowResizeDemo {
   );
   protected readonly articleText = articleText;
   protected readonly modalText = modalText;
+  protected readonly modalIntroText = modalIntroText;
   protected readonly nonmodalText = nonmodalText;
   protected readonly popoverText = popoverText;
   protected readonly keepAnchor = signal(true);
@@ -86,7 +94,13 @@ export class WindowResizeDemo {
     maxHeight: null,
   });
   protected readonly limitError = signal('');
-  protected readonly floatingOptions = computed(() => this.options('both', 'hover-or-focus'));
+  private readonly modalEditorSession = signal<{
+    options: ResizeOptions;
+    restore: () => void;
+  } | null>(null);
+  protected readonly floatingOptions = computed(
+    () => this.modalEditorSession()?.options ?? this.options('both', 'hover-or-focus'),
+  );
   protected readonly modalOptions = computed(() => this.options('corner', 'always'));
 
   private readonly injector = inject(Injector);
@@ -184,8 +198,32 @@ export class WindowResizeDemo {
   protected modalClosed(dialog: HTMLDialogElement): void {
     if (dialog.open) return;
     this.modalOpen.set(false);
+    this.modalEditorClosed('cancel');
     this.restoreOverlays?.();
     this.restoreOverlays = undefined;
+  }
+
+  protected modalEditorOpened(): void {
+    const restore = [
+      capture(this.zones),
+      capture(this.axes),
+      capture(this.visibility),
+      capture(this.grid),
+      capture(this.customCorner),
+      capture(this.rtl),
+      capture(this.limits),
+      capture(this.draftLimits),
+      capture(this.limitError),
+    ];
+    this.modalEditorSession.set({
+      options: this.floatingOptions(),
+      restore: () => restore.forEach((reset) => reset()),
+    });
+  }
+
+  protected modalEditorClosed(result: 'cancel' | 'apply'): void {
+    if (result === 'cancel') this.modalEditorSession()?.restore();
+    this.modalEditorSession.set(null);
   }
 
   protected togglePopover(): void {
@@ -194,4 +232,9 @@ export class WindowResizeDemo {
     this.openPopoverSide.set(this.popoverSide());
     afterNextRender(() => this.popover()?.focusInitial(), { injector: this.injector });
   }
+}
+
+function capture<T>(state: WritableSignal<T>): () => void {
+  const value = state();
+  return () => state.set(value);
 }

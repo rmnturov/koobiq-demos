@@ -139,7 +139,10 @@ export class ResizeWindow {
   readonly popoverSide = input<ResizeSide>('bottom');
   readonly keepAnchor = input(true);
   readonly cornerTemplate = input<TemplateRef<unknown>>();
+  readonly editorSettings = input<TemplateRef<unknown>>();
   readonly closed = output<void>();
+  readonly editorOpened = output<void>();
+  readonly editorClosed = output<'cancel' | 'apply'>();
 
   protected readonly labels = labels;
   protected readonly fieldAxes = ['width', 'height'] as const;
@@ -212,6 +215,17 @@ export class ResizeWindow {
     return {
       x: [...new Set(directions.map(([x]) => x).filter(Boolean))],
       y: [...new Set(directions.map(([, y]) => y).filter(Boolean))],
+    };
+  });
+
+  protected readonly editorValues = computed(() => {
+    const draft = this.editor();
+    if (!draft) return null;
+    const { x, y } = this.editorDirections();
+    return {
+      ...draft,
+      x: x.includes(draft.x) ? draft.x : (x[0] ?? 0),
+      y: y.includes(draft.y) ? draft.y : (y[0] ?? 0),
     };
   });
 
@@ -567,17 +581,17 @@ export class ResizeWindow {
     }
     const start = this.readRect();
     const [x, y] = directionFor(handle, this.effective().axes);
-    const choices = this.editorDirections();
     const layout = this.snapshot();
     this.setRect(start, start);
     this.editor.set({
       trigger: event.currentTarget as HTMLElement,
-      x: choices.x.includes(x) ? x : (choices.x[0] ?? 0),
-      y: choices.y.includes(y) ? y : (choices.y[0] ?? 0),
+      x,
+      y,
       width: Math.round(start.width),
       height: Math.round(start.height),
       layout,
     });
+    this.editorOpened.emit();
     afterNextRender(
       () =>
         this.editorForm()
@@ -587,12 +601,17 @@ export class ResizeWindow {
     );
   }
 
+  protected toggleEditor(event: Event): void {
+    if (this.surfaceKeyboard() && this.editor()) this.closeEditor();
+    else this.openEditor(event);
+  }
+
   protected updateEditor(axis: 'width' | 'height', value: number | null): void {
     this.editor.update((editor) => editor && { ...editor, [axis]: value });
   }
 
   protected editorRange(axis: 'width' | 'height') {
-    const editor = this.editor();
+    const editor = this.editorValues();
     const start = this.dimensions();
     if (!editor || !start) return { min: 1, max: 1 };
     return resizeRange(start, axis, axis === 'width' ? editor.x : editor.y, this.constraints());
@@ -603,7 +622,7 @@ export class ResizeWindow {
   }
 
   protected applyEditor(): void {
-    const editor = this.editor();
+    const editor = this.editorValues();
     if (!editor || (editor.x && editor.width === null) || (editor.y && editor.height === null))
       return;
     const start = this.readRect();
@@ -619,23 +638,28 @@ export class ResizeWindow {
     const dy = editor.y * ((editor.height ?? start.height) - start.height);
     const next = resizeFrom(start, handle, dx, dy, this.constraints());
     this.commit(next, start, handle);
-    this.closeEditor(sameRect(start, next));
+    this.finishEditor('apply', sameRect(start, next));
   }
 
   protected resetEditor(): void {
     this.lastFit = undefined;
     this.restore({ rect: null, anchorHeight: null, anchorWidth: null });
     this.lastHandle = undefined;
-    this.closeEditor(false);
+    this.finishEditor('apply');
     afterNextRender(() => this.announce(this.readRect()), { injector: this.injector });
   }
 
-  protected closeEditor(restore = true): void {
+  protected closeEditor(): void {
+    this.finishEditor('cancel', true);
+  }
+
+  private finishEditor(result: 'cancel' | 'apply', restore = false): void {
     const editor = this.editor();
-    const trigger = editor?.trigger;
-    if (restore && editor) this.restore(editor.layout);
+    if (!editor) return;
+    if (restore) this.restore(editor.layout);
     this.editor.set(null);
-    (trigger?.isConnected ? trigger : this.sizeButton()?.nativeElement)?.focus({
+    this.editorClosed.emit(result);
+    (editor.trigger.isConnected ? editor.trigger : this.sizeButton()?.nativeElement)?.focus({
       preventScroll: true,
     });
   }

@@ -178,6 +178,10 @@ header .actions {
   min-width: 0;
 }
 
+.editor-settings {
+  margin-block-start: var(--kbq-size-l);
+}
+
 .handle {
   position: absolute;
   z-index: 1;

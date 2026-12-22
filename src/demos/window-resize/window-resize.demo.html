@@ -79,15 +79,19 @@
       [options]="modalOptions()"
       [rtl]="rtl()"
       [cornerTemplate]="customCorner() ? customGrip : undefined"
+      [editorSettings]="modalSettings"
+      (editorOpened)="modalEditorOpened()"
+      (editorClosed)="modalEditorClosed($event)"
       (closed)="dialog.close()"
     >
-      <ng-container *ngTemplateOutlet="settings; context: { modal: true }" />
-      @if (longModal()) {
-        <kbq-markdown class="modal-copy" [markdownText]="modalText" />
-      }
+      <kbq-markdown [markdownText]="longModal() ? modalText : modalIntroText" />
     </app-resize-window>
   }
 </dialog>
+
+<ng-template #modalSettings>
+  <ng-container *ngTemplateOutlet="settings; context: { modal: true }" />
+</ng-template>
 
 <ng-template #settings let-modal="modal">
   <div class="resize-settings">

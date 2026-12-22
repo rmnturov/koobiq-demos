@@ -34,4 +34,33 @@ describe('window resize demo focus', () => {
       expect(document.activeElement).toBe(trigger);
     },
   );
+
+  it('only renders popover settings while the gear is expanded', async () => {
+    const fixture = TestBed.createComponent(WindowResizeDemo);
+    const root: HTMLElement = fixture.nativeElement;
+    await fixture.whenStable();
+
+    Array.from(root.querySelectorAll('button'))
+      .find((button) => button.textContent.trim() === 'Поповер')!
+      .click();
+    await fixture.whenStable();
+
+    const popover = root.querySelector('app-resize-window[kind="popover"]')!;
+    const gear = popover.querySelector<HTMLButtonElement>('button[aria-label="Размер"]')!;
+    expect(gear.getAttribute('aria-expanded')).toBe('false');
+    expect(popover.querySelector('input, kbq-select')).toBeNull();
+
+    gear.click();
+    await fixture.whenStable();
+    expect(gear.getAttribute('aria-expanded')).toBe('true');
+    expect(gear.classList.contains('kbq-active')).toBe(true);
+    expect(document.activeElement).toBe(popover.querySelector('.size-editor input'));
+
+    gear.click();
+    await fixture.whenStable();
+    expect(gear.getAttribute('aria-expanded')).toBe('false');
+    expect(gear.classList.contains('kbq-active')).toBe(false);
+    expect(popover.querySelector('input, kbq-select')).toBeNull();
+    expect(document.activeElement).toBe(gear);
+  });
 });
