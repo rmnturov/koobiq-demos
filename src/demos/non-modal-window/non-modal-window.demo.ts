@@ -1,19 +1,58 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnInit,
+  signal,
+  ViewChild,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { KbqButtonModule } from '@koobiq/components/button';
+import { KbqFormFieldModule } from '@koobiq/components/form-field';
+import { KbqInputModule } from '@koobiq/components/input';
 import { KbqMarkdown } from '@koobiq/components/markdown';
+import { KbqToggleModule } from '@koobiq/components/toggle';
 import { DemoWindow, incidentId } from './demo-window';
 import { injectModalLauncher } from './modal-example';
+import { NonModalWindowExample } from './non-modal-window-example';
+import { WindowBounds, WindowInsets } from './window-bounds';
 import { OpenWindow, WindowGroup } from './window-group';
 
 @Component({
   selector: 'app-non-modal-window',
-  imports: [DemoWindow, KbqButtonModule, KbqMarkdown],
+  imports: [
+    DemoWindow,
+    NonModalWindowExample,
+    WindowBounds,
+    FormsModule,
+    KbqButtonModule,
+    KbqFormFieldModule,
+    KbqInputModule,
+    KbqMarkdown,
+    KbqToggleModule,
+  ],
   templateUrl: './non-modal-window.demo.html',
   styleUrl: './non-modal-window.demo.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NonModalWindowDemo extends WindowGroup implements OnInit {
+  protected override readonly allowMultiple = ['simple', 'long', 'grip'] as const;
   protected readonly openModal = injectModalLauncher(1);
+  protected readonly settingsOpen = signal(false);
+  protected readonly contained = signal(false);
+  protected readonly allowOutside = signal(false);
+  protected readonly insets = signal({ top: 0, right: 0, bottom: 0, left: 0 });
+  protected readonly edges = [
+    { key: 'top', label: 'Сверху' },
+    { key: 'right', label: 'Справа' },
+    { key: 'bottom', label: 'Снизу' },
+    { key: 'left', label: 'Слева' },
+  ] as const;
+
+  protected setInset(edge: keyof WindowInsets, value: number | null): void {
+    this.insets.update((insets) => ({ ...insets, [edge]: Math.max(0, value ?? 0) }));
+  }
+
   protected savedNote = '';
 
   @ViewChild('incidentLauncher', { read: ElementRef, static: true })
@@ -52,17 +91,27 @@ export class NonModalWindowDemo extends WindowGroup implements OnInit {
 
 Окна могут перекрывать друг друга. Окно выходит на передний план при нажатии на его видимую часть или при переходе в него фокуса. Остальные окна сохраняют положение, введенные данные и место прокрутки. Нажатие за пределами окна не закрывает его.
 
-Некоторые окна можно открыть только в одном экземпляре. Если такое окно уже открыто, при повторном вызове оно выходит на передний план и получает фокус. Введенные данные и положение окна сохраняются.
+По умолчанию для одного и того же действия с объектом открывается только одно окно. При повторном вызове открытое окно выходит на передний план и получает фокус. Введенные данные и положение окна сохраняются.
+
+Для отдельных окон можно сделать исключение и разрешить открывать несколько экземпляров одновременно.
 
 ## Перетаскивание
 
-Окно можно перетаскивать мышью или жестом на сенсорном экране в пределах видимой области страницы. При наведении на область перетаскивания курсор принимает вид \`grab\`, во время перетаскивания — \`grabbing\`.
+Окно можно перетаскивать мышью или жестом на сенсорном экране. При наведении на область перетаскивания курсор принимает вид \`grab\`, во время перетаскивания — \`grabbing\`.
 
 Область перетаскивания можно настроить.
 
 - **Вся шапка.** По умолчанию окно можно перетащить за любую часть шапки, кроме кнопок и других элементов управления.
 - **Рукоятка.** Окно можно перетащить только за рукоятку. При этом текст заголовка можно выделять. В шапке рукоятку размещают рядом с заголовком. Для окна без шапки подойдет горизонтальная рукоятка по центру верхнего края.
 - **Верхняя часть окна.** Для перетаскивания можно выделить узкую область вдоль верхнего края окна. Окно без шапки можно перетаскивать за верхний отступ по всей ширине окна.
+
+## Границы перетаскивания
+
+По умолчанию окно можно перемещать в пределах вьюпорта — видимой области страницы. Область перемещения можно ограничить родительским контейнером.
+
+Для каждого края выбранной области можно задать свой отступ. По умолчанию все отступы равны 0 px. Например, если задать отступ сверху 64 px, над окном останется место для панели инструментов. Если при уменьшении области окну не хватает места, отступы по этой оси пропорционально уменьшаются.
+
+По умолчанию окно целиком остается в заданных границах. Можно разрешить перетаскивать окно частично за край вьюпорта или контейнера. В этом случае отступы ограничивают перемещение рукоятки или той части окна, за которую его можно вернуть. Если отключить выход за границы, окно вернется внутрь к ближайшему краю.
 
 ## Положение окна
 
@@ -118,5 +167,7 @@ export class NonModalWindowDemo extends WindowGroup implements OnInit {
 
 **Перекрытие элемента в фокусе.** Чтобы окна сохраняли выбранное положение при переходах клавишей **Tab**, они не сдвигаются автоматически. Элемент страницы под окном получает фокус, даже если окно скрывает рамку. Чтобы увидеть элемент, можно отодвинуть перекрывающее окно.
 
-**Поиск на странице.** Сочетания **Ctrl+F** и **Cmd+F** открывают поиск в браузере. При переходе между совпадениями приложение не перехватывает фокус, не перемещает окна и не выводит их на передний план. Перекрывающее окно можно отодвинуть. Если текст найден в фоновом окне, после выхода из поиска в него можно перейти клавишей **F6**.`;
+**Поиск на странице.** Сочетания **Ctrl+F** и **Cmd+F** открывают поиск в браузере. При переходе между совпадениями приложение не перехватывает фокус, не перемещает окна и не выводит их на передний план. Перекрывающее окно можно отодвинуть. Если текст найден в фоновом окне, после выхода из поиска в него можно перейти клавишей **F6**.
+
+## Пример для документации`;
 }

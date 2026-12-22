@@ -42,3 +42,24 @@ export function savePosition(key: string, { x, y }: Point): void {
     // Dragging still works when storage is disabled or full.
   }
 }
+
+// Keep a usable part of the actual drag target inside the boundary, even for
+// a narrow grip. Exclude the close button that overlaps a draggable header.
+export function overflowLimits(rect: DOMRect, handle: DOMRect, close?: DOMRect) {
+  const end = Math.min(handle.right, close?.left ?? handle.right);
+  const width = Math.min(48, end - handle.left);
+  const height = Math.min(24, handle.height);
+  return {
+    left: Math.max(0, end - rect.left - width),
+    right: Math.max(0, rect.right - handle.left - width),
+    top: Math.max(0, handle.bottom - rect.top - height),
+    bottom: Math.max(0, rect.bottom - handle.top - height),
+  };
+}
+
+export function overflowOffset(bounds: DOMRect, rect: DOMRect): Point {
+  return {
+    x: Math.min(0, rect.left - bounds.left) + Math.max(0, rect.right - bounds.right),
+    y: Math.min(0, rect.top - bounds.top) + Math.max(0, rect.bottom - bounds.bottom),
+  };
+}
