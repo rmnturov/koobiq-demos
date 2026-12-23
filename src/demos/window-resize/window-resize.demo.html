@@ -1,5 +1,18 @@
 <div class="workspace" [dir]="rtl() ? 'rtl' : 'ltr'">
   <div class="controls" [attr.data-placement]="currentPopoverSide()">
+    <div class="hit-area-controls">
+      <kbq-toggle [checked]="showHitAreas()" (change)="showHitAreas.set($event.checked)">
+        Зоны захвата
+      </kbq-toggle>
+      @if (showHitAreas()) {
+        <ul class="hit-area-legend kbq-text-compact" aria-label="Цвета зон захвата">
+          <li class="hit-area-legend-edge">Стороны</li>
+          <li class="hit-area-legend-corner">Углы</li>
+          <li class="hit-area-legend-grip">Ручка уголка</li>
+          <li class="hit-area-legend-move">Перемещение</li>
+        </ul>
+      }
+    </div>
     <div class="launchers">
       <button #nonmodalTrigger type="button" kbq-button (click)="openNonmodal()">
         Немодальное окно
@@ -68,6 +81,7 @@
   aria-label="Модальное окно"
   [dir]="rtl() ? 'rtl' : 'ltr'"
   [class.centered]="openModalCentered()"
+  [class.keep-placement]="keepModalPlacement()"
   (close)="modalClosed(dialog)"
 >
   @if (modalOpen()) {
@@ -78,6 +92,10 @@
       title="Модальное окно"
       [options]="modalOptions()"
       [rtl]="rtl()"
+      [modalDraggable]="modalDraggable()"
+      [resizeAlignment]="
+        keepModalPlacement() ? (openModalCentered() ? 'center' : 'top-center') : undefined
+      "
       [cornerTemplate]="customCorner() ? customGrip : undefined"
       [editorSettings]="modalSettings"
       (editorOpened)="modalEditorOpened()"
@@ -174,6 +192,12 @@
           <div class="resize-settings positioning">
             <kbq-checkbox [(checked)]="nonmodalCentered">Немодальное окно по центру</kbq-checkbox>
             <kbq-checkbox [(checked)]="modalCentered">Модальное окно по центру</kbq-checkbox>
+            <kbq-checkbox [(checked)]="modalDraggable"
+              >Перемещать модальное окно за шапку</kbq-checkbox
+            >
+            <kbq-checkbox [(checked)]="keepModalPlacement">
+              Сохранять выравнивание модального окна при ресайзе
+            </kbq-checkbox>
             <kbq-checkbox [(checked)]="longModal">Длинное содержимое модального окна</kbq-checkbox>
             <kbq-checkbox [(checked)]="keepAnchor">Сохранять край поповера у кнопки</kbq-checkbox>
           </div>

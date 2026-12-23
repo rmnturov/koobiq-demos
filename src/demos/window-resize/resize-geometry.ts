@@ -10,7 +10,12 @@ export type ResizeLimits = {
   maxWidth?: number;
   maxHeight?: number;
 };
-export type ResizeConstraints = ResizeLimits & { axes: ResizeAxes; bounds: ResizeRect };
+export type ResizeAlignment = 'top-center' | 'center';
+export type ResizeConstraints = ResizeLimits & {
+  axes: ResizeAxes;
+  bounds: ResizeRect;
+  alignment?: ResizeAlignment;
+};
 export type Direction = -1 | 0 | 1;
 
 export const resizeStep = 8;
@@ -39,7 +44,13 @@ export function resizeRange(
   const endEdge = startEdge + size;
   const near = constraints.bounds[position];
   const far = near + constraints.bounds[axis];
-  const available = direction < 0 ? endEdge - near : far - startEdge;
+  const center = startEdge + size / 2;
+  const centered = constraints.alignment && (horizontal || constraints.alignment === 'center');
+  const available = centered
+    ? 2 * Math.min(center - near, far - center)
+    : direction < 0 && !constraints.alignment
+      ? endEdge - near
+      : far - startEdge;
   const maxSize = horizontal ? constraints.maxWidth : constraints.maxHeight;
   const minSize = horizontal ? constraints.minWidth : constraints.minHeight;
   // A scrolling anchor may already be partly outside. Preserve its current size on pickup.
@@ -65,11 +76,45 @@ export function resizeFrom(
       ? boundedSize(start.height + y * dy, resizeRange(start, 'height', y, constraints), gridStep)
       : start.height;
   return {
-    left: x < 0 ? start.left + start.width - width : start.left,
-    top: y < 0 ? start.top + start.height - height : start.top,
+    left: start.left + (start.width - width) * (constraints.alignment ? 0.5 : Number(x < 0)),
+    top:
+      start.top +
+      (start.height - height) *
+        (constraints.alignment === 'center' ? 0.5 : Number(y < 0 && !constraints.alignment)),
     width,
     height,
   };
+}
+
+export function fitAlignedResize(
+  rect: ResizeRect,
+  constraints: ResizeConstraints & { alignment: ResizeAlignment },
+): ResizeRect {
+  const { bounds, alignment } = constraints;
+  const minWidth = Math.min(constraints.minWidth, bounds.width);
+  const minHeight = Math.min(constraints.minHeight, bounds.height);
+  const centerY = alignment === 'center';
+  const originX = clamp(
+    rect.left + rect.width / 2,
+    bounds.left + minWidth / 2,
+    bounds.left + bounds.width - minWidth / 2,
+  );
+  const originY = clamp(
+    rect.top + (centerY ? rect.height / 2 : 0),
+    bounds.top + (centerY ? minHeight / 2 : 0),
+    bounds.top + bounds.height - (centerY ? minHeight / 2 : minHeight),
+  );
+  const start = {
+    ...rect,
+    left: originX - rect.width / 2,
+    top: originY - (centerY ? rect.height / 2 : 0),
+  };
+  const width = boundedSize(start.width, resizeRange(start, 'width', 1, constraints, false));
+  const height = boundedSize(start.height, resizeRange(start, 'height', 1, constraints, false));
+  return resizeFrom(start, 'bottom-right', width - start.width, height - start.height, {
+    ...constraints,
+    axes: 'both',
+  });
 }
 
 export function boundedSize(
@@ -78,7 +123,7 @@ export function boundedSize(
   gridStep = 0,
 ): number {
   const { min, max } = wholePixelRange(range.min, range.max);
-  const size = Math.max(min, Math.min(max, value));
+  const size = clamp(value, min, max);
   if (!gridStep) return Math.round(size);
   if (size === min || size === max) return size;
 
@@ -96,6 +141,10 @@ export function boundedSize(
       ? candidate
       : nearest;
   }, min);
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
 }
 
 function wholePixelRange(minimum: number, maximum: number): { min: number; max: number } {

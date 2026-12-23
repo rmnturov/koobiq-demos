@@ -47,9 +47,16 @@
   position: absolute;
 }
 
-.surface.keyboard-surface:focus {
+.surface:has(.window-transform:focus-visible) {
   outline: 2px solid var(--kbq-states-line-focus-theme);
   outline-offset: -2px;
+}
+
+.window-transform {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  outline: none;
 }
 
 .surface.auto-height {
@@ -133,12 +140,30 @@ header .actions {
   z-index: 3;
 }
 
+header:has(.window-move-area) .actions button::before {
+  @include kbq-squircle-inherit();
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--kbq-button-size-border-width));
+  z-index: -1;
+  background-color: var(--resize-hit-control-background, transparent);
+  pointer-events: none;
+}
+
 .window-move-area {
   position: absolute;
   inset: 0;
   cursor: grab;
   touch-action: none;
   user-select: none;
+}
+
+.surface:not(.dragging, .editing) .window-move-area {
+  background-color: var(--resize-hit-move, transparent);
+}
+
+.surface.editing .window-move-area {
+  pointer-events: none;
 }
 
 .cdk-drag-dragging .window-move-area {
@@ -201,7 +226,7 @@ header .actions {
 }
 
 .handle--inactive {
-  pointer-events: none;
+  display: none;
 }
 
 .handle--top,
@@ -250,6 +275,18 @@ header .actions {
   color: var(--kbq-icon-contrast-fade);
 }
 
+.handle:not(.handle--inactive) {
+  background-color: var(--resize-hit-edge, transparent);
+
+  &.handle--diagonal {
+    background-color: var(--resize-hit-corner, transparent);
+  }
+
+  &.handle--corner {
+    background-color: var(--resize-hit-grip, transparent);
+  }
+}
+
 .handle--bottom-left {
   bottom: 0;
   left: 0;
@@ -269,8 +306,11 @@ header .actions {
 
 .corner-art {
   position: absolute;
-  inset: 5px;
+  // Match the 1px form-field border around the native textarea resizer.
+  inset: 1px;
   display: grid;
+  grid-template: var(--kbq-size-l) / var(--kbq-size-l);
+  place-content: end right;
   place-items: center;
   pointer-events: none;
 }

@@ -28,11 +28,14 @@ import {
   boundedSize,
   cursorFor,
   directionFor,
+  fitAlignedResize,
   keyDelta,
   resizeFrom,
+  resizeLargeStep,
   resizeRange,
   resizeStep,
   type Direction,
+  type ResizeAlignment,
   type ResizeAxes,
   type ResizeConstraints,
   type ResizeCorner,
@@ -96,6 +99,12 @@ const labels: Record<ResizeHandle, string> = {
 
 const sides: readonly ResizeSide[] = ['top', 'right', 'bottom', 'left'];
 const corners: readonly ResizeCorner[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+const moveDirections: Partial<Record<string, readonly [number, number]>> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
 const oppositeSide: Record<ResizeSide, ResizeSide> = {
   top: 'bottom',
   right: 'left',
@@ -138,6 +147,8 @@ export class ResizeWindow {
   readonly rtl = input(false);
   readonly popoverSide = input<ResizeSide>('bottom');
   readonly keepAnchor = input(true);
+  readonly modalDraggable = input(false);
+  readonly resizeAlignment = input<ResizeAlignment>();
   readonly cornerTemplate = input<TemplateRef<unknown>>();
   readonly editorSettings = input<TemplateRef<unknown>>();
   readonly closed = output<void>();
@@ -163,7 +174,9 @@ export class ResizeWindow {
     () => (this.dimensions()?.height ?? 0) < this.headerHeight() + 32,
   );
   protected readonly bodyScrollable = signal(false);
-  protected readonly surfaceKeyboard = computed(() => this.kind() !== 'nonmodal');
+  protected readonly movable = computed(
+    () => this.kind() === 'nonmodal' || (this.kind() === 'modal' && this.modalDraggable()),
+  );
 
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
@@ -206,8 +219,16 @@ export class ResizeWindow {
         ? [corner]
         : [...sides, ...corners.filter((handle) => handle !== corner), corner];
     return available.filter(
-      (handle) => !handle.split('-').includes(heldSide) && directionFor(handle, axes).some(Boolean),
+      (handle) =>
+        !handle.split('-').includes(heldSide) &&
+        !(this.resizeAlignment() === 'top-center' && handle.startsWith('top')) &&
+        directionFor(handle, axes).some(Boolean),
     );
+  });
+
+  protected readonly transformLabel = computed(() => {
+    if (!this.handles().length) return 'Переместить окно';
+    return this.movable() ? 'Изменить размер или переместить окно' : 'Изменить размер окна';
   });
 
   protected readonly editorDirections = computed(() => {
@@ -257,8 +278,7 @@ export class ResizeWindow {
   }
 
   focusInitial(): void {
-    const target = this.surfaceKeyboard() ? this.surface() : this.closeButton();
-    target.nativeElement.focus({ preventScroll: true });
+    this.closeButton().nativeElement.focus({ preventScroll: true });
   }
 
   protected startMove(): void {
@@ -286,7 +306,7 @@ export class ResizeWindow {
   protected endMove(drag: CdkDrag): void {
     const position = this.readRect();
     drag.reset();
-    this.rect.set(position);
+    this.setRect(position, position);
     this.moveBounds = undefined;
   }
 
@@ -309,6 +329,7 @@ export class ResizeWindow {
     return {
       ...options.limits,
       axes: options.axes,
+      alignment: this.resizeAlignment(),
       bounds: {
         left: left - anchor.left,
         top: top - anchor.top,
@@ -332,6 +353,14 @@ export class ResizeWindow {
     }
     const constraints = this.constraints();
     const { bounds } = constraints;
+    if (constraints.alignment) {
+      const next = fitAlignedResize(this.rect() ?? current, {
+        ...constraints,
+        alignment: constraints.alignment,
+      });
+      if (!sameRect(current, next)) this.setRect(next, current);
+      return;
+    }
     const [x, y] = directionFor(this.lastHandle ?? this.corner(), 'both');
     // Keep an anchored popup's position relative to its trigger, even when it scrolls out of view.
     const anchored = this.kind() === 'popover';
@@ -426,7 +455,7 @@ export class ResizeWindow {
   }
 
   protected startResize(event: PointerEvent, handle: ResizeHandle): void {
-    if (this.surfaceKeyboard() && event.button === 0) event.preventDefault();
+    if (event.button === 0) event.preventDefault();
     if (
       !event.isPrimary ||
       event.button !== 0 ||
@@ -443,7 +472,6 @@ export class ResizeWindow {
     this.lastPointerTarget = target;
     if (cursor === 'not-allowed') return;
 
-    event.preventDefault();
     target.setPointerCapture(event.pointerId);
     this.gesture.set({
       pointerId: event.pointerId,
@@ -482,7 +510,7 @@ export class ResizeWindow {
     const dy = event.clientY - gesture.originY;
     if (!dx && !dy && !this.suppressClick) return;
     this.suppressClick = true;
-    const next = resizeFrom(gesture.start, gesture.handle, dx, dy, gesture.constraints);
+    const next = this.resizeFromPointer(gesture, event.clientX, event.clientY);
     this.setRect(next, gesture.start);
     const cursor = cursorFor(
       next,
@@ -515,16 +543,27 @@ export class ResizeWindow {
       this.restore(gesture.layout);
       return;
     }
-    const next = resizeFrom(
-      gesture.start,
-      gesture.handle,
-      gesture.lastX - gesture.originX,
-      gesture.lastY - gesture.originY,
-      gesture.constraints,
+    const next = this.resizeFromPointer(
+      gesture,
+      gesture.lastX,
+      gesture.lastY,
       gesture.options.grid ? resizeStep : 0,
     );
     if (sameRect(gesture.start, next)) this.restore(gesture.layout);
     else this.commit(next, gesture.start, gesture.handle);
+  }
+
+  private resizeFromPointer(gesture: Gesture, x: number, y: number, grid = 0): ResizeRect {
+    const { alignment } = gesture.constraints;
+    // Both sides of a centered axis move, so the grabbed side follows the pointer.
+    return resizeFrom(
+      gesture.start,
+      gesture.handle,
+      (x - gesture.originX) * (alignment ? 2 : 1),
+      (y - gesture.originY) * (alignment === 'center' ? 2 : 1),
+      gesture.constraints,
+      grid,
+    );
   }
 
   private readonly cancelOnEscape = (event: Event): void => {
@@ -534,8 +573,7 @@ export class ResizeWindow {
     this.finish(false);
   };
 
-  protected resizeWithKey(event: KeyboardEvent, handle: ResizeHandle): void {
-    if (this.gesture() || this.editor() || event.altKey || event.ctrlKey || event.metaKey) return;
+  private resizeWithKey(event: KeyboardEvent, handle: ResizeHandle): void {
     const start = this.readRect();
     const constraints = this.constraints();
     const delta = keyDelta(event.key, event.shiftKey, start, handle, constraints);
@@ -546,14 +584,48 @@ export class ResizeWindow {
     this.commit(resizeFrom(start, handle, ...delta, constraints, grid), start, handle);
   }
 
-  protected resizeSurfaceWithKey(event: KeyboardEvent): void {
-    if (
-      this.surfaceKeyboard() &&
-      event.target === this.surface().nativeElement &&
-      this.handles().length
-    ) {
-      this.resizeWithKey(event, this.corner());
+  protected transformWithKey(event: KeyboardEvent): void {
+    if (this.editor() || this.gesture() || event.ctrlKey || event.metaKey) return;
+    const canResize = this.handles().length > 0;
+    if (this.movable() && (event.altKey || !canResize)) {
+      const direction = moveDirections[event.key];
+      if (direction) {
+        event.preventDefault();
+        const [x, y] = direction;
+        const step = event.shiftKey ? resizeLargeStep : resizeStep;
+        const start = this.readRect();
+        const { bounds } = this.constraints();
+        this.setRect(
+          {
+            ...start,
+            left: Math.max(
+              bounds.left,
+              Math.min(start.left + x * step, bounds.left + bounds.width - start.width),
+            ),
+            top: Math.max(
+              bounds.top,
+              Math.min(start.top + y * step, bounds.top + bounds.height - start.height),
+            ),
+          },
+          start,
+        );
+      }
+      return;
     }
+    if (!canResize || event.altKey) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      this.openEditor(event);
+      return;
+    }
+    const corner = this.corner();
+    const [vertical, horizontal] = corner.split('-') as [ResizeSide, ResizeSide];
+    const handle = moveDirections[event.key]
+      ? corner
+      : this.effective().axes === 'height'
+        ? vertical
+        : horizontal;
+    this.resizeWithKey(event, handle);
   }
 
   private commit(next: ResizeRect, start: ResizeRect, handle: ResizeHandle): void {
@@ -602,7 +674,7 @@ export class ResizeWindow {
   }
 
   protected toggleEditor(event: Event): void {
-    if (this.surfaceKeyboard() && this.editor()) this.closeEditor();
+    if (this.editor()) this.finishEditor('cancel', true, this.sizeButton()?.nativeElement);
     else this.openEditor(event);
   }
 
@@ -653,15 +725,25 @@ export class ResizeWindow {
     this.finishEditor('cancel', true);
   }
 
-  private finishEditor(result: 'cancel' | 'apply', restore = false): void {
+  private finishEditor(
+    result: 'cancel' | 'apply',
+    restore = false,
+    focusOverride?: HTMLElement,
+  ): void {
     const editor = this.editor();
     if (!editor) return;
     if (restore) this.restore(editor.layout);
     this.editor.set(null);
     this.editorClosed.emit(result);
-    (editor.trigger.isConnected ? editor.trigger : this.sizeButton()?.nativeElement)?.focus({
-      preventScroll: true,
-    });
+    const target = focusOverride ?? editor.trigger;
+    afterNextRender(
+      () => {
+        (target.isConnected ? target : this.sizeButton()?.nativeElement)?.focus({
+          preventScroll: true,
+        });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected closeFromEscape(event: Event): void {

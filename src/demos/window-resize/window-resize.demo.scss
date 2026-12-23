@@ -3,6 +3,58 @@
   color: var(--kbq-foreground-contrast);
 }
 
+:host(.show-hit-areas) {
+  --resize-hit-edge: color-mix(in srgb, var(--kbq-plt-blue-12) 36%, transparent);
+  --resize-hit-corner: color-mix(in srgb, var(--kbq-plt-purple-12) 36%, transparent);
+  --resize-hit-grip: color-mix(in srgb, var(--kbq-plt-orange-12) 36%, transparent);
+  --resize-hit-move: color-mix(in srgb, var(--kbq-plt-green-12) 36%, transparent);
+  --resize-hit-control-background: var(--kbq-background-card);
+}
+
+.hit-area-controls,
+.hit-area-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kbq-size-xs) var(--kbq-size-l);
+}
+
+.hit-area-legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--kbq-size-xs);
+
+    &::before {
+      content: '';
+      inline-size: var(--kbq-size-m);
+      block-size: var(--kbq-size-m);
+      border-radius: var(--kbq-size-3xs);
+      background-color: var(--legend-color);
+    }
+  }
+}
+
+.hit-area-legend-edge {
+  --legend-color: var(--resize-hit-edge);
+}
+
+.hit-area-legend-corner {
+  --legend-color: var(--resize-hit-corner);
+}
+
+.hit-area-legend-grip {
+  --legend-color: var(--resize-hit-grip);
+}
+
+.hit-area-legend-move {
+  --legend-color: var(--resize-hit-move);
+}
+
 .controls {
   display: grid;
   gap: var(--kbq-size-l);
@@ -100,6 +152,18 @@ dialog {
 
   &.centered {
     margin: auto;
+  }
+
+  &.keep-placement {
+    inset-inline: 0;
+    margin-inline: 0;
+    justify-self: unsafe center;
+  }
+
+  &.centered.keep-placement {
+    inset-block: 0;
+    margin-block: 0;
+    align-self: unsafe center;
   }
 
   &::backdrop {

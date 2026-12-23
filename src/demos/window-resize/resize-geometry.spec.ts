@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { cursorFor, keyDelta, resizeFrom, type ResizeConstraints } from './resize-geometry';
+import {
+  cursorFor,
+  fitAlignedResize,
+  keyDelta,
+  resizeFrom,
+  type ResizeConstraints,
+} from './resize-geometry';
 
 const start = { left: 100, top: 100, width: 320, height: 240 };
 const constraints: ResizeConstraints = {
@@ -25,6 +31,40 @@ describe('resizeFrom', () => {
       width: 360,
       height: 205,
     });
+  });
+
+  it('resizes around the horizontal center and the top edge when aligned at the top', () => {
+    const aligned = { ...constraints, alignment: 'top-center' as const };
+    expect(resizeFrom(start, 'bottom-left', -41, 32, aligned, 8)).toEqual({
+      left: 80,
+      top: 100,
+      width: 360,
+      height: 272,
+    });
+    expect(resizeFrom(start, 'bottom-right', 500, 500, aligned)).toEqual({
+      left: 12,
+      top: 100,
+      width: 496,
+      height: 488,
+    });
+  });
+
+  it('retains the center on both axes with centered alignment', () => {
+    expect(
+      resizeFrom(start, 'top-right', 80, -40, { ...constraints, alignment: 'center' }),
+    ).toEqual({
+      left: 60,
+      top: 80,
+      width: 400,
+      height: 280,
+    });
+  });
+
+  it('keeps a moved aligned window accessible when the viewport gets smaller', () => {
+    const narrow = { ...constraints, bounds: { left: 12, top: 12, width: 300, height: 280 } };
+    expect(
+      fitAlignedResize({ ...start, left: 250, top: 200 }, { ...narrow, alignment: 'top-center' }),
+    ).toEqual({ left: 88, top: 132, width: 224, height: 160 });
   });
 
   it('rounds fractional drag sizes without moving the fixed edges', () => {

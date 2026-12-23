@@ -20,6 +20,7 @@ import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqInputModule } from '@koobiq/components/input';
 import { KbqMarkdown } from '@koobiq/components/markdown';
 import { KbqSelectModule } from '@koobiq/components/select';
+import { KbqToggleModule } from '@koobiq/components/toggle';
 import { WindowBounds } from '../non-modal-window/window-bounds';
 import {
   type ResizeAxes,
@@ -47,6 +48,7 @@ import { type ResizeOptions, ResizeWindow } from './resize-window';
     KbqInputModule,
     KbqMarkdown,
     KbqSelectModule,
+    KbqToggleModule,
     NgTemplateOutlet,
     ResizeWindow,
     WindowBounds,
@@ -54,17 +56,21 @@ import { type ResizeOptions, ResizeWindow } from './resize-window';
   templateUrl: './window-resize.demo.html',
   styleUrl: './window-resize.demo.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.show-hit-areas]': 'showHitAreas()' },
 })
 export class WindowResizeDemo {
   protected readonly zones = signal<ResizeZones | 'default'>('default');
   protected readonly axes = signal<ResizeAxes>('both');
   protected readonly visibility = signal<ResizeOptions['cornerVisibility'] | 'default'>('default');
   protected readonly grid = signal(false);
+  protected readonly showHitAreas = signal(false);
   protected readonly customCorner = signal(false);
   protected readonly rtl = signal(false);
   protected readonly nonmodalCentered = signal(false);
   protected readonly openNonmodalCentered = signal(false);
   protected readonly modalCentered = signal(false);
+  protected readonly modalDraggable = signal(false);
+  protected readonly keepModalPlacement = signal(false);
   protected readonly openModalCentered = signal(false);
   protected readonly longModal = signal(false);
   protected readonly popoverSide = signal<ResizeSide>('bottom');
