@@ -1,0 +1,210 @@
+<div class="workspace" [dir]="rtl() ? 'rtl' : 'ltr'">
+  <div class="controls" [attr.data-placement]="currentPopoverSide()">
+    <div class="hit-area-controls">
+      <kbq-toggle [checked]="showHitAreas()" (change)="showHitAreas.set($event.checked)">
+        Зоны захвата
+      </kbq-toggle>
+      @if (showHitAreas()) {
+        <ul class="hit-area-legend kbq-text-compact" aria-label="Цвета зон захвата">
+          <li class="hit-area-legend-edge">Стороны</li>
+          <li class="hit-area-legend-corner">Углы</li>
+          <li class="hit-area-legend-grip">Ручка уголка</li>
+          <li class="hit-area-legend-move">Перемещение</li>
+        </ul>
+      }
+    </div>
+    <div class="launchers">
+      <button #nonmodalTrigger type="button" kbq-button (click)="openNonmodal()">
+        Немодальное окно
+      </button>
+      <button type="button" kbq-button aria-haspopup="dialog" (click)="openModal(dialog, $event)">
+        Модальное окно
+      </button>
+      <div class="anchor">
+        <button
+          #popoverTrigger
+          type="button"
+          kbq-button
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="popoverOpen()"
+          (click)="togglePopover()"
+        >
+          Поповер
+        </button>
+        @if (popoverOpen()) {
+          <app-resize-window
+            #popoverWindow
+            class="popover-window"
+            [attr.data-placement]="openPopoverSide()"
+            kind="popover"
+            title="Поповер"
+            [options]="floatingOptions()"
+            [rtl]="rtl()"
+            [popoverSide]="openPopoverSide()"
+            [keepAnchor]="keepAnchor()"
+            [cornerTemplate]="customCorner() ? customGrip : undefined"
+            (closed)="popoverOpen.set(false); popoverTrigger.focus()"
+          >
+            <kbq-markdown [markdownText]="popoverText" />
+          </app-resize-window>
+        }
+      </div>
+    </div>
+
+    <ng-container *ngTemplateOutlet="settings; context: { modal: false }" />
+  </div>
+
+  @if (nonmodalOpen()) {
+    <div appWindowBounds [insets]="layerInsets" class="window-layer">
+      <app-resize-window
+        #nonmodalWindow
+        class="nonmodal-window"
+        [class.centered]="openNonmodalCentered()"
+        kind="nonmodal"
+        title="Немодальное окно"
+        [options]="floatingOptions()"
+        [rtl]="rtl()"
+        [cornerTemplate]="customCorner() ? customGrip : undefined"
+        (closed)="nonmodalOpen.set(false); nonmodalTrigger.focus()"
+      >
+        <kbq-markdown [markdownText]="nonmodalText" />
+      </app-resize-window>
+    </div>
+  }
+  <article class="article-copy">
+    <kbq-markdown [markdownText]="articleText" />
+  </article>
+</div>
+
+<dialog
+  #dialog
+  aria-label="Модальное окно"
+  [dir]="rtl() ? 'rtl' : 'ltr'"
+  [class.centered]="openModalCentered()"
+  [class.keep-placement]="keepModalPlacement()"
+  (close)="modalClosed(dialog)"
+>
+  @if (modalOpen()) {
+    <app-resize-window
+      #modalWindow
+      class="modal-window"
+      kind="modal"
+      title="Модальное окно"
+      [options]="modalOptions()"
+      [rtl]="rtl()"
+      [modalDraggable]="modalDraggable()"
+      [resizeAlignment]="
+        keepModalPlacement() ? (openModalCentered() ? 'center' : 'top-center') : undefined
+      "
+      [cornerTemplate]="customCorner() ? customGrip : undefined"
+      [editorSettings]="modalSettings"
+      (editorOpened)="modalEditorOpened()"
+      (editorClosed)="modalEditorClosed($event)"
+      (closed)="dialog.close()"
+    >
+      <kbq-markdown [markdownText]="longModal() ? modalText : modalIntroText" />
+    </app-resize-window>
+  }
+</dialog>
+
+<ng-template #modalSettings>
+  <ng-container *ngTemplateOutlet="settings; context: { modal: true }" />
+</ng-template>
+
+<ng-template #settings let-modal="modal">
+  <div class="resize-settings">
+    <kbq-form-field>
+      <kbq-label>Зоны захвата</kbq-label>
+      <kbq-select [value]="zones()" (valueChange)="selectZones($event)">
+        <kbq-option value="default">По типу окна</kbq-option>
+        <kbq-option value="corner">Уголок</kbq-option>
+        <kbq-option value="sides">Стороны</kbq-option>
+        <kbq-option value="both">Уголок и стороны</kbq-option>
+        <kbq-option value="off">Выключено</kbq-option>
+      </kbq-select>
+    </kbq-form-field>
+    @if (!modal) {
+      <kbq-form-field>
+        <kbq-label>Сторона открытия поповера</kbq-label>
+        <kbq-select [value]="popoverSide()" (valueChange)="popoverSide.set($event)">
+          <kbq-option value="bottom">Снизу</kbq-option>
+          <kbq-option value="top">Сверху</kbq-option>
+          <kbq-option value="left">Слева</kbq-option>
+          <kbq-option value="right">Справа</kbq-option>
+        </kbq-select>
+      </kbq-form-field>
+    }
+    <kbq-checkbox [(checked)]="grid">Привязка к сетке 8 px</kbq-checkbox>
+  </div>
+
+  <kbq-accordion class="more-settings" [useStateSaving]="false">
+    <kbq-accordion-item>
+      <kbq-accordion-header>
+        <button type="button" kbq-accordion-trigger>Настройки изменения размера</button>
+      </kbq-accordion-header>
+      <kbq-accordion-content>
+        <div class="resize-settings">
+          <kbq-form-field>
+            <kbq-label>Оси</kbq-label>
+            <kbq-select [value]="axes()" (valueChange)="selectAxes($event)">
+              <kbq-option value="both">Ширина и высота</kbq-option>
+              <kbq-option value="width">Только ширина</kbq-option>
+              <kbq-option value="height">Только высота</kbq-option>
+            </kbq-select>
+          </kbq-form-field>
+          <kbq-form-field>
+            <kbq-label>Показывать уголок</kbq-label>
+            <kbq-select [value]="visibility()" (valueChange)="selectVisibility($event)">
+              <kbq-option value="default">По типу окна</kbq-option>
+              <kbq-option value="always">Всегда</kbq-option>
+              <kbq-option value="hover">При наведении на окно</kbq-option>
+              <kbq-option value="focus-within">При фокусе на окне или внутри</kbq-option>
+              <kbq-option value="hover-or-focus">При наведении или фокусе</kbq-option>
+            </kbq-select>
+          </kbq-form-field>
+          <kbq-checkbox [(checked)]="customCorner">Свой уголок</kbq-checkbox>
+          <kbq-checkbox [(checked)]="rtl">RTL</kbq-checkbox>
+        </div>
+        <form class="resize-settings limits" (ngSubmit)="applyLimits()">
+          @for (field of limitFields; track field.key) {
+            <kbq-form-field>
+              <kbq-label>{{ field.label }}, px</kbq-label>
+              <input
+                kbqNumberInput
+                integer
+                min="1"
+                [name]="field.key"
+                [required]="field.key.startsWith('min')"
+                [ngModel]="draftLimits()[field.key]"
+                (ngModelChange)="updateLimit(field.key, $event)"
+              />
+              <kbq-stepper />
+            </kbq-form-field>
+          }
+          <button type="submit" kbq-button>Применить пределы</button>
+          @if (limitError()) {
+            <div class="limit-error" role="status">
+              <kbq-markdown [markdownText]="limitError()" />
+            </div>
+          }
+        </form>
+        @if (!modal) {
+          <div class="resize-settings positioning">
+            <kbq-checkbox [(checked)]="nonmodalCentered">Немодальное окно по центру</kbq-checkbox>
+            <kbq-checkbox [(checked)]="modalCentered">Модальное окно по центру</kbq-checkbox>
+            <kbq-checkbox [(checked)]="modalDraggable"
+              >Перемещать модальное окно за шапку</kbq-checkbox
+            >
+            <kbq-checkbox [(checked)]="keepModalPlacement">
+              Сохранять выравнивание модального окна при ресайзе
+            </kbq-checkbox>
+            <kbq-checkbox [(checked)]="longModal">Длинное содержимое модального окна</kbq-checkbox>
+            <kbq-checkbox [(checked)]="keepAnchor">Сохранять край поповера у кнопки</kbq-checkbox>
+          </div>
+        }
+      </kbq-accordion-content>
+    </kbq-accordion-item>
+  </kbq-accordion>
+</ng-template>
+
+<ng-template #customGrip><span class="custom-grip"></span></ng-template>

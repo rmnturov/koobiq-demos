@@ -6,6 +6,12 @@ import { DemoEntry } from './demo.types';
 /** The only place where demos are wired into the app. One entry per demo. */
 export const DEMOS: readonly DemoEntry[] = [
     {
+        slug: 'window-resize',
+        title: 'Изменение размера окон',
+        description: 'Изменение размера за уголок или любую сторону окна',
+        loadComponent: () => import('./window-resize/window-resize.demo').then((m) => m.WindowResizeDemo)
+    },
+    {
         slug: 'non-modal-window',
         title: 'Немодальное окно',
         description: 'Перетаскивание окон, переключение между ними и работа со страницей',

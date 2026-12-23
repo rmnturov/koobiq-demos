@@ -1,0 +1,204 @@
+<section
+  #surface
+  cdkDrag
+  [cdkDragDisabled]="!movable() || !!gesture() || !!editor()"
+  [cdkDragConstrainPosition]="constrainMove"
+  (cdkDragStarted)="startMove()"
+  (cdkDragEnded)="endMove($event.source)"
+  class="surface kbq-modal"
+  [class.popover]="kind() === 'popover'"
+  [class.has-body-scrollbar]="kind() !== 'nonmodal'"
+  [class.rtl]="rtl()"
+  [class.editing]="editor()"
+  [class.positioned]="rect()"
+  [class.dragging]="gesture()"
+  [class.auto-height]="kind() === 'modal' && !rect()"
+  [class.compact]="compact()"
+  [attr.data-corner-visibility]="effective().cornerVisibility"
+  [attr.role]="kind() === 'modal' ? null : 'dialog'"
+  [attr.aria-label]="kind() === 'modal' ? null : title()"
+  [style.width.px]="rect()?.width"
+  [style.height.px]="rect()?.height"
+  [style.left.px]="rect()?.left"
+  [style.top.px]="rect()?.top"
+  (keydown.escape)="closeFromEscape($event)"
+>
+  <div class="frame">
+    <header #header>
+      <div>
+        <h2 class="kbq-title">{{ title() }}</h2>
+        @if (dimensions(); as size) {
+          <span class="dimensions kbq-text-compact" aria-hidden="true">
+            {{ size.width.toFixed(0) }} × {{ size.height.toFixed(0) }} px
+          </span>
+        }
+      </div>
+      <div class="actions">
+        @if (handles().length || editorSettings() || editor()) {
+          <button
+            #sizeButton
+            type="button"
+            kbq-button
+            kbqStyle="transparent"
+            aria-label="Размер"
+            [class.kbq-active]="!!editor()"
+            [attr.aria-expanded]="!!editor()"
+            (click)="toggleEditor($event)"
+          >
+            <i kbq-icon="kbq-gear_16"></i>
+          </button>
+        }
+        <button
+          #close
+          type="button"
+          kbq-button
+          kbqStyle="transparent"
+          aria-label="Закрыть"
+          (click)="closed.emit()"
+        >
+          <i kbq-icon="kbq-xmark_16"></i>
+        </button>
+      </div>
+      @if (movable()) {
+        <span cdkDragHandle class="window-move-area" aria-hidden="true"></span>
+      }
+    </header>
+
+    @if (kind() !== 'nonmodal') {
+      <kbq-scrollbar
+        kbqScrollbarMode="hover"
+        class="body-scroll"
+        role="region"
+        [attr.aria-label]="
+          kind() === 'modal' ? 'Содержимое модального окна' : 'Содержимое поповера'
+        "
+        [attr.tabindex]="bodyScrollable() ? 0 : null"
+      >
+        <div #scrollContent class="scroll-content">
+          <ng-container *ngTemplateOutlet="bodyContent" />
+        </div>
+      </kbq-scrollbar>
+    } @else {
+      <div class="body">
+        <ng-container *ngTemplateOutlet="bodyContent" />
+      </div>
+    }
+  </div>
+
+  <ng-template #bodyContent>
+    @if (editorValues(); as value) {
+      <form #editorForm #sizeForm="ngForm" class="size-editor" (ngSubmit)="applyEditor()">
+        @for (field of fieldAxes; track field) {
+          @let direction = field === 'width' ? value.x : value.y;
+          @let range = editorRange(field);
+          @let label = field === 'width' ? 'Ширина' : 'Высота';
+          @let directions = field === 'width' ? editorDirections().x : editorDirections().y;
+          <div class="size-field">
+            <kbq-form-field>
+              <kbq-label>{{ label }}, px</kbq-label>
+              <input
+                kbqNumberInput
+                integer
+                required
+                [name]="field"
+                [disabled]="!direction"
+                [min]="range.min"
+                [max]="range.max"
+                [step]="step"
+                [ngModel]="value[field]"
+                (ngModelChange)="updateEditor(field, $event)"
+              />
+              <kbq-stepper />
+              @if (direction) {
+                <kbq-hint>{{ range.min }}–{{ range.max }} px</kbq-hint>
+              }
+            </kbq-form-field>
+            @if (!resizeAlignment() && directions.length > 1) {
+              <kbq-form-field>
+                <kbq-label>Фиксированный край</kbq-label>
+                <kbq-select
+                  [value]="direction"
+                  (valueChange)="selectAnchor(field === 'width' ? 'x' : 'y', $event)"
+                >
+                  <kbq-option [value]="1">{{ field === 'width' ? 'Левый' : 'Верхний' }}</kbq-option>
+                  <kbq-option [value]="-1">{{
+                    field === 'width' ? 'Правый' : 'Нижний'
+                  }}</kbq-option>
+                </kbq-select>
+              </kbq-form-field>
+            }
+          </div>
+        }
+        <div class="actions">
+          <button type="submit" kbq-button color="contrast" [disabled]="sizeForm.invalid">
+            Применить
+          </button>
+          <button type="button" kbq-button (click)="resetEditor()">Сбросить размер</button>
+          <button type="button" kbq-button kbqStyle="transparent" (click)="closeEditor()">
+            Отмена
+          </button>
+        </div>
+      </form>
+      @if (editorSettings(); as settings) {
+        <div class="editor-settings">
+          <ng-container *ngTemplateOutlet="settings" />
+        </div>
+      }
+    } @else {
+      <ng-content />
+    }
+  </ng-template>
+
+  <span class="cdk-visually-hidden" role="status">{{ announcement() }}</span>
+  @for (handle of handles(); track handle) {
+    <button
+      type="button"
+      [class]="'handle handle--' + handle"
+      [class.handle--diagonal]="handle.includes('-')"
+      [class.handle--corner]="handle === corner() && effective().zones !== 'sides'"
+      [class.handle--active]="gesture()?.handle === handle"
+      [class.handle--inactive]="editor()"
+      tabindex="-1"
+      aria-hidden="true"
+      [attr.aria-label]="labels[handle] + ' — изменить размер'"
+      [style.cursor]="cursor(handle)"
+      (pointerdown)="startResize($event, handle)"
+      (pointermove)="moveResize($event)"
+      (pointerup)="endResize($event, true)"
+      (pointercancel)="endResize($event, false)"
+      (lostpointercapture)="endResize($event, false)"
+      (click)="openEditor($event, handle)"
+    >
+      @if (handle === corner() && effective().zones !== 'sides') {
+        <span class="corner-art" aria-hidden="true">
+          @if (cornerTemplate(); as template) {
+            <ng-container *ngTemplateOutlet="template" />
+          } @else {
+            <svg
+              class="corner-strokes"
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              focusable="false"
+            >
+              <path
+                fill="currentColor"
+                d="m13.354 5.354-8 8-.708-.707 8-8zm0 4-4 4-.708-.707 4-4z"
+              />
+            </svg>
+          }
+        </span>
+      }
+    </button>
+  }
+  @if (movable() || handles().length) {
+    <div
+      class="window-transform"
+      role="group"
+      tabindex="0"
+      [hidden]="!!editor()"
+      [attr.aria-label]="transformLabel()"
+      (keydown)="transformWithKey($event)"
+    ></div>
+  }
+</section>

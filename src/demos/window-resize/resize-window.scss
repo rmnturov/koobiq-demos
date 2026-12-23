@@ -1,0 +1,363 @@
+@use '@koobiq/components/modal/modal-tokens';
+@use '@koobiq/components/core/styles/common/squircle' as *;
+
+:host {
+  --initial-width: min(352px, calc(100vw - 32px));
+  --initial-height: min(216px, calc(100dvh - 32px));
+  position: relative;
+  display: block;
+  width: var(--initial-width);
+  width: round(down, var(--initial-width), 1px);
+  height: var(--initial-height);
+  pointer-events: none;
+}
+
+:host(.popover-window) {
+  --initial-width: min(320px, calc(100vw - 40px));
+  --initial-height: 184px;
+}
+
+:host(.modal-window) {
+  --modal-width-limit: min(var(--configured-max-width, 100vw), calc(100vw - 32px));
+  --initial-width: clamp(
+    min(var(--configured-min-width, 224px), var(--modal-width-limit)),
+    480px,
+    var(--modal-width-limit)
+  );
+  --initial-height: auto;
+}
+
+.surface {
+  @include kbq-squircle(var(--kbq-modal-size-border-radius));
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  pointer-events: auto;
+  background: var(--kbq-modal-container-background, var(--kbq-background-card));
+  box-shadow: var(--kbq-modal-container-shadow, var(--kbq-shadow-popup));
+  color: var(--kbq-modal-content-text-color, var(--kbq-foreground-contrast));
+}
+
+.surface.positioned {
+  position: absolute;
+}
+
+.surface:has(.window-transform:focus-visible) {
+  outline: 2px solid var(--kbq-states-line-focus-theme);
+  outline-offset: -2px;
+}
+
+.window-transform {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  outline: none;
+}
+
+.surface.auto-height {
+  --modal-height-limit: min(var(--configured-max-height, 100dvh), calc(100dvh - 64px));
+  height: var(--modal-auto-height, auto);
+  min-height: min(var(--configured-min-height, 160px), var(--modal-height-limit));
+  max-height: var(--modal-height-limit);
+
+  @supports (height: round(down, 20px, 1px)) {
+    --modal-height-limit: round(
+      down,
+      min(var(--configured-max-height, 100dvh), calc(100dvh - 64px)),
+      1px
+    );
+  }
+}
+
+.surface.popover {
+  border-radius: var(--kbq-size-m);
+  box-shadow: var(--kbq-shadow-popup);
+}
+
+.frame {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  isolation: isolate;
+  border-radius: inherit;
+  corner-shape: inherit;
+  overflow: hidden;
+}
+
+.surface.compact {
+  .frame {
+    overflow: auto;
+  }
+
+  .body {
+    flex: none;
+    overflow: visible;
+  }
+
+  .body-scroll {
+    flex: none;
+    max-block-size: none;
+    overflow: visible;
+  }
+}
+
+header {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--kbq-size-xs);
+  padding: var(--kbq-size-l) var(--kbq-size-l) var(--kbq-size-s) var(--kbq-size-xxl);
+}
+
+h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dimensions {
+  font-variant-numeric: tabular-nums;
+  color: var(--kbq-foreground-contrast-secondary);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--kbq-size-xxs);
+}
+
+header .actions {
+  position: relative;
+  z-index: 3;
+}
+
+header:has(.window-move-area) .actions button::before {
+  @include kbq-squircle-inherit();
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--kbq-button-size-border-width));
+  z-index: -1;
+  background-color: var(--resize-hit-control-background, transparent);
+  pointer-events: none;
+}
+
+.window-move-area {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.surface:not(.dragging, .editing) .window-move-area {
+  background-color: var(--resize-hit-move, transparent);
+}
+
+.surface.editing .window-move-area {
+  pointer-events: none;
+}
+
+.cdk-drag-dragging .window-move-area {
+  cursor: grabbing;
+}
+
+.body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0 var(--kbq-size-s) var(--kbq-size-l);
+  padding: 0 var(--kbq-size-l) var(--kbq-size-xs);
+}
+
+.body-scroll {
+  overscroll-behavior: contain;
+}
+
+.scroll-content {
+  padding: 0 var(--kbq-size-xxl) var(--kbq-size-xxl);
+}
+
+.size-editor,
+.size-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--kbq-size-s);
+}
+
+.size-field {
+  width: 100%;
+}
+
+.size-field kbq-form-field {
+  flex: 1 1 112px;
+  min-width: 0;
+}
+
+.editor-settings {
+  margin-block-start: var(--kbq-size-l);
+}
+
+.handle {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  touch-action: none;
+  user-select: none;
+  color: var(--kbq-states-line-focus-theme);
+
+  &:focus-visible {
+    outline: 2px solid var(--kbq-states-line-focus-theme);
+    outline-offset: -2px;
+  }
+}
+
+.handle--inactive {
+  display: none;
+}
+
+.handle--top,
+.handle--bottom {
+  inset-inline: 8px;
+  height: 10px;
+}
+.handle--top {
+  top: 0;
+}
+.handle--bottom {
+  bottom: 0;
+}
+
+.handle--left,
+.handle--right {
+  inset-block: 0;
+  width: 8px;
+}
+.handle--left {
+  left: 0;
+}
+.handle--right {
+  right: 0;
+}
+
+.has-body-scrollbar:not(.rtl) .handle--right {
+  right: -6px;
+}
+
+.has-body-scrollbar.rtl .handle--left {
+  left: -6px;
+}
+
+.handle--diagonal {
+  z-index: 2;
+  width: 14px;
+  height: 14px;
+}
+
+.handle--corner {
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--kbq-size-s);
+  color: var(--kbq-icon-contrast-fade);
+}
+
+.handle:not(.handle--inactive) {
+  background-color: var(--resize-hit-edge, transparent);
+
+  &.handle--diagonal {
+    background-color: var(--resize-hit-corner, transparent);
+  }
+
+  &.handle--corner {
+    background-color: var(--resize-hit-grip, transparent);
+  }
+}
+
+.handle--bottom-left {
+  bottom: 0;
+  left: 0;
+}
+.handle--bottom-right {
+  bottom: 0;
+  right: 0;
+}
+.handle--top-left {
+  top: 0;
+  left: 0;
+}
+.handle--top-right {
+  top: 0;
+  right: 0;
+}
+
+.corner-art {
+  position: absolute;
+  // Match the 1px form-field border around the native textarea resizer.
+  inset: 1px;
+  display: grid;
+  grid-template: var(--kbq-size-l) / var(--kbq-size-l);
+  place-content: end right;
+  place-items: center;
+  pointer-events: none;
+}
+
+.corner-strokes {
+  display: block;
+}
+
+.handle--bottom-left .corner-art {
+  transform: scaleX(-1);
+}
+.handle--top-right .corner-art {
+  transform: scaleY(-1);
+}
+.handle--top-left .corner-art {
+  transform: rotate(180deg);
+}
+
+.handle--corner:is(:hover, :focus-visible) {
+  color: var(--kbq-states-icon-contrast-fade-hover);
+}
+
+.handle--corner.handle--active {
+  color: var(--kbq-states-icon-contrast-fade-active);
+}
+
+.surface[data-corner-visibility='focus-within']:not(:focus-within, .dragging)
+  .handle--corner:not(:focus-visible)
+  .corner-art {
+  opacity: 0;
+}
+
+@media (hover: hover) {
+  .surface:is(
+      [data-corner-visibility='hover'],
+      [data-corner-visibility='hover-or-focus']:not(:focus-within)
+    ):not(:hover, .dragging)
+    .handle--corner:not(:focus-visible)
+    .corner-art {
+    opacity: 0;
+  }
+}
+
+.handle--corner.handle--active[style*='not-allowed'] {
+  color: var(--kbq-states-icon-disabled);
+}
+
+::ng-deep [data-window-resize-active] * {
+  cursor: var(--window-resize-active-cursor) !important;
+}

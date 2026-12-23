@@ -1,0 +1,230 @@
+:host {
+  display: block;
+  color: var(--kbq-foreground-contrast);
+}
+
+:host(.show-hit-areas) {
+  --resize-hit-edge: color-mix(in srgb, var(--kbq-plt-blue-12) 36%, transparent);
+  --resize-hit-corner: color-mix(in srgb, var(--kbq-plt-purple-12) 36%, transparent);
+  --resize-hit-grip: color-mix(in srgb, var(--kbq-plt-orange-12) 36%, transparent);
+  --resize-hit-move: color-mix(in srgb, var(--kbq-plt-green-12) 36%, transparent);
+  --resize-hit-control-background: var(--kbq-background-card);
+}
+
+.hit-area-controls,
+.hit-area-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kbq-size-xs) var(--kbq-size-l);
+}
+
+.hit-area-legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--kbq-size-xs);
+
+    &::before {
+      content: '';
+      inline-size: var(--kbq-size-m);
+      block-size: var(--kbq-size-m);
+      border-radius: var(--kbq-size-3xs);
+      background-color: var(--legend-color);
+    }
+  }
+}
+
+.hit-area-legend-edge {
+  --legend-color: var(--resize-hit-edge);
+}
+
+.hit-area-legend-corner {
+  --legend-color: var(--resize-hit-corner);
+}
+
+.hit-area-legend-grip {
+  --legend-color: var(--resize-hit-grip);
+}
+
+.hit-area-legend-move {
+  --legend-color: var(--resize-hit-move);
+}
+
+.controls {
+  display: grid;
+  gap: var(--kbq-size-l);
+  justify-items: start;
+  padding: var(--kbq-size-xl) var(--kbq-size-xxl);
+  border-block-end: 1px solid var(--kbq-line-contrast-less);
+}
+
+.launchers,
+.resize-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--kbq-size-s) var(--kbq-size-l);
+}
+
+.launchers {
+  width: 100%;
+  align-items: center;
+}
+
+.controls[data-placement='top'] .launchers {
+  margin-block-start: 224px;
+}
+
+.anchor {
+  position: relative;
+}
+
+.controls[data-placement='left'] .anchor {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.controls[data-placement='right'] .anchor {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+.popover-window {
+  position: absolute;
+  z-index: 2;
+}
+
+.popover-window[data-placement='bottom'] {
+  top: calc(100% + var(--kbq-size-s));
+  inset-inline-start: 0;
+}
+
+.popover-window[data-placement='top'] {
+  bottom: calc(100% + var(--kbq-size-s));
+  inset-inline-start: 0;
+}
+
+.popover-window[data-placement='left'] {
+  top: 0;
+  right: calc(100% + var(--kbq-size-s));
+}
+
+.popover-window[data-placement='right'] {
+  top: 0;
+  left: calc(100% + var(--kbq-size-s));
+}
+
+.window-layer {
+  z-index: 1;
+}
+
+.nonmodal-window {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: clamp(16px, 44vw, calc(100vw - 368px));
+  translate: 0 -50%;
+}
+
+.nonmodal-window.centered {
+  top: 50%;
+  left: 50%;
+  right: auto;
+  translate: -50% -50%;
+}
+
+dialog {
+  position: fixed;
+  box-sizing: border-box;
+  width: max-content;
+  height: max-content;
+  max-width: none;
+  max-height: none;
+  margin: 32px auto auto;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+
+  &.centered {
+    margin: auto;
+  }
+
+  &.keep-placement {
+    inset-inline: 0;
+    margin-inline: 0;
+    justify-self: unsafe center;
+  }
+
+  &.centered.keep-placement {
+    inset-block: 0;
+    margin-block: 0;
+    align-self: unsafe center;
+  }
+
+  &::backdrop {
+    background: var(--kbq-background-overlay, rgb(0 0 0 / 48%));
+  }
+}
+
+.article-copy {
+  --kbq-md-typography-md-h1-font-weight: 700;
+  --kbq-md-typography-md-h2-font-weight: 700;
+  box-sizing: content-box;
+  max-inline-size: 640px;
+  margin-inline: auto;
+  margin-block-start: 48px;
+  padding: 0 var(--kbq-size-xxl) 128px;
+}
+
+.article-copy kbq-markdown {
+  --kbq-markdown-h1-size-margin-bottom: var(--kbq-size-m);
+  --kbq-markdown-h2-size-margin-top: var(--kbq-size-3xl);
+}
+
+.more-settings {
+  margin-block-start: var(--kbq-size-m);
+}
+
+.resize-settings kbq-form-field {
+  inline-size: min(190px, 100%);
+}
+
+.resize-settings kbq-checkbox {
+  min-block-size: 32px;
+  align-content: center;
+}
+
+.limits kbq-form-field {
+  inline-size: min(118px, 100%);
+}
+
+.limit-error {
+  width: 100%;
+  color: var(--kbq-foreground-error, #ca2642);
+}
+
+.custom-grip {
+  width: 12px;
+  height: 12px;
+  background-color: var(--kbq-icon-theme);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+@media (max-width: 820px) {
+  .launchers {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .nonmodal-window:not(.centered) {
+    top: auto;
+    bottom: 24px;
+    inset-inline-start: 16px;
+    translate: none;
+  }
+}
