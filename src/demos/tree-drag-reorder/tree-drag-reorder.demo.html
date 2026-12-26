@@ -1,0 +1,328 @@
+<article class="page">
+    <header class="hero">
+        <h1 class="kbq-headline hero__title">Перетаскивание в Tree List</h1>
+        <kbq-markdown class="hero__lead" [markdownText]="copy.heroLead" />
+    </header>
+
+    <section class="section" aria-labelledby="compare-title">
+        <header class="section__head">
+            <h2 class="kbq-title" id="compare-title">Индикатор вставки или живая перестановка</h2>
+            <kbq-markdown class="section__lead" [markdownText]="copy.compareLead" />
+        </header>
+
+        <div class="compare">
+            <section class="panel" aria-label="Индикатор вставки">
+                <kbq-markdown [markdownText]="compareText.atlassian" />
+                <div class="example-viewer">
+                    <div class="example-viewer__example example-viewer__example--tree">
+                        <app-tree-list
+                            #leftTree
+                            [nodes]="compareLeft"
+                            mode="indicator"
+                            ariaLabel="Дерево с индикатором вставки"
+                        />
+                    </div>
+                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: leftTree }" />
+                </div>
+            </section>
+
+            <section class="panel" aria-label="Живая перестановка">
+                <kbq-markdown [markdownText]="compareText.vercel" />
+                <div class="example-viewer">
+                    <div class="example-viewer__example example-viewer__example--tree">
+                        <app-tree-list
+                            #rightTree
+                            [nodes]="compareRight"
+                            mode="live"
+                            ariaLabel="Дерево с живой перестановкой"
+                        />
+                    </div>
+                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: rightTree }" />
+                </div>
+            </section>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="tree-examples-title">
+        <header class="section__head">
+            <h2 class="kbq-title" id="tree-examples-title">Сценарии из спецификации дерева</h2>
+            <kbq-markdown class="section__lead" [markdownText]="copy.treeLead" />
+        </header>
+
+        <div class="examples">
+            <section class="card" aria-label="Превью не шире 480 px">
+                <kbq-markdown [markdownText]="cardText.overflow" />
+                <div class="example-viewer">
+                    <div class="example-viewer__example example-viewer__example--tree">
+                        <app-tree-list
+                            #overflowTree
+                            [nodes]="overflowNodes"
+                            mode="indicator"
+                            [showDisclosure]="false"
+                            [selectable]="false"
+                            ariaLabel="Плоский список с длинной строкой"
+                        />
+                    </div>
+                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: overflowTree }" />
+                </div>
+            </section>
+
+            <section class="card" aria-label="Другой родитель и свёрнутый узел">
+                <kbq-markdown [markdownText]="cardText.collapsed" />
+                <div class="example-viewer">
+                    <div class="example-viewer__example example-viewer__example--tree">
+                        <app-tree-list
+                            #collapsedTree
+                            [nodes]="collapsedNodes"
+                            mode="indicator"
+                            ariaLabel="Дерево со свёрнутым узлом"
+                        />
+                    </div>
+                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: collapsedTree }" />
+                </div>
+            </section>
+
+            <section class="card" aria-label="Запрет на перемещение и вставку">
+                <kbq-markdown [markdownText]="cardText.forbidden" />
+                <div class="example-viewer">
+                    <div class="example-viewer__example example-viewer__example--tree">
+                        <app-tree-list
+                            #forbiddenTree
+                            [nodes]="forbiddenNodes"
+                            mode="indicator"
+                            ariaLabel="Дерево с запретами"
+                        />
+                    </div>
+                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: forbiddenTree }" />
+                </div>
+            </section>
+
+            <section class="card" aria-label="Групповое перемещение">
+                <kbq-markdown [markdownText]="cardText.group" />
+                <div class="example-viewer">
+                    <div class="example-viewer__example example-viewer__example--tree">
+                        <app-tree-list
+                            #groupTree
+                            [nodes]="groupNodes"
+                            mode="indicator"
+                            ariaLabel="Дерево для группового перемещения"
+                        />
+                    </div>
+                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: groupTree }" />
+                </div>
+            </section>
+
+            <section class="card" aria-label="Множественное перемещение">
+                <kbq-markdown [markdownText]="cardText.multi" />
+                <div class="example-viewer">
+                    <div class="example-viewer__example example-viewer__example--tree">
+                        <app-tree-list
+                            #multiTree
+                            [nodes]="multiNodes"
+                            mode="indicator"
+                            [checkboxes]="true"
+                            ariaLabel="Дерево с множественным выбором"
+                        />
+                    </div>
+                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: multiTree }" />
+                </div>
+            </section>
+
+            <section class="card" aria-label="Лист становится контейнером">
+                <kbq-markdown [markdownText]="cardText.leaf" />
+                <div class="example-viewer">
+                    <div class="example-viewer__example example-viewer__example--tree">
+                        <app-tree-list
+                            #leafTree
+                            [nodes]="leafNodes"
+                            mode="indicator"
+                            [allowLeafContainer]="true"
+                            ariaLabel="Дерево с превращением листа в контейнер"
+                        />
+                    </div>
+                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: leafTree }" />
+                </div>
+            </section>
+
+            <section class="card card--scroll" aria-label="Прокрутка при перемещении">
+                <kbq-markdown [markdownText]="cardText.scroll" />
+                <div class="example-viewer">
+                    <div
+                        class="example-viewer__example example-viewer__example--tree example-viewer__example--scroll"
+                    >
+                        <kbq-scrollbar #scrollExample class="scroll-example" kbqScrollbarMode="hover">
+                            <div class="scroll-example__content">
+                                <app-tree-list
+                                    #scrollTree
+                                    [nodes]="scrollNodes"
+                                    mode="indicator"
+                                    [showDisclosure]="false"
+                                    [selectable]="false"
+                                    [autoScroll]="true"
+                                    [scrollContainer]="scrollExample.getNativeElement()"
+                                    ariaLabel="Прокручиваемый список"
+                                />
+                            </div>
+                        </kbq-scrollbar>
+                    </div>
+                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: scrollTree }" />
+                </div>
+            </section>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="dnd-examples-title">
+        <header class="section__head">
+            <h2 class="kbq-title" id="dnd-examples-title">Другие интерактивные примеры</h2>
+            <kbq-markdown class="section__lead" [markdownText]="copy.dndLead" />
+        </header>
+
+        <div class="examples">
+            <section class="card card--photos" aria-label="Превью — копия объекта">
+                <kbq-markdown [markdownText]="cardText.photos" />
+                <div class="example-viewer">
+                    <div class="example-viewer__example example-viewer__example--photos">
+                        <app-photo-grid #photoGrid />
+                    </div>
+                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: photoGrid }" />
+                </div>
+            </section>
+
+            <section class="card" aria-label="Превью: исходный элемент на месте">
+                <kbq-markdown [markdownText]="cardText.dockGhost" />
+                <div class="example-viewer">
+                    <div class="example-viewer__example example-viewer__example--dock">
+                        <app-dock #dockGhost mode="ghost" />
+                    </div>
+                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: dockGhost }" />
+                </div>
+            </section>
+
+            <section class="card" aria-label="Заглушка: скелет">
+                <kbq-markdown [markdownText]="cardText.dockSkeleton" />
+                <div class="example-viewer">
+                    <div class="example-viewer__example example-viewer__example--dock">
+                        <app-dock #dockSkeleton mode="skeleton" />
+                    </div>
+                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: dockSkeleton }" />
+                </div>
+            </section>
+
+            <section class="card" aria-label="Пустота: живая перестановка">
+                <kbq-markdown [markdownText]="cardText.dockEmpty" />
+                <div class="example-viewer">
+                    <div class="example-viewer__example example-viewer__example--dock">
+                        <app-dock #dockEmpty mode="empty" />
+                    </div>
+                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: dockEmpty }" />
+                </div>
+            </section>
+
+            <section class="card card--cursors" aria-label="Курсор: без ручки и с ручкой">
+                <kbq-markdown [markdownText]="cardText.cursors" />
+                <div class="cursor-lists">
+                    <div class="cursor-lists__item">
+                        <span class="cursor-lists__label kbq-text-compact"
+                            >Без ручки · pointer · живая перестановка</span
+                        >
+                        <div class="example-viewer">
+                            <div class="example-viewer__example example-viewer__example--tree">
+                                <app-tree-list
+                                    #peopleList
+                                    [nodes]="peopleNodes"
+                                    mode="live"
+                                    [showDisclosure]="false"
+                                    ariaLabel="Список без ручки перетаскивания"
+                                />
+                            </div>
+                            <ng-container *ngTemplateOutlet="footer; context: { $implicit: peopleList }" />
+                        </div>
+                    </div>
+                    <div class="cursor-lists__item">
+                        <span class="cursor-lists__label kbq-text-compact"
+                            >С ручкой · grab / grabbing · живая перестановка</span
+                        >
+                        <div class="example-viewer">
+                            <div class="example-viewer__example example-viewer__example--tree">
+                                <app-tree-list
+                                    #handleList
+                                    [nodes]="handleNodes"
+                                    mode="live"
+                                    [showDisclosure]="false"
+                                    [dragHandle]="true"
+                                    ariaLabel="Список с ручкой перетаскивания"
+                                />
+                            </div>
+                            <ng-container *ngTemplateOutlet="footer; context: { $implicit: handleList }" />
+                        </div>
+                    </div>
+                    <div class="cursor-lists__item">
+                        <span class="cursor-lists__label kbq-text-compact"
+                            >Без ручки · pointer · индикатор вставки</span
+                        >
+                        <div class="example-viewer">
+                            <div class="example-viewer__example example-viewer__example--tree">
+                                <app-tree-list
+                                    #peopleIndicatorList
+                                    [nodes]="peopleNodes"
+                                    mode="indicator"
+                                    [showDisclosure]="false"
+                                    ariaLabel="Список без ручки с индикатором вставки"
+                                />
+                            </div>
+                            <ng-container
+                                *ngTemplateOutlet="footer; context: { $implicit: peopleIndicatorList }"
+                            />
+                        </div>
+                    </div>
+                    <div class="cursor-lists__item">
+                        <span class="cursor-lists__label kbq-text-compact"
+                            >С ручкой · grab / grabbing · индикатор вставки</span
+                        >
+                        <div class="example-viewer">
+                            <div class="example-viewer__example example-viewer__example--tree">
+                                <app-tree-list
+                                    #handleIndicatorList
+                                    [nodes]="handleNodes"
+                                    mode="indicator"
+                                    [showDisclosure]="false"
+                                    [dragHandle]="true"
+                                    ariaLabel="Список с ручкой и индикатором вставки"
+                                />
+                            </div>
+                            <ng-container
+                                *ngTemplateOutlet="footer; context: { $implicit: handleIndicatorList }"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="reference-title">
+        <header class="section__head">
+            <h2 class="kbq-title" id="reference-title">Курсоры, отмена и движение</h2>
+        </header>
+
+        <kbq-markdown [markdownText]="referenceText" />
+    </section>
+</article>
+
+<ng-template #footer let-example>
+    <div class="example-viewer__footer">
+        <button
+            type="button"
+            kbq-button
+            color="theme"
+            kbqStyle="transparent"
+            (click)="example.undo()"
+            [disabled]="!example.canUndo()"
+        >
+            Отменить
+        </button>
+        <button type="button" kbq-button color="theme" kbqStyle="transparent" (click)="example.reset()">
+            Сбросить
+        </button>
+    </div>
+</ng-template>

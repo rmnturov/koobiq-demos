@@ -1,0 +1,53 @@
+<div class="photo-grid" #grid role="list" aria-label="Фотографии" [style.height.px]="gridHeight()">
+    @for (tile of tiles(); track tile.id) {
+        <div
+            class="photo-tile"
+            [class.photo-tile--hidden]="placeholderIds().has(tile.id)"
+            [class.photo-tile--selected]="isSelected(tile.id)"
+            [attr.data-photo-id]="tile.id"
+            [style.width.px]="tile.width"
+            [style.height.px]="tile.height"
+            [style.transform]="'translate(' + tile.x + 'px, ' + tile.y + 'px)'"
+            role="listitem"
+            (pointerdown)="onPointerDown($event, tile)"
+        >
+            <button
+                type="button"
+                class="photo-tile__image photo-tile__image--{{ tile.id }}"
+                [attr.tabindex]="tile.id === tabbableId() ? 0 : -1"
+                [attr.aria-pressed]="isSelected(tile.id)"
+                [attr.aria-label]="tile.alt"
+                (click)="onPhotoClick($event, tile)"
+                (focus)="onTileFocus(tile)"
+                (keydown)="onPhotoKeydown($event, tile)"
+            ></button>
+            <span class="photo-tile__focus" aria-hidden="true"></span>
+        </div>
+    }
+</div>
+
+@if (dragging()) {
+    <div class="photo-drag-surface" [style.cursor]="dragCursor()" aria-hidden="true"></div>
+}
+
+@if (ghost(); as preview) {
+    <div
+        #ghostEl
+        class="photo-ghost"
+        [class.photo-ghost--stack]="preview.count > 1"
+        aria-hidden="true"
+        [style.transform]="'translate3d(' + ghostPos().x + 'px, ' + ghostPos().y + 'px, 0)'"
+    >
+        @if (preview.count > 1) {
+            <span
+                class="photo-ghost__image photo-ghost__stack-back photo-ghost__image--{{ preview.photo.id }}"
+            ></span>
+        }
+        <span class="photo-ghost__image photo-ghost__image--{{ preview.photo.id }}"></span>
+        @if (preview.count > 1) {
+            <span class="photo-ghost__counter kbq-text-compact-medium">{{ preview.count }}</span>
+        }
+    </div>
+}
+
+<div class="photo-live" aria-live="polite">{{ announcement() }}</div>

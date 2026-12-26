@@ -1,0 +1,48 @@
+<div class="dock-stage">
+    <div class="dock" #dock role="list" aria-label="Приложения">
+        @for (slot of slots(); track slot.id) {
+            <div
+                class="dock-tile dock-tile--{{ slot.tone }}"
+                [class.dock-tile--source]="slot.source"
+                [class.dock-tile--hidden]="slot.hidden"
+                [class.dock-tile--skeleton]="slot.skeleton"
+                [attr.data-app-id]="slot.id"
+                [style.transform]="'translateX(calc(' + slot.index + ' * (100% + 10px)))'"
+                role="listitem"
+                [attr.aria-posinset]="slot.index + 1"
+                [attr.aria-setsize]="apps.length"
+                [attr.aria-label]="slot.label"
+                (pointerdown)="onPointerDown($event, slot)"
+            >
+                @if (!slot.skeleton) {
+                    <span class="dock-tile__icon dock-tile__icon--{{ slot.id }}" aria-hidden="true"></span>
+                }
+            </div>
+        }
+        @if (indicatorSlot() !== null) {
+            <div
+                class="dock-indicator"
+                aria-hidden="true"
+                [style.transform]="'translateX(' + indicatorX() + 'px)'"
+            ></div>
+        }
+    </div>
+
+    @if (dragging()) {
+        <div class="dock-drag-surface" [style.cursor]="dragCursor()" aria-hidden="true"></div>
+    }
+
+    @if (ghost(); as app) {
+        <div
+            #ghostEl
+            [style.width.px]="tileSize()"
+            class="dock-ghost dock-tile--{{ app.tone }}"
+            aria-hidden="true"
+            [style.transform]="'translate3d(' + ghostPos().x + 'px, ' + ghostPos().y + 'px, 0)'"
+        >
+            <span class="dock-tile__icon dock-tile__icon--{{ app.id }}" aria-hidden="true"></span>
+        </div>
+    }
+</div>
+
+<div class="dock-live" aria-live="polite">{{ announcement() }}</div>

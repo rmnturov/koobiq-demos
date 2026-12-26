@@ -1,0 +1,179 @@
+:host {
+    --dock-move-duration: var(--kbq-duration-xl);
+    --dock-move-easing: var(--kbq-easing-normal);
+    --dock-feedback-duration: var(--kbq-duration-s);
+    display: block;
+    position: relative;
+    width: 100%;
+}
+
+.dock-stage {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 148px;
+    padding: 56px 8px 12px;
+    overflow: hidden;
+    background: transparent;
+}
+
+.dock {
+    position: relative;
+    box-sizing: border-box;
+    flex: none;
+    width: 100%;
+    max-width: 306px;
+    padding-block: 10px;
+
+    border-radius: 20px;
+    background: var(--kbq-background-card);
+    box-shadow: var(--kbq-shadow-card);
+
+    // Keep room for four square tiles, three gaps and two paddings.
+    &::before {
+        content: '';
+        display: block;
+        padding-top: calc((100% - 50px) / 4);
+    }
+}
+
+.dock-indicator {
+    position: absolute;
+    top: 10px;
+    left: 0;
+    z-index: 4;
+    width: 2px;
+    bottom: 10px;
+    border-radius: 2px;
+    background: var(--kbq-states-line-focus-theme);
+    pointer-events: none;
+    transition: transform var(--dock-move-duration) var(--dock-move-easing);
+}
+
+.dock-tile {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc((100% - 50px) / 4);
+    aspect-ratio: 1;
+    border-radius: var(--kbq-size-m);
+    overflow: hidden;
+    cursor: move;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    transition:
+        transform var(--dock-move-duration) var(--dock-move-easing),
+        opacity var(--dock-feedback-duration) var(--dock-move-easing);
+    will-change: transform;
+}
+
+.dock-tile__icon {
+    display: block;
+    width: 32px;
+    height: 32px;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 32px 32px;
+    pointer-events: none;
+    user-select: none;
+}
+
+.dock-tile__icon--phone {
+    background-image: url('../media/app-phone.svg');
+}
+
+.dock-tile__icon--grid {
+    background-image: url('../media/app-grid.svg');
+}
+
+.dock-tile__icon--box {
+    background-image: url('../media/app-box.svg');
+}
+
+.dock-tile__icon--case {
+    background-image: url('../media/app-briefcase.svg');
+}
+
+.dock-tile--green {
+    background: var(--kbq-background-success);
+}
+
+.dock-tile--blue {
+    background: var(--kbq-background-theme);
+}
+
+.dock-tile--dark {
+    background: var(--kbq-background-contrast);
+}
+
+.dock-tile--red {
+    background: var(--kbq-background-error);
+}
+
+.dock-tile--source {
+    opacity: 0.4;
+}
+
+.dock-tile--hidden {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.dock-tile--skeleton {
+    background: var(--kbq-background-contrast-fade);
+    cursor: move;
+    pointer-events: none;
+}
+
+.dock-drag-surface {
+    position: fixed;
+    inset: 0;
+    z-index: 1500;
+    background: transparent;
+}
+
+.dock-ghost {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    border-radius: var(--kbq-size-m);
+    box-shadow: var(--kbq-shadow-overlay);
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+.dock-ghost .dock-tile__icon {
+    pointer-events: none;
+}
+
+:host(.dock-host--pressing) {
+    user-select: none;
+}
+
+.dock-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :host {
+        --dock-move-duration: 0ms;
+        --dock-feedback-duration: 0ms;
+    }
+}

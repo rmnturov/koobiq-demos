@@ -1,0 +1,206 @@
+import { TestBed } from '@angular/core/testing';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { MotionService } from '../engine/motion';
+import { PhotoGrid } from './photo-grid';
+
+describe('PhotoGrid interactions', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.useRealTimers();
+    });
+
+    function render(motion: Record<string, unknown> = { reduced: true, tokens: () => ({ reduced: true }) }) {
+        TestBed.configureTestingModule({
+            providers: [{ provide: MotionService, useValue: motion }]
+        });
+        const fixture = TestBed.createComponent(PhotoGrid);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        const grid = host.querySelector<HTMLElement>('.photo-grid')!;
+        grid.getBoundingClientRect = () => new DOMRect(0, 0, 320, 160);
+        (
+            fixture.componentInstance as unknown as { gridWidth: { set(value: number): void } }
+        ).gridWidth.set(320);
+        fixture.detectChanges();
+
+        const tile = (id: string) => host.querySelector<HTMLElement>(`.photo-tile[data-photo-id="${id}"]`)!;
+        const button = (id: string) => tile(id).querySelector<HTMLButtonElement>('.photo-tile__image')!;
+        const tiles = () => Array.from(host.querySelectorAll<HTMLElement>('.photo-tile'));
+        const orderIds = () => tiles().map((element) => element.dataset['photoId']);
+        const selectedIds = () =>
+            tiles()
+                .filter((element) => element.classList.contains('photo-tile--selected'))
+                .map((element) => element.dataset['photoId']);
+        const pointer = (type: string, x: number, y: number, target: EventTarget = window) => {
+            target.dispatchEvent(
+                new PointerEvent(type, {
+                    bubbles: true,
+                    cancelable: true,
+                    pointerId: 1,
+                    clientX: x,
+                    clientY: y,
+                    button: 0,
+                    buttons: type === 'pointerup' ? 0 : 1,
+                    pointerType: 'mouse',
+                    isPrimary: true
+                })
+            );
+            fixture.detectChanges();
+        };
+        return { fixture, host, grid, tile, button, tiles, orderIds, selectedIds, pointer };
+    }
+
+    it('starts with nothing selected and selects one photo on a plain click', () => {
+        const { fixture, button, selectedIds } = render();
+        expect(selectedIds()).toEqual([]);
+        expect(button('1').getAttribute('tabindex')).toBe('0');
+        expect(button('2').getAttribute('tabindex')).toBe('-1');
+
+        button('2').click();
+        fixture.detectChanges();
+        expect(selectedIds()).toEqual(['2']);
+        expect(button('2').getAttribute('aria-pressed')).toBe('true');
+        expect(button('2').getAttribute('tabindex')).toBe('0');
+    });
+
+    it('supports Shift range, Cmd/Ctrl toggle, Escape and empty-area click', () => {
+        const { fixture, host, button, selectedIds } = render();
+        button('2').click();
+        fixture.detectChanges();
+
+        button('4').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+        fixture.detectChanges();
+        expect(selectedIds()).toEqual(['2', '3', '4']);
+
+        button('3').dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
+        fixture.detectChanges();
+        expect(selectedIds()).toEqual(['2', '4']);
+
+        button('1').dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+        fixture.detectChanges();
+        expect(selectedIds()).toEqual(['1', '2', '4']);
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        fixture.detectChanges();
+        expect(selectedIds()).toEqual([]);
+
+        button('5').click();
+        fixture.detectChanges();
+        expect(selectedIds()).toEqual(['5']);
+        host.querySelector('.photo-grid')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        fixture.detectChanges();
+        expect(selectedIds()).toEqual([]);
+    });
+
+    it('moves focus and single selection with arrow keys', () => {
+        const { fixture, button, selectedIds } = render();
+        button('1').focus();
+        fixture.detectChanges();
+
+        button('1').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }));
+        fixture.detectChanges();
+        expect(selectedIds()).toEqual(['2']);
+        expect(document.activeElement).toBe(button('2'));
+
+        button('2').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }));
+        fixture.detectChanges();
+        expect(selectedIds()).toEqual(['5']);
+        expect(document.activeElement).toBe(button('5'));
+
+        button('5').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Home' }));
+        fixture.detectChanges();
+        expect(selectedIds()).toEqual(['1']);
+        expect(document.activeElement).toBe(button('1'));
+    });
+
+    it('drags a single unselected photo without a badge or frame and selects it after drop', () => {
+        const { host, tile, orderIds, selectedIds, pointer } = render();
+        pointer('pointerdown', 40, 30, tile('1'));
+        pointer('pointermove', 45, 30);
+        pointer('pointermove', 160, 30);
+
+        const ghost = host.querySelector<HTMLElement>('.photo-ghost')!;
+        expect(ghost).not.toBeNull();
+        expect(ghost.querySelector('.photo-ghost__counter')).toBeNull();
+        expect(ghost.querySelector('.photo-ghost__stack-back')).toBeNull();
+        expect(host.querySelectorAll('.photo-tile--selected')).toHaveLength(0);
+        expect(tile('1').classList).toContain('photo-tile--hidden');
+        expect(orderIds()).toEqual(['2', '1', '3', '4', '5']);
+
+        pointer('pointerup', 160, 30);
+        expect(host.querySelector('.photo-ghost')).toBeNull();
+        expect(selectedIds()).toEqual(['1']);
+        expect(orderIds()).toEqual(['2', '1', '3', '4', '5']);
+    });
+
+    it.each(['pointerup', 'pointercancel'])('returns keyboard focus after %s', (end) => {
+        const { fixture, tile, button, pointer } = render();
+        button('1').focus();
+        pointer('pointerdown', 40, 30, tile('1'));
+        pointer('pointermove', 160, 30);
+        // Simulate the browser dropping focus when the source becomes hidden.
+        button('1').blur();
+        pointer(end, 160, 30);
+        expect(document.activeElement).toBe(button('1'));
+        button('1').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }));
+        fixture.detectChanges();
+        expect(document.activeElement).toBe(button(end === 'pointerup' ? '3' : '2'));
+    });
+
+    it('drags a multi-selection as a group with a stack preview and counter', () => {
+        const { fixture, host, tile, button, orderIds, selectedIds, pointer } = render();
+        button('1').click();
+        button('2').dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
+        fixture.detectChanges();
+        expect(selectedIds()).toEqual(['1', '2']);
+
+        pointer('pointerdown', 40, 30, tile('1'));
+        pointer('pointermove', 45, 30);
+        pointer('pointermove', 160, 30);
+
+        const ghost = host.querySelector<HTMLElement>('.photo-ghost')!;
+        expect(ghost.querySelector('.photo-ghost__stack-back')).not.toBeNull();
+        expect(ghost.querySelector('.photo-ghost__counter')?.textContent?.trim()).toBe('2');
+        expect(tile('1').classList).toContain('photo-tile--hidden');
+        expect(tile('2').classList).toContain('photo-tile--hidden');
+        expect(orderIds()).toEqual(['3', '1', '2', '4', '5']);
+
+        pointer('pointerup', 160, 30);
+        expect(selectedIds()).toEqual(['1', '2']);
+    });
+
+    it('animates both swapped tiles with FLIP when reordering live', () => {
+        const animate = vi.fn().mockImplementation(() => ({
+            playState: 'running',
+            cancel: vi.fn(),
+            finished: Promise.resolve()
+        }));
+        const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'animate');
+        Object.defineProperty(Element.prototype, 'animate', { configurable: true, writable: true, value: animate });
+        try {
+            const { tile, pointer } = render({
+                reduced: false,
+                tokens: () => ({ durationXl: 200, easingNormal: 'linear', reduced: false }),
+                fly: () => Promise.resolve()
+            });
+            pointer('pointerdown', 40, 30, tile('1'));
+            pointer('pointermove', 45, 30);
+            pointer('pointermove', 160, 30);
+            const step = (320 - 16) / 3 + 8;
+            const frames = animate.mock.calls.map((call) => call[0]);
+            expect(frames).toContainEqual([
+                { transform: 'translate(0px, 0px)' },
+                { transform: `translate(${step}px, 0px)` }
+            ]);
+            expect(frames).toContainEqual([
+                { transform: `translate(${step}px, 0px)` },
+                { transform: 'translate(0px, 0px)' }
+            ]);
+            pointer('pointerup', 160, 30);
+        } finally {
+            if (descriptor) Object.defineProperty(Element.prototype, 'animate', descriptor);
+            else delete (Element.prototype as Partial<Element>).animate;
+        }
+    });
+});
