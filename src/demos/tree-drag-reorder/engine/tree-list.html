@@ -1,0 +1,173 @@
+<div class="tree">
+    <div
+        #viewport
+        class="tree__viewport"
+        [class.tree__viewport--scrollable]="maxHeight() !== null"
+        [style.max-height.px]="maxHeight()"
+    >
+        <div
+            #content
+            class="tree__content"
+            role="tree"
+            [attr.aria-label]="ariaLabel()"
+            [attr.aria-multiselectable]="checkboxes() ? true : null"
+            [style.height.px]="visible().length * rowHeight"
+            (keydown)="onKeydown($event)"
+        >
+            @for (row of visible(); track row.id) {
+                <div
+                    class="tree-row"
+                    [class.tree-row--selected]="isSelected(row)"
+                    [class.tree-row--source]="sourceIds().has(row.id)"
+                    [class.tree-row--placeholder]="placeholderIds().has(row.id)"
+                    [class.tree-row--inside]="isInsideTarget(row)"
+                    [class.tree-row--collapsed-target]="isCollapsedInsideTarget(row)"
+                    [class.tree-row--invalid]="isInvalidTarget(row)"
+                    [class.tree-row--leaf-target]="isLeafConversion(row)"
+                    [class.tree-row--locked]="row.node.draggable === false"
+                    [attr.data-row-id]="row.id"
+                    [style.--row-shift]="row.depth * indent() + 'px'"
+                    [style.transform]="'translateY(' + row.slot * rowHeight + 'px)'"
+                    role="treeitem"
+                    [attr.aria-level]="row.depth + 1"
+                    [attr.aria-expanded]="row.hasChildren ? !row.collapsed : null"
+                    [attr.aria-selected]="selectable() ? isSelected(row) : null"
+                    [attr.aria-posinset]="row.indexInParent + 1"
+                    [attr.aria-setsize]="row.siblingCount"
+                    [attr.aria-checked]="checkboxes() ? checkedIds().has(row.id) : null"
+                    [attr.aria-label]="row.node.note ? row.label + ', ' + row.node.note : row.label"
+                    [attr.tabindex]="row.id === tabbableId() ? 0 : -1"
+                    (click)="onRowClick($event, row)"
+                    (pointerdown)="onPointerDown($event, row)"
+                    (focus)="activeId.set(row.id)"
+                >
+                    <div class="tree-row__inner kbq-text-normal">
+                        @if (showDisclosure()) {
+                            <span class="tree-row__indent" [style.width.px]="row.depth * indent()"></span>
+                            @if (row.hasChildren) {
+                                <button
+                                    class="tree-row__toggle"
+                                    type="button"
+                                    tabindex="-1"
+                                    data-no-drag
+                                    [attr.aria-label]="row.collapsed ? 'Развернуть' : 'Свернуть'"
+                                    [attr.aria-expanded]="!row.collapsed"
+                                    (click)="toggleRow($event, row)"
+                                >
+                                    <i
+                                        kbq-icon="kbq-chevron-down-s_16"
+                                        class="tree-row__chevron"
+                                        [class.tree-row__chevron--collapsed]="row.collapsed"
+                                    ></i>
+                                </button>
+                            } @else {
+                                <span class="tree-row__toggle-spacer" aria-hidden="true"></span>
+                            }
+                        }
+
+                        @if (checkboxes()) {
+                            <button
+                                class="tree-row__checkbox"
+                                type="button"
+                                data-no-drag
+                                tabindex="-1"
+                                role="checkbox"
+                                [attr.aria-checked]="checkedIds().has(row.id)"
+                                [attr.aria-label]="'Выбрать ' + row.label"
+                                (click)="toggleChecked($event, row)"
+                            >
+                                @if (checkedIds().has(row.id)) {
+                                    <i kbq-icon="kbq-check-s_16"></i>
+                                }
+                            </button>
+                        }
+
+                        @if (dragHandle()) {
+                            <span
+                                class="tree-row__handle"
+                                [class.tree-row__handle--disabled]="row.node.draggable === false"
+                                data-drag-handle
+                                aria-hidden="true"
+                            >
+                                <i kbq-icon="kbq-grip-vertical_16"></i>
+                            </span>
+                        }
+
+                        <span class="tree-row__label-group">
+                            <span class="tree-row__label">{{ row.label }}</span>
+                            @if (row.node.note) {
+                                <span class="tree-row__note kbq-text-compact">{{ row.node.note }}</span>
+                            }
+                        </span>
+
+                        @if (row.node.locked) {
+                            <i class="tree-row__lock" kbq-icon="kbq-lock_16" aria-hidden="true"></i>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (dropTarget(); as target) {
+                @if (!target.invalid && (target.op === 'before' || target.op === 'after')) {
+                    <div
+                        class="tree-indicator"
+                        aria-hidden="true"
+                        [style.transform]="'translateY(' + (target.slot * rowHeight - 1) + 'px)'"
+                        [style.left.px]="indicatorLeft(target.depth)"
+                    ></div>
+                }
+            }
+        </div>
+    </div>
+
+    @if (dragging()) {
+        <div class="drag-surface" (wheel)="onDragWheel($event)" [style.cursor]="dragCursor()" aria-hidden="true"></div>
+    }
+
+    @if (ghost(); as g) {
+        <div
+            #ghostEl
+            class="drag-ghost"
+            [class.drag-ghost--row]="g.kind === 'row'"
+            aria-hidden="true"
+            [style.width.px]="g.kind === 'row' ? g.width : null"
+            [style.transform]="'translate3d(' + ghostPos().x + 'px, ' + ghostPos().y + 'px, 0)'"
+        >
+            @if (g.kind === 'chip') {
+                @if (g.count > 1) {
+                    <div class="drag-stack">
+                        <div class="drag-plate drag-plate--back kbq-text-compact">{{ g.countLabel }}</div>
+                        <div class="drag-plate drag-plate--middle kbq-text-compact">{{ g.countLabel }}</div>
+                        <div class="drag-plate drag-plate--front kbq-text-compact">{{ g.countLabel }}</div>
+                    </div>
+                } @else {
+                    <div class="drag-plate kbq-text-compact">{{ g.label }}</div>
+                }
+            } @else {
+                <div class="tree-row tree-row--floating">
+                    <div class="tree-row__inner kbq-text-normal">
+                        @if (showDisclosure()) {
+                            <span class="tree-row__toggle-spacer" aria-hidden="true"></span>
+                        }
+                        @if (checkboxes()) {
+                            <span class="tree-row__checkbox tree-row__checkbox--ghost" aria-hidden="true"></span>
+                        }
+                        @if (dragHandle()) {
+                            <span class="tree-row__handle" aria-hidden="true">
+                                <i kbq-icon="kbq-grip-vertical_16"></i>
+                            </span>
+                        }
+                        <span class="tree-row__label-group">
+                            <span class="tree-row__label">{{ g.label }}</span>
+                            @if (g.note) {
+                                <span class="tree-row__note kbq-text-compact">{{ g.note }}</span>
+                            }
+                        </span>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="tree__live" aria-live="polite">{{ announcement() }}</div>
+</div>

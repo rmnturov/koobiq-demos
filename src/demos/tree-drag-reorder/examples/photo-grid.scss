@@ -1,0 +1,168 @@
+:host {
+    --photo-move-duration: var(--kbq-duration-xl);
+    --photo-move-easing: var(--kbq-easing-normal);
+    --photo-feedback-duration: var(--kbq-duration-s);
+    display: block;
+    position: relative;
+    width: 100%;
+}
+
+.photo-grid {
+    position: relative;
+    width: 100%;
+}
+
+.photo-tile {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: hidden;
+    border-radius: var(--kbq-size-s);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    outline: none;
+    transition: opacity var(--photo-feedback-duration) var(--photo-move-easing);
+    will-change: transform;
+}
+
+.photo-tile__image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--kbq-size-s);
+    background-position: center;
+    background-size: cover;
+    border: 0;
+    padding: 0;
+    cursor: inherit;
+    user-select: none;
+    -webkit-user-select: none;
+    outline: none;
+}
+
+.photo-tile__image--1,
+.photo-ghost__image--1 {
+    background-image: url('../media/photo-1.jpg');
+}
+
+.photo-tile__image--2,
+.photo-ghost__image--2 {
+    background-image: url('../media/photo-2.jpg');
+}
+
+.photo-tile__image--3,
+.photo-ghost__image--3 {
+    background-image: url('../media/photo-3.jpg');
+}
+
+.photo-tile__image--4,
+.photo-ghost__image--4 {
+    background-image: url('../media/photo-4.jpg');
+}
+
+.photo-tile__image--5,
+.photo-ghost__image--5 {
+    background-image: url('../media/photo-5.jpg');
+}
+
+.photo-tile--hidden {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.photo-tile__focus {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border: 2px solid var(--kbq-states-line-focus-theme);
+    border-radius: var(--kbq-size-s);
+    box-shadow: inset 0 0 0 3px var(--kbq-background-bg);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.photo-tile--selected .photo-tile__focus,
+.photo-tile__image:focus-visible + .photo-tile__focus {
+    opacity: 1;
+}
+
+.photo-drag-surface {
+    position: fixed;
+    inset: 0;
+    z-index: 1500;
+    background: transparent;
+}
+
+.photo-ghost {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 2000;
+    width: 120px;
+    height: 90px;
+    pointer-events: none;
+    transform-origin: center;
+    will-change: transform, opacity;
+}
+
+.photo-ghost__image {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    border: 2px solid var(--kbq-icon-white, #fff);
+    border-radius: var(--kbq-size-s);
+    background-clip: padding-box;
+    background-position: center;
+    background-size: cover;
+    user-select: none;
+    position: relative;
+    z-index: 1;
+    box-shadow: var(--kbq-shadow-popup);
+}
+
+.photo-ghost__stack-back {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    transform: rotate(7deg);
+    box-shadow: var(--kbq-shadow-card);
+}
+
+.photo-ghost__counter {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 99px;
+    background: var(--kbq-background-theme);
+    color: var(--kbq-foreground-white);
+}
+
+:host(.photo-host--pressing) {
+    user-select: none;
+}
+
+.photo-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :host {
+        --photo-move-duration: 0ms;
+        --photo-feedback-duration: 0ms;
+    }
+}

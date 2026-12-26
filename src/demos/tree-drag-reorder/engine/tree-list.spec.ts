@@ -1,0 +1,254 @@
+import { TestBed } from '@angular/core/testing';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { figmaTree } from '../models/tree-model';
+import { MotionService } from './motion';
+import { TreeList } from './tree-list';
+
+describe('TreeList interactions', () => {
+    afterEach(() => vi.useRealTimers());
+
+    function render(
+        mode: 'indicator' | 'live' = 'indicator',
+        collapsed = false,
+        motion: {
+            reduced: boolean;
+            tokens: () => Record<string, unknown>;
+            fly?: () => Promise<void>;
+        } = { reduced: true, tokens: () => ({ reduced: true }) }
+    ) {
+        const nodes = figmaTree();
+        if (collapsed) nodes[1].collapsed = true;
+        TestBed.configureTestingModule({
+            providers: [{ provide: MotionService, useValue: motion }]
+        });
+        const fixture = TestBed.createComponent(TreeList);
+        fixture.componentRef.setInput('nodes', nodes);
+        fixture.componentRef.setInput('mode', mode);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        const viewport = host.querySelector<HTMLElement>('.tree__viewport')!;
+        const content = host.querySelector<HTMLElement>('.tree__content')!;
+        viewport.getBoundingClientRect = () => new DOMRect(100, 0, 320, parseFloat(content.style.height));
+        content.getBoundingClientRect = () =>
+            new DOMRect(100, -viewport.scrollTop, 320, parseFloat(content.style.height));
+        const row = (id: string) => host.querySelector<HTMLElement>(`[data-row-id="${id}"]`)!;
+        const pointer = (type: string, y: number, x = 200, target: EventTarget = window) => {
+            target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: y }));
+            fixture.detectChanges();
+        };
+        return { fixture, host, viewport, content, row, pointer, tree: fixture.componentInstance, nodes };
+    }
+
+    it.each(['indicator', 'live'] as const)('rejects horizontal exits in %s mode', (mode) => {
+        const { host, row, pointer, tree, nodes } = render(mode);
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 8);
+        pointer('pointermove', 8, 450);
+        expect(host.querySelector<HTMLElement>('.drag-surface')!.style.cursor).toBe('no-drop');
+        expect(host.querySelector('.tree-indicator')).toBeNull();
+        pointer('pointerup', 8, 450);
+        expect(tree.currentTree()).toEqual(nodes);
+        expect(tree.canUndo()).toBe(false);
+    });
+
+    it.each(['indicator', 'live'] as const)('checks the release coordinates in %s mode', (mode) => {
+        const { row, pointer, tree, nodes } = render(mode);
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 8);
+        pointer('pointerup', 8, 450);
+        expect(tree.currentTree()).toEqual(nodes);
+        expect(tree.canUndo()).toBe(false);
+    });
+
+    it('keeps the live row in its slot when the grip is below the center', () => {
+        const { row, pointer, tree, nodes, host } = render('live');
+        pointer('pointerdown', 90, 200, row('1.1.1'));
+        pointer('pointermove', 95);
+        expect(host.querySelector<HTMLElement>('.drag-ghost')!.style.width).toBe('296px');
+        pointer('pointerup', 95);
+        expect(tree.currentTree()).toEqual(nodes);
+        expect(tree.canUndo()).toBe(false);
+    });
+
+    it('requires continuous hover to expand and restores the collapsed branch on Escape', () => {
+        vi.useFakeTimers();
+        const { row, pointer, fixture, tree, nodes } = render('indicator', true);
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 208);
+        expect(row('2').classList).toContain('tree-row--collapsed-target');
+        vi.advanceTimersByTime(400);
+        pointer('pointermove', 176);
+        vi.advanceTimersByTime(200);
+        expect(row('2.1')).toBeNull();
+        pointer('pointermove', 208);
+        vi.advanceTimersByTime(500);
+        fixture.detectChanges();
+        expect(row('2.1')).not.toBeNull();
+        expect(row('2').classList).not.toContain('tree-row--collapsed-target');
+        expect(row('2').classList).toContain('tree-row--inside');
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        expect(tree.currentTree()).toEqual(nodes);
+    });
+
+    it('does not record a move when the only child is dropped back into its parent', () => {
+        const { row, pointer, tree, nodes } = render();
+        pointer('pointerdown', 240, 200, row('2.1'));
+        pointer('pointermove', 208);
+        pointer('pointerup', 208);
+        expect(tree.currentTree()).toEqual(nodes);
+        expect(tree.canUndo()).toBe(false);
+    });
+
+    it('provides one tab stop and exposes check state and sibling positions on the row', () => {
+        const { fixture, host, row } = render();
+        fixture.componentRef.setInput('checkboxes', true);
+        fixture.detectChanges();
+        row('1').focus();
+        row('1').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }));
+        fixture.detectChanges();
+        expect(document.activeElement).toBe(row('1.1'));
+        expect(host.querySelectorAll('[tabindex="0"], button:not([tabindex="-1"])')).toHaveLength(1);
+        expect(row('1.1').getAttribute('aria-posinset')).toBe('1');
+        expect(row('1.1').getAttribute('aria-setsize')).toBe('2');
+        row('1.1').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: ' ' }));
+        fixture.detectChanges();
+        expect(row('1.1').getAttribute('aria-checked')).toBe('true');
+    });
+
+    it('keeps reorder-only lists unselected on Space and Enter', () => {
+        const { fixture, host, row } = render();
+        fixture.componentRef.setInput('selectable', false);
+        fixture.detectChanges();
+        for (const key of [' ', 'Enter']) {
+            row('1.2').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key }));
+            fixture.detectChanges();
+            expect(host.querySelector('.tree-row--selected')).toBeNull();
+        }
+    });
+
+    it('scrolls the viewport through the drag surface and updates the insertion line', () => {
+        const { fixture, host, viewport, row, pointer } = render();
+        fixture.componentRef.setInput('autoScroll', true);
+        fixture.detectChanges();
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 70);
+        const wheel = new WheelEvent('wheel', { clientX: 200, clientY: 70, deltaY: 32, cancelable: true });
+        host.querySelector('.drag-surface')!.dispatchEvent(wheel);
+        fixture.detectChanges();
+        expect(wheel.defaultPrevented).toBe(true);
+        expect(viewport.scrollTop).toBe(32);
+        expect(host.querySelector<HTMLElement>('.tree-indicator')!.style.transform).toBe('translateY(95px)');
+        pointer('pointercancel', 70);
+    });
+
+    it('scrolls an external scroll container while dragging', () => {
+        const { fixture, host, content, row, pointer } = render();
+        const external = document.createElement('div');
+        external.getBoundingClientRect = () => new DOMRect(100, 0, 320, 256);
+        content.getBoundingClientRect = () =>
+            new DOMRect(100, -external.scrollTop, 320, parseFloat(content.style.height));
+        fixture.componentRef.setInput('autoScroll', true);
+        fixture.componentRef.setInput('scrollContainer', external);
+        fixture.detectChanges();
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 70);
+        const wheel = new WheelEvent('wheel', { clientX: 200, clientY: 70, deltaY: 32, cancelable: true });
+        host.querySelector('.drag-surface')!.dispatchEvent(wheel);
+        fixture.detectChanges();
+        expect(wheel.defaultPrevented).toBe(true);
+        expect(external.scrollTop).toBe(32);
+        expect(host.querySelector<HTMLElement>('.tree-indicator')!.style.transform).toBe('translateY(95px)');
+        pointer('pointercancel', 70);
+    });
+
+    function renderAnimated(mode: 'indicator' | 'live', reduced = false) {
+        const fly = vi.fn(() => Promise.resolve());
+        const view = render(mode, false, {
+            reduced,
+            tokens: () => ({ durationXl: 200, easingNormal: 'linear', reduced }),
+            fly
+        });
+        const track = (id: string) => {
+            const animate = vi.fn(() => ({
+                playState: 'running',
+                cancel: vi.fn(),
+                finished: new Promise<void>(() => {})
+            }));
+            Object.defineProperty(view.row(id), 'animate', { value: animate });
+            return animate;
+        };
+        return { ...view, fly, first: track('1.1.1'), second: track('1.1.2') };
+    }
+
+    it('applies the new DOM order and both indicator animations in a single render', () => {
+        const { row, pointer, fixture, first, second } = renderAnimated('indicator');
+        pointer('pointerdown', 80, 200, row('1.1.1'));
+        pointer('pointermove', 124);
+        window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 200, clientY: 124 }));
+
+        // A local change detection pass here used to expose the destination for one frame.
+        expect(row('1.1.2').style.transform).toBe('translateY(96px)');
+        expect(row('1.1.1').style.transform).toBe('translateY(64px)');
+        fixture.detectChanges();
+        expect(first).toHaveBeenCalledWith(
+            [{ transform: 'translateY(64px)' }, { transform: 'translateY(96px)' }],
+            expect.anything()
+        );
+        expect(second).toHaveBeenCalledWith(
+            [{ transform: 'translateY(96px)' }, { transform: 'translateY(64px)' }],
+            expect.anything()
+        );
+        expect(row('1.1.2').nextElementSibling).toBe(row('1.1.1'));
+        expect(row('1.1.2').getAttribute('aria-posinset')).toBe('1');
+        expect(row('1.1.1').getAttribute('aria-posinset')).toBe('2');
+    });
+
+    it('lands the live ghost on a stationary placeholder even on a quick release', async () => {
+        const { row, pointer, fixture, first, second, fly, host } = renderAnimated('live');
+        pointer('pointerdown', 80, 200, row('1.1.1'));
+        pointer('pointermove', 124);
+        expect(row('1.1.1').classList).toContain('tree-row--placeholder');
+        pointer('pointerup', 124);
+        expect(fly).toHaveBeenCalledWith(
+            expect.anything(), { x: 124, y: 108 }, { x: 124, y: 96 }, expect.anything()
+        );
+        await Promise.resolve();
+        fixture.detectChanges();
+        expect(host.querySelector('.drag-ghost, .tree-row--placeholder')).toBeNull();
+        expect(row('1.1.1').style.transform).toBe('translateY(96px)');
+        expect(first).not.toHaveBeenCalled();
+        expect(second).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps ongoing moves and reverses from the current visual position in live mode', () => {
+        const { row, pointer, second, fixture } = renderAnimated('live');
+        pointer('pointerdown', 80, 200, row('1.1.1'));
+        pointer('pointermove', 112);
+        const initial = second.mock.results[0].value;
+        pointer('pointermove', 144);
+        expect(second).toHaveBeenCalledTimes(1);
+        expect(initial.cancel).not.toHaveBeenCalled();
+
+        row('1.1.2').getBoundingClientRect = () => new DOMRect(100, 79, 320, 32);
+        pointer('pointermove', 80);
+        expect(initial.cancel).toHaveBeenCalledOnce();
+        expect(second).toHaveBeenLastCalledWith(
+            [{ transform: 'translateY(79px)' }, { transform: 'translateY(96px)' }],
+            expect.anything()
+        );
+        fixture.destroy();
+        expect(second.mock.results[1].value.cancel).toHaveBeenCalledOnce();
+    });
+
+    it.each(['indicator', 'live'] as const)('skips movement with reduced motion in %s mode', (mode) => {
+        const { row, pointer, first, second, fly } = renderAnimated(mode, true);
+        pointer('pointerdown', 80, 200, row('1.1.1'));
+        pointer('pointermove', 124);
+        pointer('pointerup', 124);
+        expect(row('1.1.2').nextElementSibling).toBe(row('1.1.1'));
+        expect(first).not.toHaveBeenCalled();
+        expect(second).not.toHaveBeenCalled();
+        expect(fly).not.toHaveBeenCalled();
+    });
+});
