@@ -276,21 +276,17 @@ export function resolveIndicatorTarget(
 
     const h = options.rowHeight;
     const canContain = acceptsInside(target.node, options.allowLeafContainer);
-    const afterSlot = subtreeEnd(rows, target.slot);
-
-    if (!canContain) {
-        const before = yWithin < h / 2;
-        return before
-            ? { op: 'before', targetId, slot: target.slot, depth: target.depth, invalid: false }
-            : { op: 'after', targetId, slot: afterSlot, depth: target.depth, invalid: false };
-    }
-
-    if (yWithin < h / 4) {
-        return { op: 'before', targetId, slot: target.slot, depth: target.depth, invalid: false };
-    }
-
-    if (yWithin > (h * 3) / 4) {
-        return { op: 'after', targetId, slot: afterSlot, depth: target.depth, invalid: false };
+    const before = yWithin < (canContain ? h / 4 : h / 2);
+    if (!canContain || before || yWithin > (h * 3) / 4) {
+        const parent = rows.find((row) => row.id === target.parentId);
+        const gap: DropTarget = {
+            op: before ? 'before' : 'after',
+            targetId,
+            slot: before ? target.slot : subtreeEnd(rows, target.slot),
+            depth: target.depth,
+            invalid: false
+        };
+        return parent?.node.blockInside ? { ...gap, invalid: true, reason: 'blocked' } : gap;
     }
 
     if (target.node.blockInside) {
@@ -352,6 +348,7 @@ export function applyIndicatorDrop(
     }
 
     const parent = findParent(tree, target.targetId);
+    if (parent?.blockInside) return cloneNodes(nodes);
     const siblings = parent ? parent.children : tree;
     const index = siblings.findIndex((node) => node.id === target.targetId);
     if (index < 0) return cloneNodes(nodes);

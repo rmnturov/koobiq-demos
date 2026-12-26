@@ -82,9 +82,10 @@
                             </button>
                         }
 
-                        @if (dragHandle()) {
+                        @if (dragHandle() || row.node.draggable !== false) {
                             <span
                                 class="tree-row__handle"
+                                [class.tree-row__handle--touch]="!dragHandle()"
                                 [class.tree-row__handle--disabled]="row.node.draggable === false"
                                 data-drag-handle
                                 aria-hidden="true"
@@ -152,11 +153,9 @@
                         @if (checkboxes()) {
                             <span class="tree-row__checkbox tree-row__checkbox--ghost" aria-hidden="true"></span>
                         }
-                        @if (dragHandle()) {
-                            <span class="tree-row__handle" aria-hidden="true">
-                                <i kbq-icon="kbq-grip-vertical_16"></i>
-                            </span>
-                        }
+                        <span class="tree-row__handle" [class.tree-row__handle--touch]="!dragHandle()" aria-hidden="true">
+                            <i kbq-icon="kbq-grip-vertical_16"></i>
+                        </span>
                         <span class="tree-row__label-group">
                             <span class="tree-row__label">{{ g.label }}</span>
                             @if (g.note) {

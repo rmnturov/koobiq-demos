@@ -71,6 +71,38 @@ describe('TreeList interactions', () => {
         expect(tree.canUndo()).toBe(false);
     });
 
+    it('targets newly visible descendants after expanding a branch in live mode', () => {
+        const { row, pointer, tree, nodes } = render('live', true);
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 208);
+        expect(row('2.1.2')).not.toBeNull();
+        pointer('pointermove', 304, 212);
+        pointer('pointerup', 304, 212);
+        expect(tree.currentTree()[1].children[0].children.map((node) => node.id)).toEqual(['2.1.1', '2.1.2', '1.2']);
+        tree.undo();
+        expect(tree.currentTree()).toEqual(nodes);
+    });
+
+    it.each([false, true])('reserves touch dragging for the grip (dragHandle=%s)', (dragHandle) => {
+        const { fixture, host, row } = render();
+        fixture.componentRef.setInput('dragHandle', dragHandle);
+        fixture.detectChanges();
+        const touch = (type: string, y: number, target: EventTarget = window) => {
+            target.dispatchEvent(new PointerEvent(type, {
+                bubbles: true, pointerId: 2, pointerType: 'touch', clientX: 200, clientY: y
+            }));
+            fixture.detectChanges();
+        };
+        touch('pointerdown', 176, row('1.2').querySelector('.tree-row__label')!);
+        touch('pointermove', 80);
+        expect(host.querySelector('.drag-surface')).toBeNull();
+        touch('pointerup', 80);
+        touch('pointerdown', 176, row('1.2').querySelector('[data-drag-handle]')!);
+        touch('pointermove', 80);
+        expect(host.querySelector('.drag-surface')).not.toBeNull();
+        touch('pointercancel', 80);
+    });
+
     it('requires continuous hover to expand and restores the collapsed branch on Escape', () => {
         vi.useFakeTimers();
         const { row, pointer, fixture, tree, nodes } = render('indicator', true);

@@ -4,6 +4,7 @@ import {
     Component,
     DestroyRef,
     ElementRef,
+    Injector,
     afterNextRender,
     afterRenderEffect,
     computed,
@@ -119,6 +120,7 @@ export class PhotoGrid {
     });
 
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly injector = inject(Injector);
     private readonly cdr = inject(ChangeDetectorRef);
     private readonly motion = inject(MotionService);
     private readonly destroyRef = inject(DestroyRef);
@@ -348,10 +350,7 @@ export class PhotoGrid {
         this.focusedId.set(targetId);
         this.selectedIds.set(new Set([targetId]));
         this.anchorId.set(targetId);
-        const target = this.host.nativeElement.querySelector<HTMLElement>(
-            `.photo-tile[data-photo-id="${targetId}"] .photo-tile__image`
-        );
-        target?.focus({ preventScroll: true });
+        this.focusButton(targetId);
         const targetPhoto = this.photos.find((item) => item.id === targetId);
         if (targetPhoto) this.announcement.set(`Выбрано: ${targetPhoto.alt}`);
     }
@@ -569,7 +568,7 @@ export class PhotoGrid {
                     this.selectedIds.set(new Set([primaryId]));
                     this.anchorId.set(primaryId);
                 }
-                this.focusedId.set(primaryId);
+                this.restoreTileFocus(primaryId);
                 this.announcement.set(
                     count > 1
                         ? `Перемещено фотографий: ${count}, позиция ${position}`
@@ -599,23 +598,32 @@ export class PhotoGrid {
         this.order.set([...drag.originOrder]);
         this.placeholderIds.set(new Set(drag.dragIds));
         this.cdr.detectChanges();
-        const shouldAnimate = !this.motion.reduced && !!this.ghostEl();
         this.endDragCommon();
-        if (!shouldAnimate) {
-            this.placeholderIds.set(new Set());
-            this.ghost.set(null);
-            this.announcement.set('Перемещение отменено');
-            return;
-        }
         this.flyGhost(from, to, {
             fade: true,
             exit: true,
             onDone: () => {
                 this.placeholderIds.set(new Set());
                 this.ghost.set(null);
+                this.restoreTileFocus(drag.primaryId);
             }
         });
         this.announcement.set('Перемещение отменено');
+    }
+
+    private focusButton(id: string): void {
+        this.host.nativeElement
+            .querySelector<HTMLButtonElement>(`.photo-tile[data-photo-id="${id}"] .photo-tile__image`)
+            ?.focus({ preventScroll: true });
+    }
+
+    private restoreTileFocus(id: string): void {
+        if (this.destroyRef.destroyed) return;
+        this.focusedId.set(id);
+        // Wait for the hidden tile to become focusable. Respect focus moved elsewhere during the animation.
+        afterNextRender(() => {
+            if (document.activeElement === document.body && this.focusedId() === id) this.focusButton(id);
+        }, { injector: this.injector });
     }
 
     private flyGhost(

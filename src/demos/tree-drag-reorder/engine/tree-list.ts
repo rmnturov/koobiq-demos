@@ -416,7 +416,7 @@ export class TreeList {
         const target = event.target as HTMLElement | null;
         if (!target) return;
 
-        if (this.dragHandle()) {
+        if (this.dragHandle() || event.pointerType === 'touch') {
             const handle = target.closest<HTMLElement>('[data-drag-handle]');
             if (!handle) return;
         } else if (target.closest('[data-no-drag], button, a, input')) {
@@ -745,6 +745,13 @@ export class TreeList {
         drag.lastSlot = slot;
         drag.lastDepth = depth;
 
+        // Keep the new children available for subsequent hit tests, without changing the undo snapshot.
+        const above = drag.restRows[slot - 1];
+        if (above?.collapsed && above.hasChildren && depth > above.depth) {
+            above.node.collapsed = false;
+            drag.restRows = visibleRows(drag.restTree);
+        }
+
         const previewTree = insertAtFlatSlot(drag.restTree, drag.restRows, drag.movingNodes, slot, depth);
         this.tree.set(previewTree);
         this.placeholderIds.set(
@@ -756,7 +763,6 @@ export class TreeList {
             this.ghost.set({ ...ghost, depth });
         }
 
-        // The list height did not change, but new rows may have appeared inside a collapsed target.
         this.announcement.set('');
     }
 

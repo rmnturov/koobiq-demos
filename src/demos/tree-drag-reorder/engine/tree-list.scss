@@ -43,7 +43,6 @@
     cursor: default;
     user-select: none;
     -webkit-user-select: none;
-    touch-action: none;
     outline: none;
     -webkit-tap-highlight-color: transparent;
     transition: opacity var(--tree-feedback-duration) var(--tree-move-easing);
@@ -262,6 +261,20 @@
     border-radius: var(--kbq-size-xs);
     color: var(--kbq-foreground-contrast-secondary);
     cursor: grab;
+}
+
+.tree-row__handle:not(.tree-row__handle--disabled) {
+    touch-action: none;
+}
+
+.tree-row__handle--touch {
+    display: none;
+}
+
+@media (any-pointer: coarse) {
+    .tree-row__handle--touch {
+        display: inline-flex;
+    }
 }
 
 .tree-row__handle:hover:not(.tree-row__handle--disabled) {

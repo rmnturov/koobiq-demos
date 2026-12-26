@@ -104,6 +104,18 @@ describe('tree-model', () => {
         expect(resolveIndicatorTarget(rows, new Set(['1.1']), '1.1', 16, options)).toBeNull();
     });
 
+    it.each([['before', 4], ['after', 28]] as const)('rejects insertion %s a child of a blocked parent', (op, y) => {
+        const tree = figmaTree();
+        findNode(tree, '2.1')!.blockInside = true;
+        const roots = new Set(['1.2']);
+        const target = resolveIndicatorTarget(visibleRows(tree), roots, '2.1.1', y, {
+            allowLeafContainer: false,
+            rowHeight: 32
+        })!;
+        expect(target).toMatchObject({ op, invalid: true, reason: 'blocked' });
+        expect(applyIndicatorDrop(tree, roots, { ...target, invalid: false }, false)).toEqual(tree);
+    });
+
     it('converting a leaf into a container is opt-in', () => {
         const rows = visibleRows(figmaTree());
         const target = resolveIndicatorTarget(rows, new Set(['1.2']), '1.1.1', 16, {

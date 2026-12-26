@@ -134,6 +134,20 @@ describe('PhotoGrid interactions', () => {
         expect(orderIds()).toEqual(['2', '1', '3', '4', '5']);
     });
 
+    it.each(['pointerup', 'pointercancel'])('returns keyboard focus after %s', (end) => {
+        const { fixture, tile, button, pointer } = render();
+        button('1').focus();
+        pointer('pointerdown', 40, 30, tile('1'));
+        pointer('pointermove', 160, 30);
+        // Simulate the browser dropping focus when the source becomes hidden.
+        button('1').blur();
+        pointer(end, 160, 30);
+        expect(document.activeElement).toBe(button('1'));
+        button('1').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }));
+        fixture.detectChanges();
+        expect(document.activeElement).toBe(button(end === 'pointerup' ? '3' : '2'));
+    });
+
     it('drags a multi-selection as a group with a stack preview and counter', () => {
         const { fixture, host, tile, button, orderIds, selectedIds, pointer } = render();
         button('1').click();
