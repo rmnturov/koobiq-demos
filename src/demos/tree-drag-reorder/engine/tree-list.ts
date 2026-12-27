@@ -35,6 +35,7 @@ import {
 } from '../models/tree-model';
 import { type DragCursor, dragCursor as dragCursorFor, rowCursor as rowCursorFor } from './cursors';
 import { MotionService } from './motion';
+import { TouchDrag } from './touch-drag';
 
 const ROW_HEIGHT = 32;
 const DRAG_THRESHOLD = 4;
@@ -181,6 +182,7 @@ export class TreeList {
     private ghostRun = 0;
     private suppressClickUntil = 0;
     private readonly destroyRef = inject(DestroyRef);
+    private readonly touchDrag = new TouchDrag(this.host.nativeElement, this.destroyRef);
     private readonly rowAnimations = new Map<string, Animation>();
     private lastRowSlots = new Map<string, number>();
 
@@ -439,15 +441,15 @@ export class TreeList {
     }
 
     protected onPointerDown(event: PointerEvent, row: VisibleRow): void {
-        if (event.button !== 0 && event.pointerType === 'mouse') return;
-        if (this.drag || this.pending || this.flyActive) return;
+        if (event.pointerType === 'touch' || (event.button !== 0 && event.pointerType === 'mouse')) return;
+        if (this.drag || this.pending || this.flyActive || this.touchDrag.tracking) return;
         if (row.node.draggable === false) return;
 
         const target = event.target as HTMLElement | null;
         if (!target) return;
 
         const handle = target.closest<HTMLElement>('[data-drag-handle]');
-        if (this.dragHandle() || event.pointerType === 'touch') {
+        if (this.dragHandle()) {
             if (!handle) return;
         } else if (target.closest('[data-no-drag], button, a, input')) {
             return;
@@ -467,6 +469,26 @@ export class TreeList {
         window.addEventListener('pointerup', this.onWindowPointerUp);
         window.addEventListener('pointercancel', this.onWindowPointerCancel);
         window.addEventListener('blur', this.onWindowBlur);
+    }
+
+    protected onTouchStart(event: TouchEvent, row: VisibleRow): void {
+        if (this.drag || this.pending || this.flyActive || row.node.draggable === false) return;
+        if ((event.target as Element | null)?.closest('[data-no-drag], button, a, input')) return;
+
+        this.touchDrag.start(event, {
+            start: (origin, current) => {
+                this.beginDrag(
+                    { pointerId: origin.identifier, x: origin.clientX, y: origin.clientY, row },
+                    current
+                );
+                if (this.drag) this.updateDrag(this.drag, current.clientX, current.clientY);
+            },
+            move: ({ clientX, clientY }) => {
+                if (this.drag) this.updateDrag(this.drag, clientX, clientY);
+            },
+            drop: ({ clientX, clientY }) => this.completeDrag(clientX, clientY),
+            cancel: () => this.cancelDrag(true)
+        });
     }
 
     private readonly onWindowPointerMove = (event: PointerEvent): void => {
@@ -553,7 +575,7 @@ export class TreeList {
         this.cancelDrag(true);
     };
 
-    private beginDrag(pending: PendingDrag, event: PointerEvent): void {
+    private beginDrag(pending: PendingDrag, event: Pick<PointerEvent, 'clientX' | 'clientY'>): void {
         const rows = this.visible();
         const tree = cloneNodes(this.tree());
         const roots = movingRoots(tree, this.checkedIds(), pending.row.id);
@@ -1139,6 +1161,7 @@ export class TreeList {
     }
 
     private detachWindowListeners(): void {
+        this.touchDrag.stop();
         window.removeEventListener('pointermove', this.onWindowPointerMove);
         window.removeEventListener('pointerup', this.onWindowPointerUp);
         window.removeEventListener('pointercancel', this.onWindowPointerCancel);

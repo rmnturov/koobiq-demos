@@ -40,6 +40,7 @@
                     [attr.tabindex]="row.id === tabbableId() ? 0 : -1"
                     (click)="onRowClick($event, row)"
                     (pointerdown)="onPointerDown($event, row)"
+                    (touchstart)="onTouchStart($event, row)"
                     (focus)="activeId.set(row.id)"
                 >
                     <div class="tree-row__inner kbq-text-normal">
@@ -83,10 +84,9 @@
                             </button>
                         }
 
-                        @if (dragHandle() || row.node.draggable !== false) {
+                        @if (dragHandle()) {
                             <span
                                 class="tree-row__handle"
-                                [class.tree-row__handle--touch]="!dragHandle()"
                                 [class.tree-row__handle--disabled]="row.node.draggable === false"
                                 data-drag-handle
                                 aria-hidden="true"
@@ -166,9 +166,11 @@
                         @if (checkboxes()) {
                             <span class="tree-row__checkbox tree-row__checkbox--ghost" aria-hidden="true"></span>
                         }
-                        <span class="tree-row__handle" [class.tree-row__handle--touch]="!dragHandle()" aria-hidden="true">
-                            <i kbq-icon="kbq-grip-vertical_16"></i>
-                        </span>
+                        @if (dragHandle()) {
+                            <span class="tree-row__handle" aria-hidden="true">
+                                <i kbq-icon="kbq-grip-vertical_16"></i>
+                            </span>
+                        }
                         <span class="tree-row__label-group">
                             <span class="tree-row__label">{{ g.label }}</span>
                             @if (g.note) {

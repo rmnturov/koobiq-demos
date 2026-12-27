@@ -10,6 +10,7 @@
             [style.transform]="'translate(' + tile.x + 'px, ' + tile.y + 'px)'"
             role="listitem"
             (pointerdown)="onPointerDown($event, tile)"
+            (touchstart)="onTouchStart($event, tile)"
         >
             <button
                 type="button"

@@ -13,6 +13,7 @@ import {
 
 import { type DragCursor, dragCursor as dragCursorFor } from '../engine/cursors';
 import { MotionService } from '../engine/motion';
+import { TouchDrag } from '../engine/touch-drag';
 
 export type DockMode = 'ghost' | 'skeleton' | 'empty';
 
@@ -107,6 +108,7 @@ export class Dock {
     private readonly cdr = inject(ChangeDetectorRef);
     private readonly motion = inject(MotionService);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly touchDrag = new TouchDrag(this.host.nativeElement, this.destroyRef);
     private readonly dockEl = viewChild<ElementRef<HTMLElement>>('dock');
     private readonly ghostEl = viewChild<ElementRef<HTMLElement>>('ghostEl');
 
@@ -139,14 +141,28 @@ export class Dock {
     }
 
     protected onPointerDown(event: PointerEvent, app: DockApp): void {
-        if (event.button !== 0 && event.pointerType === 'mouse') return;
-        if (this.drag || this.pending || this.flyActive) return;
+        if (event.pointerType === 'touch' || (event.button !== 0 && event.pointerType === 'mouse')) return;
+        if (this.drag || this.pending || this.flyActive || this.touchDrag.tracking) return;
         this.pending = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, id: app.id };
         this.host.nativeElement.classList.add('dock-host--pressing');
         window.addEventListener('pointermove', this.onPointerMove, { passive: false });
         window.addEventListener('pointerup', this.onPointerUp);
         window.addEventListener('pointercancel', this.onPointerCancel);
         window.addEventListener('blur', this.onWindowBlur);
+    }
+
+    protected onTouchStart(event: TouchEvent, app: DockApp): void {
+        if (this.drag || this.pending || this.flyActive) return;
+
+        this.touchDrag.start(event, {
+            start: (origin, current) => {
+                this.beginDrag({ pointerId: origin.identifier, x: origin.clientX, y: origin.clientY, id: app.id });
+                this.moveDrag(current.clientX, current.clientY);
+            },
+            move: ({ clientX, clientY }) => this.moveDrag(clientX, clientY),
+            drop: ({ clientX, clientY }) => this.complete(clientX, clientY),
+            cancel: () => this.cancel()
+        });
     }
 
     private readonly onPointerMove = (event: PointerEvent): void => {
@@ -161,13 +177,17 @@ export class Dock {
         const drag = this.drag;
         if (!drag || event.pointerId !== drag.pointerId) return;
         event.preventDefault();
-        const half = this.tileSize() / 2;
-        this.ghostPos.set({ x: event.clientX - half, y: event.clientY - half });
-        const inside = this.insideDock(event.clientX, event.clientY);
-        this.dragCursor.set(dragCursorFor(inside));
-        if (inside) this.updateSlot(event.clientX);
-        else this.indicatorSlot.set(null);
+        this.moveDrag(event.clientX, event.clientY);
     };
+
+    private moveDrag(clientX: number, clientY: number): void {
+        const half = this.tileSize() / 2;
+        this.ghostPos.set({ x: clientX - half, y: clientY - half });
+        const inside = this.insideDock(clientX, clientY);
+        this.dragCursor.set(dragCursorFor(inside));
+        if (inside) this.updateSlot(clientX);
+        else this.indicatorSlot.set(null);
+    }
 
     private readonly onPointerUp = (event: PointerEvent): void => {
         if (this.pending && event.pointerId === this.pending.pointerId) {
@@ -388,6 +408,7 @@ export class Dock {
     }
 
     private detachListeners(): void {
+        this.touchDrag.stop();
         window.removeEventListener('pointermove', this.onPointerMove);
         window.removeEventListener('pointerup', this.onPointerUp);
         window.removeEventListener('pointercancel', this.onPointerCancel);

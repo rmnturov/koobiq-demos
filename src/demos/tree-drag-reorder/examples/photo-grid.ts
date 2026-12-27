@@ -15,6 +15,7 @@ import {
 
 import { type DragCursor, dragCursor as dragCursorFor } from '../engine/cursors';
 import { MotionService } from '../engine/motion';
+import { TouchDrag } from '../engine/touch-drag';
 
 interface Photo {
     id: string;
@@ -125,6 +126,7 @@ export class PhotoGrid {
     private readonly cdr = inject(ChangeDetectorRef);
     private readonly motion = inject(MotionService);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly touchDrag = new TouchDrag(this.host.nativeElement, this.destroyRef);
     private readonly gridEl = viewChild<ElementRef<HTMLElement>>('grid');
     private readonly ghostEl = viewChild<ElementRef<HTMLElement>>('ghostEl');
 
@@ -357,14 +359,28 @@ export class PhotoGrid {
     }
 
     protected onPointerDown(event: PointerEvent, photo: Photo): void {
-        if (event.button !== 0 && event.pointerType === 'mouse') return;
-        if (this.drag || this.pending || this.flyActive) return;
+        if (event.pointerType === 'touch' || (event.button !== 0 && event.pointerType === 'mouse')) return;
+        if (this.drag || this.pending || this.flyActive || this.touchDrag.tracking) return;
         this.pending = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, id: photo.id };
         this.host.nativeElement.classList.add('photo-host--pressing');
         window.addEventListener('pointermove', this.onPointerMove, { passive: false });
         window.addEventListener('pointerup', this.onPointerUp);
         window.addEventListener('pointercancel', this.onPointerCancel);
         window.addEventListener('blur', this.onWindowBlur);
+    }
+
+    protected onTouchStart(event: TouchEvent, photo: Photo): void {
+        if (this.drag || this.pending || this.flyActive) return;
+
+        this.touchDrag.start(event, {
+            start: (origin, current) => this.beginDrag(
+                { pointerId: origin.identifier, x: origin.clientX, y: origin.clientY, id: photo.id },
+                current
+            ),
+            move: ({ clientX, clientY }) => this.moveDrag(clientX, clientY),
+            drop: ({ clientX, clientY }) => this.complete(clientX, clientY),
+            cancel: () => this.cancel()
+        });
     }
 
     private readonly onDocumentPointerDown = (event: PointerEvent): void => {
@@ -422,9 +438,7 @@ export class PhotoGrid {
         const drag = this.drag;
         if (!drag || event.pointerId !== drag.pointerId) return;
         event.preventDefault();
-        this.updateGhostPosition(event.clientX, event.clientY);
-        this.dragCursor.set(dragCursorFor(this.insideGrid(event.clientX, event.clientY)));
-        this.applySlotFromPointer(drag, event.clientX, event.clientY);
+        this.moveDrag(event.clientX, event.clientY);
     };
 
     private readonly onPointerUp = (event: PointerEvent): void => {
@@ -447,7 +461,7 @@ export class PhotoGrid {
 
     private readonly onWindowBlur = (): void => this.cancel();
 
-    private beginDrag(pending: PendingDrag, event: PointerEvent): void {
+    private beginDrag(pending: PendingDrag, event: Pick<PointerEvent, 'clientX' | 'clientY'>): void {
         const originOrder = [...this.order()];
         const selected = this.selectedIds();
         const dragIds = selected.has(pending.id)
@@ -471,16 +485,18 @@ export class PhotoGrid {
         const photo = this.photos.find((item) => item.id === pending.id) ?? null;
         const backPhotoId = dragIds.find((id) => id !== pending.id);
         this.ghost.set(photo ? { photo, backPhotoId, count: dragIds.length } : null);
-        this.ghostPos.set({ x: event.clientX - PREVIEW_WIDTH / 2, y: event.clientY - PREVIEW_HEIGHT / 2 });
-        this.dragCursor.set(dragCursorFor(this.insideGrid(event.clientX, event.clientY)));
         this.announcement.set('');
         this.host.nativeElement.classList.remove('photo-host--pressing');
         this.host.nativeElement.classList.add('photo-host--dragging');
-        this.applySlotFromPointer(drag, event.clientX, event.clientY);
+        this.moveDrag(event.clientX, event.clientY);
     }
 
-    private updateGhostPosition(clientX: number, clientY: number): void {
+    private moveDrag(clientX: number, clientY: number): void {
+        const drag = this.drag;
+        if (!drag) return;
         this.ghostPos.set({ x: clientX - PREVIEW_WIDTH / 2, y: clientY - PREVIEW_HEIGHT / 2 });
+        this.dragCursor.set(dragCursorFor(this.insideGrid(clientX, clientY)));
+        this.applySlotFromPointer(drag, clientX, clientY);
     }
 
     private applySlotFromPointer(drag: DragSession, clientX: number, clientY: number): void {
@@ -684,6 +700,7 @@ export class PhotoGrid {
     }
 
     private detachListeners(): void {
+        this.touchDrag.stop();
         window.removeEventListener('pointermove', this.onPointerMove);
         window.removeEventListener('pointerup', this.onPointerUp);
         window.removeEventListener('pointercancel', this.onPointerCancel);

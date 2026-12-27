@@ -65,7 +65,7 @@
     cursor: move;
     user-select: none;
     -webkit-user-select: none;
-    touch-action: none;
+    -webkit-touch-callout: none;
     transition:
         transform var(--dock-move-duration) var(--dock-move-easing),
         opacity var(--dock-feedback-duration) var(--dock-move-easing);

@@ -13,6 +13,7 @@
                 [attr.aria-setsize]="apps.length"
                 [attr.aria-label]="slot.label"
                 (pointerdown)="onPointerDown($event, slot)"
+                (touchstart)="onTouchStart($event, slot)"
             >
                 @if (!slot.skeleton) {
                     <span class="dock-tile__icon dock-tile__icon--{{ slot.id }}" aria-hidden="true"></span>

@@ -37,7 +37,19 @@ describe('TreeList interactions', () => {
             target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: y }));
             fixture.detectChanges();
         };
-        return { fixture, host, viewport, content, row, pointer, tree: fixture.componentInstance, nodes };
+        const touch = (target: EventTarget, type: string, y: number) => {
+            const point = { identifier: 2, clientX: 200, clientY: y } as Touch;
+            const event = new TouchEvent(type, {
+                bubbles: true,
+                cancelable: true,
+                touches: type === 'touchcancel' || type === 'touchend' ? [] : [point],
+                changedTouches: [point]
+            });
+            target.dispatchEvent(event);
+            fixture.detectChanges();
+            return event;
+        };
+        return { fixture, host, viewport, content, row, pointer, touch, tree: fixture.componentInstance, nodes };
     }
 
     it.each(['indicator', 'live'] as const)('rejects horizontal exits in %s mode', (mode) => {
@@ -229,24 +241,56 @@ describe('TreeList interactions', () => {
         expect(tree.currentTree()[3]).toEqual(nodes[1].children[0]);
     });
 
-    it.each([false, true])('reserves touch dragging for the grip (dragHandle=%s)', (dragHandle) => {
-        const { fixture, host, row } = render();
+    it.each([false, true])('lets a swipe scroll and starts a touch drag after a hold (dragHandle=%s)', (dragHandle) => {
+        vi.useFakeTimers();
+        const { fixture, host, row, touch, tree, nodes } = render();
         fixture.componentRef.setInput('dragHandle', dragHandle);
         fixture.detectChanges();
-        const touch = (type: string, y: number, target: EventTarget = window) => {
-            target.dispatchEvent(new PointerEvent(type, {
-                bubbles: true, pointerId: 2, pointerType: 'touch', clientX: 200, clientY: y
-            }));
-            fixture.detectChanges();
-        };
-        touch('pointerdown', 176, row('1.2').querySelector('.tree-row__label')!);
-        touch('pointermove', 80);
+        const label = row('1.2').querySelector('.tree-row__label')!;
+        touch(label, 'touchstart', 176);
+        expect(touch(label, 'touchmove', 80).defaultPrevented).toBe(false);
+        vi.advanceTimersByTime(300);
+        fixture.detectChanges();
         expect(host.querySelector('.drag-surface')).toBeNull();
-        touch('pointerup', 80);
-        touch('pointerdown', 176, row('1.2').querySelector('[data-drag-handle]')!);
-        touch('pointermove', 80);
+        touch(label, 'touchend', 80);
+
+        touch(label, 'touchstart', 176);
+        expect(touch(label, 'touchmove', 173).defaultPrevented).toBe(false);
+        vi.advanceTimersByTime(299);
+        fixture.detectChanges();
+        expect(host.querySelector('.drag-surface')).toBeNull();
+        vi.advanceTimersByTime(1);
+        fixture.detectChanges();
         expect(host.querySelector('.drag-surface')).not.toBeNull();
-        touch('pointercancel', 80);
+        expect(touch(label, 'touchmove', 80).defaultPrevented).toBe(true);
+        touch(label, 'touchcancel', 80);
+        expect(host.querySelector('.drag-surface')).toBeNull();
+        expect(tree.currentTree()).toEqual(nodes);
+    });
+
+    it.each([
+        { gesture: 'a hold', move: false, slot: 5 },
+        { gesture: 'a drag', move: true, slot: 7 }
+    ])('releases $gesture at the original touch point after scrolling', ({ move, slot }) => {
+        vi.useFakeTimers();
+        const { fixture, host, viewport, row, touch, tree } = render('live');
+        const nodes = Array.from({ length: 10 }, (_, index) => ({ id: String(index + 1), label: 'Item', children: [] }));
+        fixture.componentRef.setInput('nodes', nodes);
+        fixture.componentRef.setInput('showDisclosure', false);
+        fixture.detectChanges();
+
+        const source = row('6');
+        touch(source, 'touchstart', 176);
+        vi.advanceTimersByTime(300);
+        fixture.detectChanges();
+        expect(host.querySelector('.drag-surface')).not.toBeNull();
+        if (move) touch(source, 'touchmove', 144);
+
+        viewport.scrollTop = 64;
+        touch(source, 'touchend', 176);
+
+        expect(tree.currentTree()[slot].id).toBe('6');
+        expect(tree.canUndo()).toBe(move);
     });
 
     it('requires continuous hover to expand and restores the collapsed branch on Escape', () => {
