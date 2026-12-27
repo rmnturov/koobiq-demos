@@ -17,12 +17,12 @@ describe('tree drag reorder demo', () => {
 
     it('renders the comparison, tree scenarios and Figma examples', async () => {
         const { root } = await render();
-        expect(root.querySelectorAll('app-tree-list')).toHaveLength(19);
+        expect(root.querySelectorAll('app-tree-list')).toHaveLength(20);
         expect(root.querySelectorAll('.card--cursors app-tree-list')).toHaveLength(4);
         expect(root.querySelectorAll('.card--cursors app-tree-list.tree-host--live')).toHaveLength(2);
         expect(root.querySelectorAll('app-dock')).toHaveLength(3);
         expect(root.querySelectorAll('app-photo-grid .photo-tile')).toHaveLength(5);
-        expect(root.querySelectorAll('.compare > .panel')).toHaveLength(14);
+        expect(root.querySelectorAll('.compare > .panel')).toHaveLength(18);
         const scrollCard = root.querySelector('section[aria-label="Прокрутка при перемещении"]')!;
         expect(scrollCard.querySelectorAll('kbq-scrollbar.scroll-example')).toHaveLength(2);
         const collapsedCard = root.querySelector('section[aria-label="Другой родитель и свёрнутый узел"]')!;
@@ -36,7 +36,7 @@ describe('tree drag reorder demo', () => {
         expect(root.querySelectorAll('kbq-markdown').length).toBeGreaterThan(0);
         expect(root.textContent?.match(/Токены движения/g)).toHaveLength(1);
         const viewers = root.querySelectorAll('.example-viewer');
-        expect(viewers).toHaveLength(23);
+        expect(viewers).toHaveLength(24);
         for (const viewer of viewers) {
             const buttons = viewer.querySelectorAll<HTMLButtonElement>('.example-viewer__footer button[kbq-button]');
             expect(Array.from(buttons, (button) => button.textContent?.trim())).toEqual(['Отменить', 'Сбросить']);
@@ -44,9 +44,13 @@ describe('tree drag reorder demo', () => {
         }
     });
 
-    it('uses the same people in each cursor example', async () => {
+    it('compares indicator and live previews in both cursor scenarios with the same people', async () => {
         const { root } = await render();
         const examples = Array.from(root.querySelectorAll('.card--cursors app-tree-list'));
+        expect(examples.map((example) => [
+            example.classList.contains('tree-host--live'),
+            !!example.querySelector('[data-drag-handle]')
+        ])).toEqual([[false, false], [true, false], [false, true], [true, true]]);
         const names = (example: Element) => Array.from(
             example.querySelectorAll('.tree-row__label'),
             (row) => row.textContent?.trim()

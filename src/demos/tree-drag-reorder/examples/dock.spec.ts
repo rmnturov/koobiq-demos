@@ -1,10 +1,46 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { MotionService } from '../engine/motion';
 import { Dock } from './dock';
 
 describe('Dock insertion indicator', () => {
+    it.each(['empty', 'skeleton'] as const)('commits a short touch drag into a new slot in %s mode', (mode) => {
+        vi.useFakeTimers();
+        try {
+            TestBed.configureTestingModule({
+                providers: [{ provide: MotionService, useValue: { reduced: true } }]
+            });
+            const fixture = TestBed.createComponent(Dock);
+            fixture.componentRef.setInput('mode', mode);
+            fixture.detectChanges();
+            const dock = fixture.nativeElement.querySelector('.dock') as HTMLElement;
+            const tile = dock.querySelector<HTMLElement>('.dock-tile')!;
+            dock.getBoundingClientRect = () => new DOMRect(0, 0, 306, 84);
+            const touch = (type: string, clientX: number) => {
+                const point = { identifier: 1, clientX, clientY: 40 } as Touch;
+                tile.dispatchEvent(new TouchEvent(type, {
+                    bubbles: true,
+                    cancelable: true,
+                    touches: type === 'touchend' ? [] : [point],
+                    changedTouches: [point]
+                }));
+                fixture.detectChanges();
+            };
+
+            touch('touchstart', 73);
+            vi.advanceTimersByTime(300);
+            fixture.detectChanges();
+            touch('touchmove', 80);
+            expect(tile.getAttribute('aria-posinset')).toBe('2');
+            touch('touchend', 80);
+            expect(tile.getAttribute('aria-posinset')).toBe('2');
+            expect(fixture.componentInstance.canUndo()).toBe(true);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it.each([306, 254])('maps both end gaps to the correct order at width %i', (width) => {
         TestBed.configureTestingModule({
             providers: [{ provide: MotionService, useValue: { reduced: true } }]

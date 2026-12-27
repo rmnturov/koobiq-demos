@@ -323,12 +323,17 @@ function descendantIdsFromRows(rows: readonly VisibleRow[], rootIds: ReadonlySet
     return result;
 }
 
+export type InsideDropPosition = 'first' | 'alphabetical' | 'last';
+
+const compareLabels = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' }).compare;
+
 /** Moves the subtrees of `rootIds` according to an already validated drop target. */
 export function applyIndicatorDrop(
     nodes: readonly TreeNode[],
     rootIds: ReadonlySet<string>,
     target: DropTarget,
-    allowLeafContainer: boolean
+    allowLeafContainer: boolean,
+    insidePosition: InsideDropPosition = 'first'
 ): TreeNode[] {
     if (target.invalid) return cloneNodes(nodes);
 
@@ -348,7 +353,10 @@ export function applyIndicatorDrop(
             return cloneNodes(nodes);
         }
         if (container.collapsed) container.collapsed = false;
-        insert(container.children, 0);
+        insert(container.children, insidePosition === 'first' ? 0 : container.children.length);
+        if (insidePosition === 'alphabetical') {
+            container.children.sort((left, right) => compareLabels(left.label, right.label));
+        }
         return tree;
     }
 

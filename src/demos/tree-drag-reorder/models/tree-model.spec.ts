@@ -125,6 +125,35 @@ describe('tree-model', () => {
         expect(target).toMatchObject({ op: 'inside', invalid: false, convertLeaf: true });
     });
 
+    it.each([
+        ['first', ['notes', 'archive', 'drafts']],
+        ['alphabetical', ['archive', 'notes', 'drafts']],
+        ['last', ['archive', 'drafts', 'notes']]
+    ] as const)('uses the %s rule only when the drop specifies the parent', (position, expected) => {
+        const nodes = [
+            {
+                id: 'documents',
+                label: 'Документы',
+                children: [
+                    { id: 'archive', label: 'Архив', children: [] },
+                    { id: 'drafts', label: 'Черновики', children: [] }
+                ]
+            },
+            { id: 'notes', label: 'Заметки', children: [] }
+        ];
+        const rows = visibleRows(nodes);
+        const roots = new Set(['notes']);
+        const options = { allowLeafContainer: false, rowHeight: 32 };
+
+        const inside = resolveIndicatorTarget(rows, roots, 'documents', 16, options)!;
+        const inserted = applyIndicatorDrop(nodes, roots, inside, false, position);
+        expect(inserted[0].children.map((node) => node.id)).toEqual(expected);
+
+        const before = resolveIndicatorTarget(rows, roots, 'archive', 2, options)!;
+        const exact = applyIndicatorDrop(nodes, roots, before, false, position);
+        expect(exact[0].children.map((node) => node.id)).toEqual(['notes', 'archive', 'drafts']);
+    });
+
     it('drops before, after and inside with the same rules as the indicator', () => {
         const tree = figmaTree();
         const before = applyIndicatorDrop(tree, new Set(['1.2']), {

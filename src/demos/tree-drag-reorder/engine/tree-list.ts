@@ -12,10 +12,12 @@ import {
     signal,
     viewChild
 } from '@angular/core';
+import { KbqPseudoCheckbox } from '@koobiq/components/core';
 import { KbqIconModule } from '@koobiq/components/icon';
 
 import {
     type DropTarget,
+    type InsideDropPosition,
     type TreeNode,
     type VisibleRow,
     applyIndicatorDrop,
@@ -27,6 +29,7 @@ import {
     insertAtFlatSlot,
     liveInsertionParent,
     movingRoots,
+    pathTo,
     pluralItems,
     resolveIndicatorTarget,
     subtreeEnd,
@@ -38,6 +41,9 @@ import { MotionService } from './motion';
 import { TouchDrag } from './touch-drag';
 
 const ROW_HEIGHT = 32;
+const DISCLOSURE_INSET = 12;
+const DISCLOSURE_WIDTH = 16;
+const NESTED_ROW_INSET = 2;
 const DRAG_THRESHOLD = 4;
 const AUTO_EXPAND_DELAY = 500;
 const AUTO_SCROLL_EDGE = 40;
@@ -53,10 +59,11 @@ interface GhostChip {
 interface GhostRow {
     kind: 'row';
     label: string;
-    note?: string;
+    rows: readonly VisibleRow[];
     depth: number;
     width: number;
-    hasChildren: boolean;
+    primaryRowOffset: number;
+    primaryDepthOffset: number;
     count: number;
 }
 
@@ -73,9 +80,11 @@ interface DragSession {
     pointerId: number;
     mode: 'indicator' | 'live';
     startX: number;
-    startY: number;
     primaryId: string;
     startDepth: number;
+    primarySlotOffset: number;
+    primaryDepthOffset: number;
+    originScrollTop: number;
     originTree: TreeNode[];
     movingRootIds: Set<string>;
     movingNodes: TreeNode[];
@@ -97,7 +106,7 @@ interface DragSession {
 
 @Component({
     selector: 'app-tree-list',
-    imports: [KbqIconModule],
+    imports: [KbqIconModule, KbqPseudoCheckbox],
     templateUrl: './tree-list.html',
     styleUrl: './tree-list.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -120,6 +129,7 @@ export class TreeList {
     readonly checkboxes = input(false);
     readonly selectable = input(true);
     readonly allowLeafContainer = input(false);
+    readonly insideDropPosition = input<InsideDropPosition>('first');
     readonly autoScroll = input(false);
     readonly maxHeight = input<number | null>(null);
     readonly scrollContainer = input<HTMLElement | null>(null);
@@ -301,7 +311,12 @@ export class TreeList {
 
     protected indicatorLeft(depth: number): number {
         if (!this.showDisclosure()) return 0;
-        return 12 + depth * this.indent();
+        return DISCLOSURE_INSET + this.contentIndent(depth);
+    }
+
+    protected contentIndent(depth: number): number {
+        // KbqTreeNodePadding compensates for the 2px row border at the root level only.
+        return depth > 0 ? depth * this.indent() + NESTED_ROW_INSET : 0;
     }
 
     protected isSelected(row: VisibleRow): boolean {
@@ -597,9 +612,11 @@ export class TreeList {
             pointerId: pending.pointerId,
             mode: this.mode(),
             startX: pending.x,
-            startY: pending.y,
             primaryId: pending.row.id,
             startDepth: pending.row.depth,
+            primarySlotOffset: 0,
+            primaryDepthOffset: 0,
+            originScrollTop: viewport.scrollTop,
             originTree: tree,
             movingRootIds: roots,
             movingNodes: moving,
@@ -628,28 +645,32 @@ export class TreeList {
         window.addEventListener('keydown', this.onWindowKeydown, true);
 
         if (drag.mode === 'live') {
-            const originalSlots = new Map(rows.map((row) => [row.id, row.slot]));
-            const primarySlot = pending.row.slot;
-            const initialSlot = restRows.filter((row) => (originalSlots.get(row.id) ?? 0) < primarySlot).length;
-            const initialDepth = this.showDisclosure() ? pending.row.depth : 0;
+            const placeholders = visibleSubtreeIds(rows, roots);
+            const initialSlot = rows.slice(0, pending.row.slot).filter((row) => !placeholders.has(row.id)).length;
+            const rootId = pathTo(tree, pending.row.id)?.find((id) => roots.has(id)) ?? pending.row.id;
+            const root = rows.find((row) => row.id === rootId) ?? pending.row;
+            const initialDepth = this.showDisclosure() ? root.depth : 0;
+            const primaryDepth = this.showDisclosure() ? pending.row.depth : 0;
+            drag.startDepth = initialDepth;
+            drag.primarySlotOffset = pending.row.slot - initialSlot;
+            drag.primaryDepthOffset = primaryDepth - initialDepth;
             drag.lastSlot = initialSlot;
             drag.lastDepth = initialDepth;
 
-            const previewTree = insertAtFlatSlot(rest, restRows, moving, initialSlot, initialDepth);
-            this.tree.set(previewTree);
-            this.placeholderIds.set(
-                visibleSubtreeIds(visibleRows(previewTree), new Set(moving.map((node) => node.id)))
-            );
+            this.placeholderIds.set(placeholders);
             this.sourceIds.set(new Set());
-            const initialShift = this.showDisclosure() ? initialDepth * this.indent() : 0;
+            const ghostRows = roots.size === 1 ? rows.slice(root.slot, subtreeEnd(rows, root.slot)) : [pending.row];
+            const firstRow = ghostRows[0];
+            const depth = this.showDisclosure() ? firstRow.depth : 0;
             this.ghost.set({
                 kind: 'row',
                 label: pending.row.label,
-                note: pending.row.node.note,
-                depth: initialDepth,
-                hasChildren: pending.row.hasChildren,
+                rows: ghostRows,
+                depth,
+                primaryRowOffset: pending.row.slot - firstRow.slot,
+                primaryDepthOffset: primaryDepth - depth,
                 count: moving.length,
-                width: Math.max(0, drag.contentWidth - initialShift)
+                width: Math.max(0, drag.contentWidth - this.contentIndent(depth))
             });
         } else {
             this.sourceIds.set(visibleSubtreeIds(rows, roots));
@@ -678,11 +699,14 @@ export class TreeList {
             drag.contentWidth = contentRect.width;
             const top = clientY - drag.grabOffsetY;
             const current = this.ghost();
-            const depth = current && current.kind === 'row' ? current.depth : 0;
-            const shift = this.showDisclosure() ? depth * this.indent() : 0;
+            if (current?.kind !== 'row') return;
+            const shift = this.showDisclosure() ? this.contentIndent(current.depth) : 0;
             const width = Math.max(0, drag.contentWidth - shift);
-            this.ghostPos.set({ x: drag.contentLeft + shift, y: Math.max(viewportRect.top - 4, top) });
-            if (current && current.kind === 'row' && current.width !== width) {
+            this.ghostPos.set({
+                x: drag.contentLeft + shift,
+                y: Math.max(viewportRect.top - 4, top) - current.primaryRowOffset * ROW_HEIGHT
+            });
+            if (current.width !== width) {
                 this.ghost.set({ ...current, width });
             }
         } else {
@@ -699,7 +723,8 @@ export class TreeList {
         contentRect: DOMRect
     ): void {
         if (drag.mode === 'live') {
-            this.updateDragCursor(this.refreshLiveTarget(drag, clientX, clientY - contentRect.top - drag.grabOffsetY));
+            const groupY = clientY - contentRect.top - drag.grabOffsetY - drag.primarySlotOffset * ROW_HEIGHT;
+            this.updateDragCursor(this.refreshLiveTarget(drag, clientX, groupY));
             return;
         }
 
@@ -737,8 +762,7 @@ export class TreeList {
             rowHeight: ROW_HEIGHT
         });
 
-        if (!target) {
-            // Hovering the dragged row itself is a no-op, not an invalid drop zone.
+        if (!target || (!target.invalid && this.isUnchangedIndicatorDrop(drag, target))) {
             this.setDropTarget(null);
             this.updateDragCursor(true);
             return;
@@ -762,13 +786,23 @@ export class TreeList {
         }
     }
 
+    private isUnchangedIndicatorDrop(drag: DragSession, target: DropTarget): boolean {
+        return JSON.stringify(this.indicatorDropResult(drag, target)) === JSON.stringify(this.tree());
+    }
+
+    private indicatorDropResult(drag: DragSession, target: DropTarget): TreeNode[] {
+        return applyIndicatorDrop(
+            this.tree(), drag.movingRootIds, target, this.allowLeafContainer(), this.insideDropPosition()
+        );
+    }
+
     private expandOnDisclosure(clientX: number, yContent: number, rows: VisibleRow[], contentRect: DOMRect): boolean {
         for (const row of rows) {
             if (!row.collapsed || !row.hasChildren) continue;
             const top = row.slot * ROW_HEIGHT;
             if (yContent < top || yContent >= top + ROW_HEIGHT) continue;
-            const left = contentRect.left + 12 + row.depth * this.indent();
-            if (clientX >= left && clientX <= left + 24) {
+            const left = contentRect.left + this.indicatorLeft(row.depth);
+            if (clientX >= left && clientX <= left + DISCLOSURE_WIDTH) {
                 this.expandNode(row.id);
                 return true;
             }
@@ -787,11 +821,14 @@ export class TreeList {
 
         slot = Math.min(drag.restRows.length, Math.max(0, slot));
 
-        let depth = 0;
-        if (this.showDisclosure()) {
-            const requested = drag.startDepth + Math.round((clientX - drag.startX) / this.indent());
-            depth = clampDepth(drag.restRows, slot, requested);
+        const requestedDepth = this.showDisclosure()
+            ? drag.startDepth + Math.round((clientX - drag.startX) / this.indent())
+            : 0;
+        if (drag.lastSlot === slot && drag.lastDepth === requestedDepth) {
+            this.setDropTarget(null);
+            return true;
         }
+        const depth = this.showDisclosure() ? clampDepth(drag.restRows, slot, requestedDepth) : 0;
 
         const parent = liveInsertionParent(drag.restRows, slot, depth);
         if (parent && (parent.node.blockInside || parent.node.blockDrop)) {
@@ -819,8 +856,9 @@ export class TreeList {
         );
 
         const ghost = this.ghost();
-        if (ghost && ghost.kind === 'row' && ghost.depth !== depth) {
-            this.ghost.set({ ...ghost, depth });
+        if (ghost?.kind === 'row') {
+            const ghostDepth = depth + drag.primaryDepthOffset - ghost.primaryDepthOffset;
+            if (ghost.depth !== ghostDepth) this.ghost.set({ ...ghost, depth: ghostDepth });
         }
 
         this.announcement.set('');
@@ -949,8 +987,12 @@ export class TreeList {
                 return;
             }
 
-            const nextTree = applyIndicatorDrop(this.tree(), drag.movingRootIds, target, this.allowLeafContainer());
+            const nextTree = this.indicatorDropResult(drag, target);
             const nextRows = visibleRows(nextTree);
+            const primaryId = drag.primaryId;
+            const landingSlot = target.op === 'inside'
+                ? (nextRows.find((row) => row.id === primaryId)?.slot ?? target.slot)
+                : target.slot;
 
             const unchanged = JSON.stringify(drag.originTree) === JSON.stringify(nextTree);
             if (!unchanged) {
@@ -967,11 +1009,10 @@ export class TreeList {
                 x: (rect?.left ?? 0) + this.indicatorLeft(target.depth),
                 y:
                     (rect?.top ?? viewportRect?.top ?? 0) +
-                    target.slot * ROW_HEIGHT -
+                    landingSlot * ROW_HEIGHT -
                     (ghostRect?.height ?? 0) / 2
             };
 
-            const primaryId = drag.primaryId;
             const label = this.ghost()?.label ?? '';
             this.endDragCommon(drag);
 
@@ -991,12 +1032,14 @@ export class TreeList {
         const label = this.ghost()?.label ?? '';
         const content = this.contentEl()?.nativeElement;
         const contentRect = content?.getBoundingClientRect();
-        const landingRow = this.visible().find((row) => row.id === primaryId);
+        const ghost = this.ghost();
+        const landingId = ghost?.kind === 'row' ? ghost.rows[0].id : primaryId;
+        const landingRow = this.visible().find((row) => row.id === landingId);
         const from = { ...this.ghostPos() };
         const to =
             contentRect && viewportRect && landingRow
                 ? {
-                      x: contentRect.left + (this.showDisclosure() ? landingRow.depth * this.indent() : 0),
+                      x: contentRect.left + (this.showDisclosure() ? this.contentIndent(landingRow.depth) : 0),
                       y: contentRect.top + landingRow.slot * ROW_HEIGHT
                   }
                 : from;
@@ -1040,18 +1083,20 @@ export class TreeList {
 
         // Also restore any branches expanded while hovering in indicator mode.
         this.tree.set(cloneNodes(drag.originTree));
+        if (viewport) viewport.scrollTop = drag.originScrollTop;
         if (wasLive) this.placeholderIds.set(visibleSubtreeIds(this.visible(), drag.movingRootIds));
 
         const ghost = this.ghost();
         const isChip = ghost?.kind === 'chip';
         const content = this.contentEl()?.nativeElement;
         const contentRect = content?.getBoundingClientRect();
-        const originRow = this.visible().find((row) => row.id === primaryId);
-        const shift = !isChip && this.showDisclosure() && originRow ? originRow.depth * this.indent() : 0;
+        const originId = ghost?.kind === 'row' ? ghost.rows[0].id : primaryId;
+        const originRow = this.visible().find((row) => row.id === originId);
+        const shift = !isChip && this.showDisclosure() && originRow ? this.contentIndent(originRow.depth) : 0;
         const to =
             contentRect && viewportRect && originRow
                 ? {
-                      x: contentRect.left + shift + (isChip ? 12 : 0),
+                      x: contentRect.left + shift + (isChip ? DISCLOSURE_INSET : 0),
                       y: contentRect.top + originRow.slot * ROW_HEIGHT
                   }
                 : { x: drag.contentLeft, y: viewportRect?.top ?? 0 };

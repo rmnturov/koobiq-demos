@@ -4,6 +4,16 @@
         <kbq-markdown class="hero__lead" [markdownText]="copy.heroLead" />
     </header>
 
+    <nav class="contents" aria-labelledby="contents-title">
+        <h2 class="kbq-subheading" id="contents-title">Оглавление</h2>
+        <ul class="contents__links">
+            <li><a kbqLink [href]="pageUrl + '#compare-title'">Индикатор вставки или живая перестановка</a></li>
+            <li><a kbqLink [href]="pageUrl + '#tree-examples-title'">Сценарии из спецификации дерева</a></li>
+            <li><a kbqLink [href]="pageUrl + '#dnd-examples-title'">Другие интерактивные примеры</a></li>
+            <li><a kbqLink [href]="pageUrl + '#reference-title'">Курсоры, отмена и движение</a></li>
+        </ul>
+    </nav>
+
     <section class="section" aria-labelledby="compare-title">
         <header class="section__head">
             <h2 class="kbq-title" id="compare-title">Индикатор вставки или живая перестановка</h2>
@@ -12,8 +22,8 @@
         </header>
 
         <div class="compare">
-            <section class="panel" aria-label="Индикатор вставки">
-                <kbq-markdown [markdownText]="compareText.atlassian" />
+            <section class="panel" aria-labelledby="compare-indicator-label">
+                <h3 class="cursor-lists__label kbq-text-compact" id="compare-indicator-label">Индикатор вставки</h3>
                 <div class="example-viewer">
                     <div class="example-viewer__example example-viewer__example--tree">
                         <app-tree-list
@@ -28,8 +38,8 @@
                 </div>
             </section>
 
-            <section class="panel" aria-label="Живая перестановка">
-                <kbq-markdown [markdownText]="compareText.vercel" />
+            <section class="panel" aria-labelledby="compare-live-label">
+                <h3 class="cursor-lists__label kbq-text-compact" id="compare-live-label">Живая перестановка</h3>
                 <div class="example-viewer">
                     <div class="example-viewer__example example-viewer__example--tree">
                         <app-tree-list
@@ -89,6 +99,31 @@
                             </div>
                         </div>
                     }
+                </div>
+            </section>
+
+            <section class="card" aria-label="Позиция при вставке внутрь узла">
+                <kbq-markdown [markdownText]="cardText.placement" />
+                <div class="example-viewer">
+                    <div class="example-viewer__example example-viewer__example--tree placement-example">
+                        <kbq-button-toggle-group
+                            aria-label="Позиция при вставке внутрь узла"
+                            [value]="insideDropPosition()"
+                            (change)="insideDropPosition.set($event.value)"
+                        >
+                            <kbq-button-toggle value="first">В начало</kbq-button-toggle>
+                            <kbq-button-toggle value="alphabetical">По алфавиту</kbq-button-toggle>
+                            <kbq-button-toggle value="last">В конец</kbq-button-toggle>
+                        </kbq-button-toggle-group>
+                        <app-tree-list
+                            #placementTree
+                            [nodes]="placementNodes"
+                            [highlightDropZones]="highlightDropZones()"
+                            [insideDropPosition]="insideDropPosition()"
+                            ariaLabel="Дерево для сравнения правил вставки"
+                        />
+                    </div>
+                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: placementTree }" />
                 </div>
             </section>
 
@@ -270,80 +305,32 @@
             <section class="card card--cursors" aria-label="Курсор: без ручки и с ручкой">
                 <kbq-markdown [markdownText]="cardText.cursors" />
                 <div class="cursor-lists">
-                    <div class="cursor-lists__item">
-                        <span class="cursor-lists__label kbq-text-compact"
-                            >Без ручки · pointer · живая перестановка</span
-                        >
-                        <div class="example-viewer">
-                            <div class="example-viewer__example example-viewer__example--tree">
-                                <app-tree-list
-                                    #peopleList
-                                    [nodes]="peopleNodes"
-                                    mode="live"
-                                    [showDisclosure]="false"
-                                    ariaLabel="Список без ручки перетаскивания"
-                                />
+                    @for (withHandle of [false, true]; track withHandle) {
+                        <div class="cursor-lists__row">
+                            <h4 class="kbq-text-medium">{{ withHandle ? 'С ручкой' : 'Без ручки' }}</h4>
+                            <div class="compare">
+                                @for (variant of treeVariants; track variant.mode) {
+                                    @let label = variant.mode === 'indicator' ? 'Индикатор вставки' : 'Живое превью';
+                                    <div class="panel">
+                                        <span class="cursor-lists__label kbq-text-compact">{{ label }}</span>
+                                        <div class="example-viewer">
+                                            <div class="example-viewer__example example-viewer__example--tree">
+                                                <app-tree-list
+                                                    #cursorTree
+                                                    [nodes]="peopleNodes"
+                                                    [mode]="variant.mode"
+                                                    [showDisclosure]="false"
+                                                    [dragHandle]="withHandle"
+                                                    ariaLabel="{{ withHandle ? 'С ручкой' : 'Без ручки' }} · {{ label }}"
+                                                />
+                                            </div>
+                                            <ng-container *ngTemplateOutlet="footer; context: { $implicit: cursorTree }" />
+                                        </div>
+                                    </div>
+                                }
                             </div>
-                            <ng-container *ngTemplateOutlet="footer; context: { $implicit: peopleList }" />
                         </div>
-                    </div>
-                    <div class="cursor-lists__item">
-                        <span class="cursor-lists__label kbq-text-compact"
-                            >С ручкой · grab · живая перестановка</span
-                        >
-                        <div class="example-viewer">
-                            <div class="example-viewer__example example-viewer__example--tree">
-                                <app-tree-list
-                                    #handleList
-                                    [nodes]="peopleNodes"
-                                    mode="live"
-                                    [showDisclosure]="false"
-                                    [dragHandle]="true"
-                                    ariaLabel="Список с ручкой перетаскивания"
-                                />
-                            </div>
-                            <ng-container *ngTemplateOutlet="footer; context: { $implicit: handleList }" />
-                        </div>
-                    </div>
-                    <div class="cursor-lists__item">
-                        <span class="cursor-lists__label kbq-text-compact"
-                            >Без ручки · pointer · индикатор вставки</span
-                        >
-                        <div class="example-viewer">
-                            <div class="example-viewer__example example-viewer__example--tree">
-                                <app-tree-list
-                                    #peopleIndicatorList
-                                    [nodes]="peopleNodes"
-                                    mode="indicator"
-                                    [showDisclosure]="false"
-                                    ariaLabel="Список без ручки с индикатором вставки"
-                                />
-                            </div>
-                            <ng-container
-                                *ngTemplateOutlet="footer; context: { $implicit: peopleIndicatorList }"
-                            />
-                        </div>
-                    </div>
-                    <div class="cursor-lists__item">
-                        <span class="cursor-lists__label kbq-text-compact"
-                            >С ручкой · grab · индикатор вставки</span
-                        >
-                        <div class="example-viewer">
-                            <div class="example-viewer__example example-viewer__example--tree">
-                                <app-tree-list
-                                    #handleIndicatorList
-                                    [nodes]="peopleNodes"
-                                    mode="indicator"
-                                    [showDisclosure]="false"
-                                    [dragHandle]="true"
-                                    ariaLabel="Список с ручкой и индикатором вставки"
-                                />
-                            </div>
-                            <ng-container
-                                *ngTemplateOutlet="footer; context: { $implicit: handleIndicatorList }"
-                            />
-                        </div>
-                    </div>
+                    }
                 </div>
             </section>
         </div>

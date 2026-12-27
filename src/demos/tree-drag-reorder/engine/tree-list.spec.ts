@@ -91,6 +91,46 @@ describe('TreeList interactions', () => {
         expect(tree.currentTree()[0].children.map((node) => node.id)).toEqual(['1.1.1', '1.1', '1.2']);
     });
 
+    it.each([
+        { id: '6', start: 176, sameGaps: [156], movedGap: 124 },
+        { id: '3', start: 80, sameGaps: [60, 98], movedGap: 124 }
+    ])('hides the indicator at gaps that leave flat row $id in place', ({ id, start, sameGaps, movedGap }) => {
+        const { fixture, host, row, pointer, tree } = render();
+        const nodes = Array.from({ length: 6 }, (_, index) => ({ id: String(index + 1), label: 'Item', children: [] }));
+        fixture.componentRef.setInput('nodes', nodes);
+        fixture.componentRef.setInput('showDisclosure', false);
+        fixture.detectChanges();
+
+        pointer('pointerdown', start, 200, row(id));
+        pointer('pointermove', movedGap);
+        expect(host.querySelector('.tree-indicator')).not.toBeNull();
+        for (const gap of sameGaps) {
+            pointer('pointermove', gap);
+            expect(host.querySelector('.tree-indicator')).toBeNull();
+            expect(host.querySelector<HTMLElement>('.drag-surface')?.style.cursor).toBe('grabbing');
+        }
+        pointer('pointerup', sameGaps[0]);
+        expect(tree.currentTree()).toEqual(nodes);
+        expect(tree.canUndo()).toBe(false);
+    });
+
+    it.each([true, false])('shows a group insertion only when it changes the order (contiguous=%s)', (contiguous) => {
+        const { fixture, host, row, pointer } = render();
+        const ids = ['1', '2', '3', '4'];
+        const selected = ['2', contiguous ? '3' : '4'];
+        fixture.componentRef.setInput('nodes', ids.map((id) => ({
+            id, label: id, children: [], checked: selected.includes(id)
+        })));
+        fixture.componentRef.setInput('showDisclosure', false);
+        fixture.componentRef.setInput('checkboxes', true);
+        fixture.detectChanges();
+
+        pointer('pointerdown', 48, 200, row('2'));
+        pointer('pointermove', 28);
+        expect(!!host.querySelector('.tree-indicator')).toBe(!contiguous);
+        pointer('pointercancel', 28);
+    });
+
     it('outlines the visible subtree and uses the insertion line at its upper edge', () => {
         const { fixture, host, row, pointer } = render();
         fixture.componentRef.setInput('highlightDropZones', true);
@@ -131,7 +171,7 @@ describe('TreeList interactions', () => {
         const { row, pointer, tree, nodes, host } = render('live');
         pointer('pointerdown', 90, 200, row('1.1.1'));
         pointer('pointermove', 95);
-        expect(host.querySelector<HTMLElement>('.drag-ghost')!.style.width).toBe('296px');
+        expect(host.querySelector<HTMLElement>('.drag-ghost')!.style.width).toBe('294px');
         pointer('pointerup', 95);
         expect(tree.currentTree()).toEqual(nodes);
         expect(tree.canUndo()).toBe(false);
@@ -214,10 +254,16 @@ describe('TreeList interactions', () => {
     });
 
     it('moves a branch and its descendants together in the live preview', () => {
-        const { row, pointer, tree } = render('live');
+        const { host, row, pointer, tree } = render('live');
         const branch = tree.currentTree()[0].children[0];
         pointer('pointerdown', 48, 200, row('1.1'));
         pointer('pointermove', 304, 188);
+        const previewLabels = Array.from(
+            host.querySelectorAll('.drag-ghost .tree-row__label'),
+            (label) => label.textContent?.trim()
+        );
+        expect(previewLabels).toEqual(['Item 1.1', 'Item 1.1.1', 'Item 1.1.2', 'Item 1.1.3']);
+        expect(host.querySelectorAll('.tree-row--placeholder')).toHaveLength(4);
         expect(tree.currentTree().map((node) => node.id)).toEqual(['1', '2', '1.1']);
         expect(tree.currentTree()[2]).toEqual(branch);
         pointer('pointerup', 304, 188);
@@ -239,6 +285,25 @@ describe('TreeList interactions', () => {
         expect(tree.currentTree().map((node) => node.id)).toEqual(['1', '2', '1.2', '2.1']);
         pointer('pointerup', 304, 188);
         expect(tree.currentTree()[3]).toEqual(nodes[1].children[0]);
+    });
+
+    it('keeps checked rows in place when the last checked row is grabbed without changing its target', () => {
+        const { fixture, row, pointer, tree } = render('live');
+        const nodes = Array.from({ length: 10 }, (_, index) => ({
+            id: String(index + 1),
+            label: 'Item',
+            children: [],
+            checked: [1, 3, 5].includes(index)
+        }));
+        fixture.componentRef.setInput('nodes', nodes);
+        fixture.componentRef.setInput('checkboxes', true);
+        fixture.detectChanges();
+
+        pointer('pointerdown', 176, 200, row('6'));
+        pointer('pointermove', 176, 205);
+        expect(tree.currentTree()).toEqual(nodes);
+        pointer('pointerup', 176, 205);
+        expect(tree.canUndo()).toBe(false);
     });
 
     it.each([false, true])('lets a swipe scroll and starts a touch drag after a hold (dragHandle=%s)', (dragHandle) => {
@@ -313,10 +378,13 @@ describe('TreeList interactions', () => {
         expect(tree.currentTree()).toEqual(nodes);
     });
 
-    it('does not record a move when the only child is dropped back into its parent', () => {
-        const { row, pointer, tree, nodes } = render();
+    it.each([true, false])('hides an unchanged drop inside the parent (subtree highlighting=%s)', (highlight) => {
+        const { fixture, host, row, pointer, tree, nodes } = render();
+        fixture.componentRef.setInput('highlightDropZones', highlight);
+        fixture.detectChanges();
         pointer('pointerdown', 240, 200, row('2.1'));
         pointer('pointermove', 208);
+        expect(host.querySelector('.tree-row--inside, .tree-drop-subtree')).toBeNull();
         pointer('pointerup', 208);
         expect(tree.currentTree()).toEqual(nodes);
         expect(tree.canUndo()).toBe(false);
@@ -410,6 +478,21 @@ describe('TreeList interactions', () => {
         expect(tree.currentTree()[3].id).toBe('6');
     });
 
+    it.each(['indicator', 'live'] as const)('restores the scroll position and focus after cancelling a %s drag', (mode) => {
+        vi.useFakeTimers();
+        const { fixture, viewport, row, pointer } = render(mode);
+        viewport.scrollTop = 32;
+        pointer('pointerdown', 144, 200, row('1.2'));
+        pointer('pointermove', 208);
+        viewport.scrollTop = 224;
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        fixture.detectChanges();
+        vi.advanceTimersByTime(0);
+
+        expect(viewport.scrollTop).toBe(32);
+        expect(document.activeElement).toBe(row('1.2'));
+    });
+
     function renderAnimated(mode: 'indicator' | 'live', reduced = false) {
         const fly = vi.fn(() => Promise.resolve());
         const view = render(mode, false, {
@@ -459,7 +542,7 @@ describe('TreeList interactions', () => {
         expect(row('1.1.1').classList).toContain('tree-row--placeholder');
         pointer('pointerup', 124);
         expect(fly).toHaveBeenCalledWith(
-            expect.anything(), { x: 124, y: 108 }, { x: 124, y: 96 }, expect.anything()
+            expect.anything(), { x: 126, y: 108 }, { x: 126, y: 96 }, expect.anything()
         );
         await Promise.resolve();
         fixture.detectChanges();

@@ -45,7 +45,7 @@
                 >
                     <div class="tree-row__inner kbq-text-normal">
                         @if (showDisclosure()) {
-                            <span class="tree-row__indent" [style.width.px]="row.depth * indent()"></span>
+                            <span class="tree-row__indent" [style.width.px]="contentIndent(row.depth)" aria-hidden="true"></span>
                             <button
                                 class="tree-row__toggle"
                                 type="button"
@@ -78,9 +78,7 @@
                                 [attr.aria-label]="'Выбрать ' + row.label"
                                 (click)="toggleChecked($event, row)"
                             >
-                                @if (checkedIds().has(row.id)) {
-                                    <i kbq-icon="kbq-check-s_16"></i>
-                                }
+                                <kbq-pseudo-checkbox [state]="checkedIds().has(row.id)" aria-hidden="true" />
                             </button>
                         }
 
@@ -158,30 +156,49 @@
                     <div class="drag-plate kbq-text-compact">{{ g.label }}</div>
                 }
             } @else {
-                <div class="tree-row tree-row--floating">
-                    <div class="tree-row__inner kbq-text-normal">
-                        @if (showDisclosure() && g.hasChildren) {
-                            <span class="tree-row__toggle-spacer" aria-hidden="true"></span>
-                        }
-                        @if (checkboxes()) {
-                            <span class="tree-row__checkbox tree-row__checkbox--ghost" aria-hidden="true"></span>
-                        }
-                        @if (dragHandle()) {
-                            <span class="tree-row__handle" aria-hidden="true">
-                                <i kbq-icon="kbq-grip-vertical_16"></i>
-                            </span>
-                        }
-                        <span class="tree-row__label-group">
-                            <span class="tree-row__label">{{ g.label }}</span>
-                            @if (g.note) {
-                                <span class="tree-row__note kbq-text-compact">{{ g.note }}</span>
+                @for (row of g.rows; track row.id) {
+                    <div class="tree-row tree-row--floating">
+                        <div class="tree-row__inner kbq-text-normal">
+                            @if (showDisclosure()) {
+                                <span
+                                    class="tree-row__indent"
+                                    [style.width.px]="contentIndent(g.depth + row.depth - g.rows[0].depth) - contentIndent(g.depth)"
+                                ></span>
+                                <span class="tree-row__toggle-spacer" aria-hidden="true">
+                                    @if (row.hasChildren) {
+                                        <i
+                                            kbq-icon="kbq-chevron-down-s_16"
+                                            class="tree-row__chevron"
+                                            [class.tree-row__chevron--collapsed]="row.collapsed"
+                                        ></i>
+                                    }
+                                </span>
                             }
-                        </span>
-                        @if (g.count > 1) {
-                            <span class="drag-ghost__count kbq-text-compact-medium">{{ g.count }}</span>
-                        }
+                            @if (checkboxes()) {
+                                <span class="tree-row__checkbox" aria-hidden="true">
+                                    <kbq-pseudo-checkbox [state]="checkedIds().has(row.id)" />
+                                </span>
+                            }
+                            @if (dragHandle()) {
+                                <span class="tree-row__handle" aria-hidden="true">
+                                    <i kbq-icon="kbq-grip-vertical_16"></i>
+                                </span>
+                            }
+                            <span class="tree-row__label-group">
+                                <span class="tree-row__label">{{ row.label }}</span>
+                                @if (row.node.note) {
+                                    <span class="tree-row__note kbq-text-compact">{{ row.node.note }}</span>
+                                }
+                            </span>
+                            @if (row.node.locked) {
+                                <i class="tree-row__lock" kbq-icon="kbq-lock_16" aria-hidden="true"></i>
+                            }
+                            @if ($first && g.count > 1) {
+                                <span class="drag-ghost__count kbq-text-compact-medium">{{ g.count }}</span>
+                            }
+                        </div>
                     </div>
-                </div>
+                }
             }
         </div>
     }

@@ -1,6 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, inject, signal } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
+import { KbqButtonToggleModule } from '@koobiq/components/button-toggle';
+import { KbqLink } from '@koobiq/components/link';
 import { KbqMarkdown } from '@koobiq/components/markdown';
 import { KbqScrollbarModule } from '@koobiq/components/scrollbar';
 import { KbqToggleModule } from '@koobiq/components/toggle';
@@ -8,7 +10,7 @@ import { KbqToggleModule } from '@koobiq/components/toggle';
 import { TreeList } from './engine/tree-list';
 import { Dock } from './examples/dock';
 import { PhotoGrid } from './examples/photo-grid';
-import { type TreeNode, figmaTree, findNode } from './models/tree-model';
+import { type InsideDropPosition, type TreeNode, figmaTree, findNode } from './models/tree-model';
 
 function markdownCard(title: string, ...blocks: string[]): string {
     return [`### ${title}`, ...blocks].join('\n\n');
@@ -111,13 +113,29 @@ function peopleTree(): TreeNode[] {
 
 @Component({
     selector: 'tree-drag-reorder-demo',
-    imports: [Dock, KbqButtonModule, KbqMarkdown, KbqScrollbarModule, KbqToggleModule, NgTemplateOutlet, PhotoGrid, TreeList],
+    imports: [
+        Dock, KbqButtonModule, KbqButtonToggleModule, KbqLink, KbqMarkdown, KbqScrollbarModule, KbqToggleModule,
+        NgTemplateOutlet, PhotoGrid, TreeList
+    ],
     templateUrl: './tree-drag-reorder.demo.html',
     styleUrl: './tree-drag-reorder.demo.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TreeDragReorderDemo {
+    protected readonly pageUrl = inject(DOCUMENT).location.href.split('#')[0];
     protected readonly highlightDropZones = signal(false);
+    protected readonly insideDropPosition = signal<InsideDropPosition>('first');
+    protected readonly placementNodes: TreeNode[] = [
+        {
+            id: 'documents',
+            label: 'Документы',
+            children: [
+                { id: 'archive', label: 'Архив', children: [] },
+                { id: 'drafts', label: 'Черновики', children: [] }
+            ]
+        },
+        { id: 'notes', label: 'Заметки', children: [] }
+    ];
     protected readonly compareLeft = cloneTree(figmaTree());
     protected readonly compareRight = cloneTree(figmaTree());
     protected readonly overflowNodes = overflowTree();
@@ -147,7 +165,7 @@ export class TreeDragReorderDemo {
         forbiddenDesc:
             'Item 1.1.3 заблокирован, поэтому его нельзя взять. Вставка внутрь Item 2.1 запрещена. В обоих вариантах такая цель отмечается красной рамкой и курсором `no-drop`. При живой перестановке горизонтальный сдвиг меняет уровень вложенности.',
         groupDesc:
-            'Item 1.1 перемещается вместе с поддеревом Item 1.1.1–1.1.3. В первом варианте позицию показывает линия, во втором соседние строки освобождают место для всей ветки.',
+            'Item 1.1 перемещается вместе с поддеревом Item 1.1.1–1.1.3. При живой перестановке вся видимая ветка следует за курсором, а соседние строки освобождают для неё место.',
         multiDesc:
             'Отмеченные строки переносятся вместе и сохраняют порядок. Потомки перемещаются вместе с выбранным родителем. Счётчик в превью показывает число переносимых строк без учёта их потомков.',
         leafDesc:
@@ -167,7 +185,7 @@ export class TreeDragReorderDemo {
         dockEmptyDesc:
             'На прежнем месте не остаётся заглушки: призрак — точная копия плитки, а соседи меняются местами прямо во время перетаскивания. Незанятое место остаётся только под будущую позицию.',
         cursorsDesc:
-            'До захвата курсор `pointer` показывает, что строку можно выбрать кликом, а `grab` обозначает ручку перетаскивания мышью. При перетаскивании в обоих списках появляется `grabbing`. За пределами допустимой зоны — `no-drop`.\n\nВерхний ряд показывает живую перестановку, нижний — позицию вставки до отпускания.',
+            'До захвата курсор `pointer` показывает, что строку можно выбрать кликом, а `grab` обозначает ручку перетаскивания мышью. Во время переноса появляется `grabbing`, за пределами допустимой зоны — `no-drop`.',
         cursorNote:
             'Во всех примерах захваченный элемент перемещается с курсором `grabbing`. Если отпустить его над зоной с курсором `no-drop`, он вернётся на исходное место.',
         cancelList:
@@ -178,14 +196,14 @@ export class TreeDragReorderDemo {
             'В `kbq-list-selection` уже есть `[draggable]`, `[dragPreview]`, `[dragCursor]`, индикатор вставки и событие `(dropped)` — на этом построены примеры `list-draggable`, `list-draggable-connected` и `list-draggable-handle`. Tree List в демо повторяет тот же язык: строки 32 px, скругление 8 px, превью на `--kbq-shadow-popup`, линия вставки `--kbq-states-line-focus-theme`, запрет на `--kbq-line-error`.'
     };
 
-    protected readonly compareText = {
-        atlassian: markdownCard('Индикатор вставки'),
-        vercel: markdownCard('Живая перестановка')
-    };
-
     protected readonly cardText = {
         overflow: markdownCard('Превью не шире 480 px', this.copy.overflowDesc),
         collapsed: markdownCard('Другой родитель и свёрнутый узел', this.copy.collapsedDesc),
+        placement: markdownCard(
+            'Позиция при вставке внутрь узла',
+            'При сбросе на середину строки выбирается родитель, а позицию определяет правило. **В начало** и **В конец** добавляют элемент с соответствующего края. **По алфавиту** упорядочивает дочерние элементы по названию.',
+            'Если видна линия между строками, элемент встанет на указанное место. Для сравнения правил можно перетащить «Заметки» на середину строки «Документы».'
+        ),
         forbidden: markdownCard('Запрет на перемещение и вставку', this.copy.forbiddenDesc),
         group: markdownCard('Групповое перемещение', this.copy.groupDesc),
         multi: markdownCard('Множественное перемещение', this.copy.multiDesc),

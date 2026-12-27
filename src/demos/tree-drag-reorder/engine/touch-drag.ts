@@ -77,12 +77,12 @@ export class TouchDrag {
             return;
         }
 
-        session.current = touch;
         if (session.dragging) {
             event.preventDefault();
-            session.moved ||= this.movedBeyondTolerance(session.origin, touch);
+            session.moved ||= this.changedPosition(session.current, touch);
             session.callbacks.move(touch);
         }
+        session.current = touch;
     };
 
     private readonly onEnd = (event: TouchEvent): void => {
@@ -94,7 +94,7 @@ export class TouchDrag {
         this.stop();
         if (!session.dragging) return;
         if (event.cancelable) event.preventDefault();
-        if (session.moved) session.callbacks.drop(touch);
+        if (session.moved || this.changedPosition(session.current, touch)) session.callbacks.drop(touch);
         else session.callbacks.cancel();
     };
 
@@ -118,5 +118,9 @@ export class TouchDrag {
 
     private movedBeyondTolerance(origin: Touch, current: Touch): boolean {
         return Math.hypot(current.clientX - origin.clientX, current.clientY - origin.clientY) > HOLD_TOLERANCE;
+    }
+
+    private changedPosition(previous: Touch, current: Touch): boolean {
+        return previous.clientX !== current.clientX || previous.clientY !== current.clientY;
     }
 }
