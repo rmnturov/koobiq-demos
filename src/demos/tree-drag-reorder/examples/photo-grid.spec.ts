@@ -232,7 +232,7 @@ describe('PhotoGrid interactions', () => {
         pointer('pointercancel', 145, 30);
     });
 
-    it('animates both swapped tiles with FLIP when reordering live', () => {
+    it('animates both swapped tiles with FLIP and allows undo during landing', async () => {
         const animate = vi.fn().mockImplementation(() => ({
             playState: 'running',
             cancel: vi.fn(),
@@ -241,7 +241,7 @@ describe('PhotoGrid interactions', () => {
         const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'animate');
         Object.defineProperty(Element.prototype, 'animate', { configurable: true, writable: true, value: animate });
         try {
-            const { tile, pointer } = render({
+            const { fixture, host, tile, orderIds, pointer } = render({
                 reduced: false,
                 tokens: () => ({ durationXl: 200, easingNormal: 'linear', reduced: false }),
                 fly: () => Promise.resolve()
@@ -260,6 +260,16 @@ describe('PhotoGrid interactions', () => {
                 { transform: 'translate(0px, 0px)' }
             ]);
             pointer('pointerup', 160, 30);
+            expect(orderIds()).toEqual(['2', '1', '3', '4', '5']);
+            expect(host.querySelector('.photo-ghost')).not.toBeNull();
+            expect(fixture.componentInstance.canUndo()).toBe(true);
+
+            fixture.componentInstance.undo();
+            await Promise.resolve();
+            fixture.detectChanges();
+            expect(orderIds()).toEqual(['1', '2', '3', '4', '5']);
+            expect(fixture.componentInstance.canUndo()).toBe(false);
+            expect(host.querySelector('.photo-ghost, .photo-tile--hidden')).toBeNull();
         } finally {
             if (descriptor) Object.defineProperty(Element.prototype, 'animate', descriptor);
             else delete (Element.prototype as Partial<Element>).animate;

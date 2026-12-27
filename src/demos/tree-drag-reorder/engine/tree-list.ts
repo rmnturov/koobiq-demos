@@ -81,6 +81,7 @@ interface DragSession {
     mode: 'indicator' | 'live';
     startX: number;
     primaryId: string;
+    originPrimarySlot: number;
     startDepth: number;
     primarySlotOffset: number;
     primaryDepthOffset: number;
@@ -291,7 +292,7 @@ export class TreeList {
     }
 
     undo(): void {
-        if (this.drag || this.flyActive) return;
+        if (this.drag) return;
         const previous = this.history.pop();
         if (!previous) return;
         this.finishWithoutAnimation();
@@ -549,7 +550,7 @@ export class TreeList {
 
         const viewportRect = viewport.getBoundingClientRect();
         const contentRect = content.getBoundingClientRect();
-        const inside = this.containsPointer(viewportRect, x, y);
+        const inside = this.containsPointer(viewportRect, x, y) && x >= contentRect.left && x <= contentRect.right;
         if (inside) {
             this.refreshTarget(drag, x, y, viewport, viewportRect, contentRect);
             this.syncAutoScroll(drag, y, viewport, viewportRect);
@@ -613,6 +614,7 @@ export class TreeList {
             mode: this.mode(),
             startX: pending.x,
             primaryId: pending.row.id,
+            originPrimarySlot: pending.row.slot,
             startDepth: pending.row.depth,
             primarySlotOffset: 0,
             primaryDepthOffset: 0,
@@ -646,16 +648,13 @@ export class TreeList {
 
         if (drag.mode === 'live') {
             const placeholders = visibleSubtreeIds(rows, roots);
-            const initialSlot = rows.slice(0, pending.row.slot).filter((row) => !placeholders.has(row.id)).length;
             const rootId = pathTo(tree, pending.row.id)?.find((id) => roots.has(id)) ?? pending.row.id;
             const root = rows.find((row) => row.id === rootId) ?? pending.row;
             const initialDepth = this.showDisclosure() ? root.depth : 0;
             const primaryDepth = this.showDisclosure() ? pending.row.depth : 0;
             drag.startDepth = initialDepth;
-            drag.primarySlotOffset = pending.row.slot - initialSlot;
+            drag.primarySlotOffset = visibleRows(moving).find((row) => row.id === pending.row.id)?.slot ?? 0;
             drag.primaryDepthOffset = primaryDepth - initialDepth;
-            drag.lastSlot = initialSlot;
-            drag.lastDepth = initialDepth;
 
             this.placeholderIds.set(placeholders);
             this.sourceIds.set(new Set());
@@ -723,8 +722,8 @@ export class TreeList {
         contentRect: DOMRect
     ): void {
         if (drag.mode === 'live') {
-            const groupY = clientY - contentRect.top - drag.grabOffsetY - drag.primarySlotOffset * ROW_HEIGHT;
-            this.updateDragCursor(this.refreshLiveTarget(drag, clientX, groupY));
+            const primarySlot = Math.round((clientY - contentRect.top - drag.grabOffsetY) / ROW_HEIGHT);
+            this.updateDragCursor(this.refreshLiveTarget(drag, clientX, primarySlot));
             return;
         }
 
@@ -811,23 +810,16 @@ export class TreeList {
         return false;
     }
 
-    private refreshLiveTarget(drag: DragSession, clientX: number, yContent: number): boolean {
-        const total = drag.restRows.length * ROW_HEIGHT;
-
-        let slot: number;
-        if (yContent <= 0) slot = 0;
-        else if (yContent >= total) slot = drag.restRows.length;
-        else slot = Math.round(yContent / ROW_HEIGHT);
-
-        slot = Math.min(drag.restRows.length, Math.max(0, slot));
-
+    private refreshLiveTarget(drag: DragSession, clientX: number, primarySlot: number): boolean {
         const requestedDepth = this.showDisclosure()
             ? drag.startDepth + Math.round((clientX - drag.startX) / this.indent())
             : 0;
-        if (drag.lastSlot === slot && drag.lastDepth === requestedDepth) {
+        // The group can contain rows that are hidden at the source and only appear after insertion.
+        if (drag.lastSlot === null && primarySlot === drag.originPrimarySlot && requestedDepth === drag.startDepth) {
             this.setDropTarget(null);
             return true;
         }
+        const slot = Math.min(drag.restRows.length, Math.max(0, primarySlot - drag.primarySlotOffset));
         const depth = this.showDisclosure() ? clampDepth(drag.restRows, slot, requestedDepth) : 0;
 
         const parent = liveInsertionParent(drag.restRows, slot, depth);
@@ -917,6 +909,11 @@ export class TreeList {
         if (!node || node.children.length === 0) return;
         node.collapsed = !node.collapsed;
         this.tree.set(next);
+        // Undo restores move snapshots. Keep later manual disclosure changes in those snapshots.
+        for (const snapshot of this.history) {
+            const previous = findNode(snapshot, id);
+            if (previous?.children.length) previous.collapsed = node.collapsed;
+        }
     }
 
     private syncAutoScroll(drag: DragSession, clientY: number, viewport: HTMLElement, rect: DOMRect): void {
@@ -1236,8 +1233,11 @@ export class TreeList {
     }
 
     private focusRowSoon(id: string): void {
+        const run = this.ghostRun;
         window.setTimeout(() => {
-            if (this.drag || this.destroyRef.destroyed) return;
+            if (this.drag || this.destroyRef.destroyed || run !== this.ghostRun) return;
+            const focused = document.activeElement;
+            if (focused && focused !== document.body && focused !== this.rowElement(id)) return;
             this.focusRow(id, true);
         }, 0);
     }

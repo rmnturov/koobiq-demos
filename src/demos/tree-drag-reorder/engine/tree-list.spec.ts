@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { figmaTree } from '../models/tree-model';
+import { type TreeNode, figmaTree } from '../models/tree-model';
 import { MotionService } from './motion';
 import { TreeList } from './tree-list';
 
@@ -74,6 +74,21 @@ describe('TreeList interactions', () => {
         pointer('pointerdown', 176, 200, row('1.2'));
         pointer('pointermove', 8);
         pointer('pointerup', 8, 450);
+        expect(tree.currentTree()).toEqual(nodes);
+        expect(tree.canUndo()).toBe(false);
+    });
+
+    it.each(['indicator', 'live'] as const)('rejects drops in the external scroll gutter in %s mode', (mode) => {
+        const { fixture, host, row, pointer, tree, nodes } = render(mode);
+        const external = document.createElement('div');
+        external.getBoundingClientRect = () => new DOMRect(50, 0, 420, 256);
+        fixture.componentRef.setInput('scrollContainer', external);
+        fixture.detectChanges();
+
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 8, 75);
+        expect(host.querySelector<HTMLElement>('.drag-surface')?.style.cursor).toBe('no-drop');
+        pointer('pointerup', 8, 75);
         expect(tree.currentTree()).toEqual(nodes);
         expect(tree.canUndo()).toBe(false);
     });
@@ -218,6 +233,21 @@ describe('TreeList interactions', () => {
         expect(tree.currentTree()).toEqual(nodes);
     });
 
+    it('preserves disclosure changed manually after the move when undoing it', () => {
+        const { row, pointer, tree, nodes, fixture } = render('live');
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 32);
+        pointer('pointerup', 32);
+        expect(tree.canUndo()).toBe(true);
+
+        row('2').querySelector<HTMLButtonElement>('.tree-row__toggle')!.click();
+        fixture.detectChanges();
+        expect(row('2').getAttribute('aria-expanded')).toBe('false');
+
+        tree.undo();
+        expect(tree.currentTree()).toEqual([nodes[0], { ...nodes[1], collapsed: true }, ...nodes.slice(2)]);
+    });
+
     it('restores a branch opened by live nesting on Escape', () => {
         const { row, pointer, fixture, tree, nodes } = render('live', true);
         expect(row('2').getAttribute('aria-expanded')).toBe('false');
@@ -304,6 +334,37 @@ describe('TreeList interactions', () => {
         expect(tree.currentTree()).toEqual(nodes);
         pointer('pointerup', 176, 205);
         expect(tree.canUndo()).toBe(false);
+    });
+
+    it('anchors the grabbed row to the pointer when a hidden checked subtree appears in the group', () => {
+        const { fixture, row, pointer, tree } = render('live');
+        const item = (id: string, checked = false, children: TreeNode[] = []): TreeNode => ({
+            id, label: `Item ${id}`, children, checked
+        });
+        const nodes = [
+            item('1', false, [item('1.1'), item('1.2', true)]),
+            { ...item('2', false, [item('2.1', true, [item('2.1.1'), item('2.1.2')])]), collapsed: true },
+            item('3', true),
+            item('4'),
+            item('5'),
+            item('6'),
+            item('7')
+        ];
+        fixture.componentRef.setInput('nodes', nodes);
+        fixture.componentRef.setInput('checkboxes', true);
+        fixture.detectChanges();
+
+        pointer('pointerdown', 144, 200, row('3'));
+        pointer('pointermove', 144, 205);
+        expect(tree.currentTree()).toEqual(nodes);
+        expect(row('2.1')).toBeNull();
+
+        pointer('pointermove', 176, 200);
+        expect(row('2.1.2')).not.toBeNull();
+        expect(row('3').style.transform).toBe('translateY(160px)');
+        pointer('pointerup', 176, 200);
+        expect(row('3').style.transform).toBe('translateY(160px)');
+        expect(tree.canUndo()).toBe(true);
     });
 
     it.each([false, true])('lets a swipe scroll and starts a touch drag after a hold (dragHandle=%s)', (dragHandle) => {
@@ -511,6 +572,38 @@ describe('TreeList interactions', () => {
         };
         return { ...view, fly, first: track('1.1.1'), second: track('1.1.2') };
     }
+
+    it.each(['pointerup', 'pointercancel'])('keeps focus moved elsewhere during %s animation', async (endEvent) => {
+        vi.useFakeTimers();
+        const { host, row, pointer } = renderAnimated('live');
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 32);
+        pointer(endEvent, 32);
+
+        expect(host.querySelector('.drag-ghost')).not.toBeNull();
+        row('2').focus();
+        await Promise.resolve();
+        vi.advanceTimersByTime(0);
+        expect(document.activeElement).toBe(row('2'));
+    });
+
+    it('undoes a live move while the preview is still landing', async () => {
+        const { host, row, pointer, tree, fixture, nodes } = renderAnimated('live');
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 32);
+        pointer('pointerup', 32);
+
+        expect(host.querySelector('.drag-ghost')).not.toBeNull();
+        expect(tree.currentTree()).not.toEqual(nodes);
+        expect(tree.canUndo()).toBe(true);
+
+        tree.undo();
+        await Promise.resolve();
+        fixture.detectChanges();
+        expect(tree.currentTree()).toEqual(nodes);
+        expect(tree.canUndo()).toBe(false);
+        expect(host.querySelector('.drag-ghost, .tree-row--placeholder')).toBeNull();
+    });
 
     it('applies the new DOM order and both indicator animations in a single render', () => {
         const { row, pointer, fixture, first, second } = renderAnimated('indicator');

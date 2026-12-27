@@ -75,7 +75,10 @@ describe('Dock insertion indicator', () => {
         expect(dragCursor()).toBeUndefined();
         expect(source.getAttribute('aria-posinset')).toBe('4');
         expect(dock.querySelector('.dock-indicator')).toBeNull();
-        tiles().forEach((tile, index) => expect(tile).toBe(original[index]));
+        tiles().forEach((tile, index) => {
+            expect(tile).toBe(original[(index + 1) % original.length]);
+            expect(tile.getAttribute('aria-posinset')).toBe(String(index + 1));
+        });
 
         fixture.componentInstance.undo();
         fixture.detectChanges();
@@ -95,5 +98,39 @@ describe('Dock insertion indicator', () => {
         expect(dock.querySelector('.dock-indicator')).toBeNull();
         pointer('pointerup', width - 5);
         expect(last.getAttribute('aria-posinset')).toBe('4');
+    });
+
+    it('undoes a dock move while the preview is still landing', async () => {
+        TestBed.configureTestingModule({
+            providers: [{
+                provide: MotionService,
+                useValue: { reduced: false, tokens: () => ({}), fly: () => Promise.resolve() }
+            }]
+        });
+        const fixture = TestBed.createComponent(Dock);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        const dock = host.querySelector<HTMLElement>('.dock')!;
+        dock.getBoundingClientRect = () => new DOMRect(0, 0, 306, 84);
+        const tiles = () => Array.from(dock.querySelectorAll<HTMLElement>('.dock-tile'));
+        const original = tiles();
+        const pointer = (type: string, x: number, target: EventTarget = window) => {
+            target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: 40 }));
+            fixture.detectChanges();
+        };
+
+        pointer('pointerdown', 35, original[0]);
+        pointer('pointermove', 301);
+        pointer('pointerup', 301);
+        expect(tiles()[3]).toBe(original[0]);
+        expect(host.querySelector('.dock-ghost')).not.toBeNull();
+        expect(fixture.componentInstance.canUndo()).toBe(true);
+
+        fixture.componentInstance.undo();
+        await Promise.resolve();
+        fixture.detectChanges();
+        expect(tiles()).toEqual(original);
+        expect(fixture.componentInstance.canUndo()).toBe(false);
+        expect(host.querySelector('.dock-ghost, .dock-tile--hidden')).toBeNull();
     });
 });

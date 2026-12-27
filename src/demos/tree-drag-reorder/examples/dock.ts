@@ -82,9 +82,8 @@ export class Dock {
         const dragging = this.dragging() || this.holding();
         const active = this.activeId();
 
-        // Keep DOM order stable so CSS transform transitions run in both directions.
-        return this.apps.map((app) => {
-            const index = order.indexOf(app.id);
+        return order.map((id, index) => {
+            const app = this.apps.find((item) => item.id === id)!;
             const isDragged = dragging && app.id === active;
             const hidden = isDragged && mode === 'empty';
             const skeleton = isDragged && mode === 'skeleton';
@@ -125,16 +124,16 @@ export class Dock {
     reset(): void {
         this.finishImmediately();
         this.order.set(this.apps.map((app) => app.id));
-        this.ghost.set(null);
         this.history = [];
         this.canUndo.set(false);
         this.announcement.set('Док возвращён в исходный порядок');
     }
 
     undo(): void {
-        if (this.drag || this.flyActive) return;
+        if (this.drag) return;
         const previous = this.history.pop();
         if (!previous) return;
+        this.finishImmediately();
         this.order.set([...previous]);
         this.canUndo.set(this.history.length > 0);
         this.announcement.set('Перемещение отменено');
@@ -401,6 +400,7 @@ export class Dock {
         this.ghostRun++;
         this.dragging.set(false);
         this.holding.set(false);
+        this.ghost.set(null);
         this.activeId.set(null);
         this.indicatorSlot.set(null);
         this.host.nativeElement.classList.remove('dock-host--pressing');

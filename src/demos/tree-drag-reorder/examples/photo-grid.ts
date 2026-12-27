@@ -266,9 +266,10 @@ export class PhotoGrid {
     }
 
     undo(): void {
-        if (this.drag || this.flyActive) return;
+        if (this.drag) return;
         const previous = this.history.pop();
         if (!previous) return;
+        this.finishImmediately();
         this.order.set([...previous]);
         this.canUndo.set(this.history.length > 0);
         this.announcement.set('Перемещение отменено');
