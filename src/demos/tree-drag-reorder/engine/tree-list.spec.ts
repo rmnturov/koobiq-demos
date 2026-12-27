@@ -166,6 +166,69 @@ describe('TreeList interactions', () => {
         expect(tree.currentTree()).toEqual(nodes);
     });
 
+    it('restores a branch opened by live nesting on Escape', () => {
+        const { row, pointer, fixture, tree, nodes } = render('live', true);
+        expect(row('2').getAttribute('aria-expanded')).toBe('false');
+
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 220, 212);
+        expect(row('2').getAttribute('aria-expanded')).toBe('true');
+        expect(tree.currentTree()[1].children.map((node) => node.id)).toEqual(['1.2', '2.1']);
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        fixture.detectChanges();
+        expect(row('2').getAttribute('aria-expanded')).toBe('false');
+        expect(tree.currentTree()).toEqual(nodes);
+        expect(tree.canUndo()).toBe(false);
+    });
+
+    it('prevents a live drop into a blocked parent and restores the original order', () => {
+        const { fixture, host, row, pointer, tree, nodes } = render('live');
+        nodes[1].children[0].blockInside = true;
+        fixture.componentRef.setInput('nodes', [...nodes]);
+        fixture.detectChanges();
+
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 32);
+        expect(tree.currentTree()[0].children[0].id).toBe('1.2');
+
+        pointer('pointermove', 272, 212);
+        expect(row('2.1').classList).toContain('tree-row--invalid');
+        expect(host.querySelector<HTMLElement>('.drag-surface')?.style.cursor).toBe('no-drop');
+        expect(tree.currentTree()[0].children[0].id).toBe('1.2');
+        pointer('pointerup', 272, 212);
+        expect(tree.currentTree()).toEqual(nodes);
+        expect(tree.canUndo()).toBe(false);
+    });
+
+    it('moves a branch and its descendants together in the live preview', () => {
+        const { row, pointer, tree } = render('live');
+        const branch = tree.currentTree()[0].children[0];
+        pointer('pointerdown', 48, 200, row('1.1'));
+        pointer('pointermove', 304, 188);
+        expect(tree.currentTree().map((node) => node.id)).toEqual(['1', '2', '1.1']);
+        expect(tree.currentTree()[2]).toEqual(branch);
+        pointer('pointerup', 304, 188);
+        expect(tree.currentTree()[2]).toEqual(branch);
+    });
+
+    it('counts selected roots and preserves their order in live mode', () => {
+        const { fixture, host, row, pointer, tree, nodes } = render('live');
+        nodes[0].children[1].checked = true;
+        nodes[1].children[0].checked = true;
+        nodes[1].children[0].children[0].checked = true;
+        fixture.componentRef.setInput('nodes', [...nodes]);
+        fixture.componentRef.setInput('checkboxes', true);
+        fixture.detectChanges();
+
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 304, 188);
+        expect(host.querySelector('.drag-ghost__count')?.textContent?.trim()).toBe('2');
+        expect(tree.currentTree().map((node) => node.id)).toEqual(['1', '2', '1.2', '2.1']);
+        pointer('pointerup', 304, 188);
+        expect(tree.currentTree()[3]).toEqual(nodes[1].children[0]);
+    });
+
     it.each([false, true])('reserves touch dragging for the grip (dragHandle=%s)', (dragHandle) => {
         const { fixture, host, row } = render();
         fixture.componentRef.setInput('dragHandle', dragHandle);
@@ -275,6 +338,32 @@ describe('TreeList interactions', () => {
         expect(external.scrollTop).toBe(32);
         expect(host.querySelector<HTMLElement>('.tree-indicator')!.style.transform).toBe('translateY(95px)');
         pointer('pointercancel', 70);
+    });
+
+    it('updates the live position when the external list scrolls during a drag', () => {
+        const { fixture, host, content, row, pointer, tree } = render('live');
+        const nodes = Array.from({ length: 10 }, (_, index) => ({ id: String(index + 1), label: 'Item', children: [] }));
+        const external = document.createElement('div');
+        external.getBoundingClientRect = () => new DOMRect(100, 0, 320, 256);
+        content.getBoundingClientRect = () =>
+            new DOMRect(100, -external.scrollTop, 320, parseFloat(content.style.height));
+        fixture.componentRef.setInput('nodes', nodes);
+        fixture.componentRef.setInput('showDisclosure', false);
+        fixture.componentRef.setInput('autoScroll', true);
+        fixture.componentRef.setInput('scrollContainer', external);
+        fixture.detectChanges();
+
+        pointer('pointerdown', 176, 200, row('6'));
+        pointer('pointermove', 70);
+        expect(tree.currentTree()[2].id).toBe('6');
+        const wheel = new WheelEvent('wheel', { clientX: 200, clientY: 70, deltaY: 32, cancelable: true });
+        host.querySelector('.drag-surface')!.dispatchEvent(wheel);
+        fixture.detectChanges();
+        expect(wheel.defaultPrevented).toBe(true);
+        expect(external.scrollTop).toBe(32);
+        expect(tree.currentTree()[3].id).toBe('6');
+        pointer('pointerup', 70);
+        expect(tree.currentTree()[3].id).toBe('6');
     });
 
     function renderAnimated(mode: 'indicator' | 'live', reduced = false) {

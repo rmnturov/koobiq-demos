@@ -41,11 +41,10 @@
 
 .dock-indicator {
     position: absolute;
-    top: 10px;
+    inset-block: var(--kbq-size-l);
     left: 0;
     z-index: 4;
     width: 2px;
-    bottom: 10px;
     border-radius: 2px;
     background: var(--kbq-states-line-focus-theme);
     pointer-events: none;

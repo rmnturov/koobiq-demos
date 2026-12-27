@@ -25,6 +25,7 @@ import {
     extractNodes,
     findNode,
     insertAtFlatSlot,
+    liveInsertionParent,
     movingRoots,
     pluralItems,
     resolveIndicatorTarget,
@@ -55,6 +56,7 @@ interface GhostRow {
     depth: number;
     width: number;
     hasChildren: boolean;
+    count: number;
 }
 
 type Ghost = GhostChip | GhostRow;
@@ -520,7 +522,7 @@ export class TreeList {
             this.updateDragCursor(false);
         }
         this.updateGhostPosition(drag, x, y, contentRect, viewportRect);
-        return inside;
+        return inside && this.dragCursor() !== 'no-drop';
     }
 
     private readonly onWindowPointerUp = (event: PointerEvent): void => {
@@ -624,6 +626,7 @@ export class TreeList {
                 note: pending.row.node.note,
                 depth: initialDepth,
                 hasChildren: pending.row.hasChildren,
+                count: moving.length,
                 width: Math.max(0, drag.contentWidth - initialShift)
             });
         } else {
@@ -674,8 +677,7 @@ export class TreeList {
         contentRect: DOMRect
     ): void {
         if (drag.mode === 'live') {
-            this.updateDragCursor(true);
-            this.refreshLiveTarget(drag, clientX, clientY - contentRect.top - drag.grabOffsetY);
+            this.updateDragCursor(this.refreshLiveTarget(drag, clientX, clientY - contentRect.top - drag.grabOffsetY));
             return;
         }
 
@@ -753,7 +755,7 @@ export class TreeList {
         return false;
     }
 
-    private refreshLiveTarget(drag: DragSession, clientX: number, yContent: number): void {
+    private refreshLiveTarget(drag: DragSession, clientX: number, yContent: number): boolean {
         const total = drag.restRows.length * ROW_HEIGHT;
 
         let slot: number;
@@ -769,7 +771,14 @@ export class TreeList {
             depth = clampDepth(drag.restRows, slot, requested);
         }
 
-        if (drag.lastSlot === slot && drag.lastDepth === depth) return;
+        const parent = liveInsertionParent(drag.restRows, slot, depth);
+        if (parent && (parent.node.blockInside || parent.node.blockDrop)) {
+            this.setDropTarget({ op: 'inside', targetId: parent.id, slot, depth, invalid: true, reason: 'blocked' });
+            return false;
+        }
+
+        this.setDropTarget(null);
+        if (drag.lastSlot === slot && drag.lastDepth === depth) return true;
 
         drag.lastSlot = slot;
         drag.lastDepth = depth;
@@ -793,6 +802,7 @@ export class TreeList {
         }
 
         this.announcement.set('');
+        return true;
     }
 
     private updateDragCursor(validZone: boolean): void {

@@ -491,7 +491,15 @@
         var(--kbq-states-background-transparent-hover),
         var(--kbq-states-background-transparent-hover)
     );
-    box-shadow: var(--kbq-shadow-overlay);
+}
+
+.drag-ghost__count {
+    flex: none;
+    margin-inline-start: auto;
+    padding-inline: var(--kbq-size-xs);
+    border-radius: var(--kbq-size-l);
+    background: var(--kbq-background-theme);
+    color: var(--kbq-foreground-white);
 }
 
 .drag-surface {

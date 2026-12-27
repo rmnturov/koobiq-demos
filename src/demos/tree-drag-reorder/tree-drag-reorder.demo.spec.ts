@@ -17,15 +17,18 @@ describe('tree drag reorder demo', () => {
 
     it('renders the comparison, tree scenarios and Figma examples', async () => {
         const { root } = await render();
-        expect(root.querySelectorAll('app-tree-list')).toHaveLength(13);
+        expect(root.querySelectorAll('app-tree-list')).toHaveLength(19);
         expect(root.querySelectorAll('.card--cursors app-tree-list')).toHaveLength(4);
         expect(root.querySelectorAll('.card--cursors app-tree-list.tree-host--live')).toHaveLength(2);
         expect(root.querySelectorAll('app-dock')).toHaveLength(3);
         expect(root.querySelectorAll('app-photo-grid .photo-tile')).toHaveLength(5);
-        expect(root.querySelectorAll('.panel')).toHaveLength(2);
+        expect(root.querySelectorAll('.compare > .panel')).toHaveLength(14);
         const scrollCard = root.querySelector('section[aria-label="Прокрутка при перемещении"]')!;
-        expect(scrollCard.querySelector('.example-viewer__example--scroll')).not.toBeNull();
-        expect(scrollCard.querySelector('kbq-scrollbar.scroll-example')).not.toBeNull();
+        expect(scrollCard.querySelectorAll('kbq-scrollbar.scroll-example')).toHaveLength(2);
+        const collapsedCard = root.querySelector('section[aria-label="Другой родитель и свёрнутый узел"]')!;
+        expect(collapsedCard.querySelectorAll('app-tree-list')).toHaveLength(2);
+        expect(collapsedCard.querySelectorAll('app-tree-list [data-row-id="2"][aria-expanded="false"]')).toHaveLength(2);
+        expect(collapsedCard.querySelectorAll('app-tree-list.tree-host--live')).toHaveLength(1);
         expect(root.textContent).toContain('Индикатор вставки');
         expect(root.textContent).toContain('Живая перестановка');
         expect(root.textContent).toContain('Превью не шире 480 px');
@@ -33,12 +36,23 @@ describe('tree drag reorder demo', () => {
         expect(root.querySelectorAll('kbq-markdown').length).toBeGreaterThan(0);
         expect(root.textContent?.match(/Токены движения/g)).toHaveLength(1);
         const viewers = root.querySelectorAll('.example-viewer');
-        expect(viewers).toHaveLength(17);
+        expect(viewers).toHaveLength(23);
         for (const viewer of viewers) {
             const buttons = viewer.querySelectorAll<HTMLButtonElement>('.example-viewer__footer button[kbq-button]');
             expect(Array.from(buttons, (button) => button.textContent?.trim())).toEqual(['Отменить', 'Сбросить']);
             expect(buttons[0].disabled).toBe(true);
         }
+    });
+
+    it('uses the same people in each cursor example', async () => {
+        const { root } = await render();
+        const examples = Array.from(root.querySelectorAll('.card--cursors app-tree-list'));
+        const names = (example: Element) => Array.from(
+            example.querySelectorAll('.tree-row__label'),
+            (row) => row.textContent?.trim()
+        );
+        expect(names(examples[0])).toContain('Dexter Morgan');
+        for (const example of examples.slice(1)) expect(names(example)).toEqual(names(examples[0]));
     });
 
     it('renders the tree scenario examples in one column', async () => {
@@ -100,8 +114,7 @@ describe('tree drag reorder demo', () => {
 
     it('toggles checkboxes in the multi-select example and restores them on reset', async () => {
         const { root, fixture } = await render();
-        const lists = Array.from(root.querySelectorAll('app-tree-list'));
-        const multi = lists[6];
+        const multi = root.querySelector('section[aria-label="Множественное перемещение"] app-tree-list')!;
         const checkbox = (id: string) =>
             multi.querySelector<HTMLButtonElement>(`.tree-row[data-row-id="${id}"] .tree-row__checkbox`)!;
 
@@ -113,8 +126,8 @@ describe('tree drag reorder demo', () => {
         fixture.detectChanges();
         expect(checkbox('4').getAttribute('aria-checked')).toBe('true');
 
-        const cardReset = multi.closest('.card')!.querySelectorAll<HTMLButtonElement>('[kbq-button]');
-        cardReset[cardReset.length - 1].click();
+        const reset = multi.closest('.example-viewer')!.querySelectorAll<HTMLButtonElement>('[kbq-button]')[1];
+        reset.click();
         fixture.detectChanges();
         expect(checkbox('4').getAttribute('aria-checked')).toBe('false');
         expect(checkbox('1.2').getAttribute('aria-checked')).toBe('true');

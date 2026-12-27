@@ -175,6 +175,9 @@
                                 <span class="tree-row__note kbq-text-compact">{{ g.note }}</span>
                             }
                         </span>
+                        @if (g.count > 1) {
+                            <span class="drag-ghost__count kbq-text-compact-medium">{{ g.count }}</span>
+                        }
                     </div>
                 </div>
             }

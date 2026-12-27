@@ -382,6 +382,14 @@ export function clampDepth(rows: readonly VisibleRow[], slot: number, depth: num
     return Math.min(Math.max(depth, bounds.min), bounds.max);
 }
 
+export function liveInsertionParent(rows: readonly VisibleRow[], slot: number, depth: number): VisibleRow | null {
+    for (let index = slot - 1; index >= 0; index--) {
+        if (rows[index].depth < depth) return rows[index];
+    }
+
+    return null;
+}
+
 /**
  * Inserts moving subtrees between visible rows of `restTree`. The first row of each
  * moving subtree gets `depth`; its children keep their relative indentation.
@@ -398,14 +406,7 @@ export function insertAtFlatSlot(
 
     const at = Math.min(Math.max(slot, 0), restRows.length);
 
-    let parentId: string | null = null;
-    for (let i = at - 1; i >= 0; i--) {
-        if (restRows[i].depth < depth) {
-            parentId = restRows[i].id;
-            break;
-        }
-    }
-
+    const parentId = liveInsertionParent(restRows, at, depth)?.id ?? null;
     const parent = parentId ? findNode(tree, parentId) : null;
     if (parentId && !parent) return tree;
     if (parent?.collapsed) parent.collapsed = false;

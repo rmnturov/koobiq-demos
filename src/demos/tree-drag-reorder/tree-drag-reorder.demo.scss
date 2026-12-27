@@ -5,6 +5,7 @@
 }
 
 .page {
+    --article-text-max-width: 650px;
     box-sizing: border-box;
     max-inline-size: 1160px;
     margin-inline: auto;
@@ -30,8 +31,17 @@ ul {
     text-wrap: balance;
 }
 
-.hero__lead {
-    max-inline-size: 840px;
+.hero__title,
+.section__head {
+    max-inline-size: var(--article-text-max-width);
+}
+
+kbq-markdown {
+    --kbq-markdown-size-max-width: var(--article-text-max-width);
+}
+
+:host ::ng-deep kbq-markdown .kbq-markdown__output > :is(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote) {
+    max-inline-size: var(--kbq-markdown-size-max-width);
 }
 
 .section {
@@ -39,7 +49,6 @@ ul {
 }
 
 .section__head {
-    max-inline-size: 760px;
     margin-block-end: var(--kbq-size-xxl);
 }
 
@@ -55,6 +64,10 @@ ul {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
+}
+
+.scenario-variants {
+    margin-block-start: var(--kbq-size-m);
 }
 
 .panel {
