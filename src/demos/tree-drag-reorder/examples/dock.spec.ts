@@ -27,9 +27,16 @@ describe('Dock insertion indicator', () => {
         const previous = source.style.transform;
         pointer('pointerdown', 35, source);
         pointer('pointermove', width - 5);
+        const dragCursor = () => host.querySelector<HTMLElement>('.dock-drag-surface')?.style.cursor;
+        expect(dragCursor()).toBe('grabbing');
+        pointer('pointermove', width + 60);
+        expect(dragCursor()).toBe('no-drop');
+        pointer('pointermove', width - 5);
+        expect(dragCursor()).toBe('grabbing');
         expect(source.style.transform).toBe(previous);
         expect(dock.querySelector<HTMLElement>('.dock-indicator')!.style.transform).toBe(`translateX(${width - 6}px)`);
         pointer('pointerup', width - 5);
+        expect(dragCursor()).toBeUndefined();
         expect(source.getAttribute('aria-posinset')).toBe('4');
         expect(dock.querySelector('.dock-indicator')).toBeNull();
         tiles().forEach((tile, index) => expect(tile).toBe(original[index]));

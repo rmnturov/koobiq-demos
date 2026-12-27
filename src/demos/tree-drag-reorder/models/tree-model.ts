@@ -249,22 +249,28 @@ export function acceptsInside(node: TreeNode, allowLeafContainer: boolean): bool
 }
 
 /**
- * Hit zones of a row: the top quarter is "before", the bottom quarter is "after",
- * and the middle half is "inside". Plain leaves have no middle zone: their top half
- * inserts before and the bottom half inserts after.
+ * The top quarter inserts before a container and the middle half inserts inside.
+ * The bottom quarter inserts before its first visible child, or after the container
+ * when collapsed. Plain leaves split their row in half between before and after.
  */
 export function resolveIndicatorTarget(
     rows: readonly VisibleRow[],
     movingRootsIds: ReadonlySet<string>,
-    targetId: string,
+    hitId: string,
     yWithin: number,
     options: IndicatorTargetOptions
 ): DropTarget | null {
-    const moving = descendantIdsFromRows(rows, movingRootsIds);
-    if (moving.has(targetId) && movingRootsIds.has(targetId)) return null;
+    const hit = rows.find((row) => row.id === hitId);
+    if (!hit) return null;
 
-    const target = rows.find((row) => row.id === targetId);
-    if (!target) return null;
+    const moving = descendantIdsFromRows(rows, movingRootsIds);
+    const h = options.rowHeight;
+    const next = rows[hit.slot + 1];
+    // Both sides of the gap above the first child use the same insertion target.
+    const atFirstChildGap = yWithin > (h * 3) / 4 && next?.parentId === hitId && !hit.node.blockDrop && !moving.has(hitId);
+    const target = atFirstChildGap ? next : hit;
+    const targetId = target.id;
+    if (moving.has(targetId) && movingRootsIds.has(targetId)) return null;
 
     if (moving.has(targetId)) {
         return { op: 'inside', targetId, slot: target.slot + 1, depth: target.depth + 1, invalid: true, reason: 'descendant' };
@@ -274,9 +280,8 @@ export function resolveIndicatorTarget(
         return { op: 'inside', targetId, slot: target.slot + 1, depth: target.depth + 1, invalid: true, reason: 'blocked' };
     }
 
-    const h = options.rowHeight;
     const canContain = acceptsInside(target.node, options.allowLeafContainer);
-    const before = yWithin < (canContain ? h / 4 : h / 2);
+    const before = atFirstChildGap || yWithin < (canContain ? h / 4 : h / 2);
     if (!canContain || before || yWithin > (h * 3) / 4) {
         const parent = rows.find((row) => row.id === target.parentId);
         const gap: DropTarget = {

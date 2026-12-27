@@ -142,7 +142,7 @@
     align-items: center;
     justify-content: center;
     flex: none;
-    width: 24px;
+    inline-size: var(--kbq-size-xxl);
     height: 32px;
     padding: 0;
     border: 0;
@@ -152,11 +152,11 @@
     cursor: pointer;
 }
 
-.tree-row__toggle:hover {
+.tree-row__toggle:enabled:hover {
     color: var(--kbq-states-icon-contrast-fade-hover);
 }
 
-.tree-row__toggle:active {
+.tree-row__toggle:enabled:active {
     color: var(--kbq-states-icon-contrast-fade-active);
 }
 
@@ -165,15 +165,38 @@
     outline-offset: -2px;
 }
 
+.tree-row__toggle--hidden,
+.tree-row__toggle--preview {
+    color: var(--kbq-states-icon-disabled);
+    pointer-events: none;
+}
+
+.tree-row__toggle--hidden {
+    opacity: 0;
+}
+
+:host(.tree-host--live) .tree-row__toggle {
+    overflow: hidden;
+    transition:
+        inline-size var(--tree-reveal-duration) var(--tree-move-easing),
+        opacity var(--tree-reveal-duration) var(--tree-move-easing),
+        color var(--tree-feedback-duration) var(--tree-move-easing);
+}
+
+:host(.tree-host--live) .tree-row__toggle--hidden {
+    inline-size: 0;
+}
+
 .tree-row__toggle-spacer {
     display: block;
     flex: none;
-    width: 24px;
+    inline-size: var(--kbq-size-xxl);
     height: 32px;
 }
 
 .tree-row__chevron {
     display: inline-flex;
+    flex: none;
     align-items: center;
     justify-content: center;
     width: 16px;
@@ -334,16 +357,46 @@
     line-height: 16px;
 }
 
-.tree-indicator {
+.tree-indicator,
+.tree-drop-subtree {
+    --tree-drop-color: var(--kbq-states-line-focus-theme);
     position: absolute;
     top: 0;
     right: 0;
     z-index: 6;
+    pointer-events: none;
+}
+
+.tree-drop-feedback--invalid {
+    --tree-drop-color: var(--kbq-line-error);
+}
+
+.tree-indicator {
     height: 2px;
     border-radius: 2px;
-    background: var(--kbq-states-line-focus-theme);
-    pointer-events: none;
+    background: var(--tree-drop-color);
     transition: transform var(--tree-reveal-duration) var(--tree-move-easing);
+}
+
+.tree-indicator--with-dot::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: var(--kbq-size-s);
+    height: var(--kbq-size-s);
+    border-radius: 50%;
+    background: var(--tree-drop-color);
+    transform: translate(-50%, -50%);
+}
+
+.tree-drop-subtree {
+    border-radius: var(--kbq-size-s);
+    box-shadow: inset 0 0 0 2px var(--tree-drop-color);
+}
+
+.tree-drop-subtree--expanding {
+    animation: tree-folder-blink 320ms steps(1, end) infinite;
 }
 
 .drag-ghost {
@@ -500,7 +553,8 @@
     }
 
     .drag-ghost--row,
-    .tree-row--collapsed-target::before {
+    .tree-row--collapsed-target::before,
+    .tree-drop-subtree--expanding {
         animation: none;
     }
 }

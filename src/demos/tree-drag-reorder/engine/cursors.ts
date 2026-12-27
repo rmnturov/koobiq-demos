@@ -1,5 +1,5 @@
 export type RowCursor = 'pointer' | 'move' | 'default';
-export type DragCursor = 'pointer' | 'grab' | 'grabbing' | 'move' | 'no-drop';
+export type DragCursor = 'grabbing' | 'no-drop';
 
 /**
  * Cursor of a row before the drag starts.
@@ -10,13 +10,6 @@ export function rowCursor(selectable: boolean, hasHandle: boolean): RowCursor {
     return hasHandle ? 'default' : 'move';
 }
 
-/**
- * Cursor while dragging. Over a valid drop zone the cursor does not change:
- * pointer stays pointer, move stays move, and a drag from a handle stays grabbing.
- * Over an invalid zone (or outside the list) it becomes no-drop.
- */
-export function dragCursor(selectable: boolean, fromHandle: boolean, validZone: boolean): DragCursor {
-    if (!validZone) return 'no-drop';
-    if (fromHandle) return 'grabbing';
-    return selectable ? 'pointer' : 'move';
+export function dragCursor(validZone: boolean): DragCursor {
+    return validZone ? 'grabbing' : 'no-drop';
 }

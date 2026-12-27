@@ -28,6 +28,7 @@ import {
     movingRoots,
     pluralItems,
     resolveIndicatorTarget,
+    subtreeEnd,
     visibleRows,
     visibleSubtreeIds
 } from '../models/tree-model';
@@ -53,6 +54,7 @@ interface GhostRow {
     note?: string;
     depth: number;
     width: number;
+    hasChildren: boolean;
 }
 
 type Ghost = GhostChip | GhostRow;
@@ -108,6 +110,7 @@ interface DragSession {
 export class TreeList {
     readonly nodes = input.required<TreeNode[]>();
     readonly mode = input<'indicator' | 'live'>('indicator');
+    readonly highlightDropZones = input(false);
     readonly showDisclosure = input(true);
     readonly indent = input(12);
     readonly dragHandle = input(false);
@@ -130,11 +133,27 @@ export class TreeList {
     protected readonly activeId = signal<string | null>(null);
     protected readonly dragging = signal(false);
     protected readonly dropTarget = signal<DropTarget | null>(null);
+    protected readonly dropSubtree = computed(() => {
+        if (!this.highlightDropZones()) return null;
+
+        const target = this.dropTarget();
+        if (target?.op !== 'inside') return null;
+
+        const rows = this.visible();
+        const root = rows.find((row) => row.id === target.targetId);
+        if (!root) return null;
+
+        return {
+            top: root.slot * ROW_HEIGHT,
+            left: root.depth * this.indent(),
+            height: (subtreeEnd(rows, root.slot) - root.slot) * ROW_HEIGHT
+        };
+    });
     protected readonly sourceIds = signal<ReadonlySet<string>>(new Set<string>());
     protected readonly placeholderIds = signal<ReadonlySet<string>>(new Set<string>());
     protected readonly ghost = signal<Ghost | null>(null);
     protected readonly ghostPos = signal({ x: 0, y: 0 });
-    protected readonly dragCursor = signal<DragCursor>('pointer');
+    protected readonly dragCursor = signal<DragCursor>('grabbing');
     protected readonly rowCursorMode = computed(() => rowCursorFor(this.selectable(), this.dragHandle()));
     protected readonly announcement = signal('');
     readonly canUndo = signal(false);
@@ -285,6 +304,15 @@ export class TreeList {
         return this.selectedId() === row.id;
     }
 
+    protected isPreviewParent(row: VisibleRow): boolean {
+        return (
+            row.hasChildren &&
+            this.dragging() &&
+            this.drag?.mode === 'live' &&
+            findNode(this.drag.originTree, row.id)?.children.length === 0
+        );
+    }
+
     protected isInsideTarget(row: VisibleRow): boolean {
         const target = this.dropTarget();
         return !!target && target.op === 'inside' && !target.invalid && target.targetId === row.id;
@@ -416,8 +444,8 @@ export class TreeList {
         const target = event.target as HTMLElement | null;
         if (!target) return;
 
+        const handle = target.closest<HTMLElement>('[data-drag-handle]');
         if (this.dragHandle() || event.pointerType === 'touch') {
-            const handle = target.closest<HTMLElement>('[data-drag-handle]');
             if (!handle) return;
         } else if (target.closest('[data-no-drag], button, a, input')) {
             return;
@@ -595,6 +623,7 @@ export class TreeList {
                 label: pending.row.label,
                 note: pending.row.node.note,
                 depth: initialDepth,
+                hasChildren: pending.row.hasChildren,
                 width: Math.max(0, drag.contentWidth - initialShift)
             });
         } else {
@@ -767,7 +796,7 @@ export class TreeList {
     }
 
     private updateDragCursor(validZone: boolean): void {
-        this.dragCursor.set(dragCursorFor(this.selectable(), this.dragHandle(), validZone));
+        this.dragCursor.set(dragCursorFor(validZone));
     }
 
     private setDropTarget(target: DropTarget | null): void {

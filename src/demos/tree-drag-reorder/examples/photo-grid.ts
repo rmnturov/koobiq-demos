@@ -43,6 +43,7 @@ interface PendingDrag {
 
 interface PhotoGhost {
     photo: Photo;
+    backPhotoId: string | undefined;
     count: number;
 }
 
@@ -76,7 +77,7 @@ export class PhotoGrid {
     protected readonly dragging = signal(false);
     protected readonly ghost = signal<PhotoGhost | null>(null);
     protected readonly ghostPos = signal({ x: 0, y: 0 });
-    protected readonly dragCursor = signal<DragCursor>('pointer');
+    protected readonly dragCursor = signal<DragCursor>('grabbing');
     readonly canUndo = signal(false);
     protected readonly announcement = signal('');
     protected readonly gridWidth = signal(0);
@@ -422,7 +423,7 @@ export class PhotoGrid {
         if (!drag || event.pointerId !== drag.pointerId) return;
         event.preventDefault();
         this.updateGhostPosition(event.clientX, event.clientY);
-        this.dragCursor.set(dragCursorFor(true, false, this.insideGrid(event.clientX, event.clientY)));
+        this.dragCursor.set(dragCursorFor(this.insideGrid(event.clientX, event.clientY)));
         this.applySlotFromPointer(drag, event.clientX, event.clientY);
     };
 
@@ -468,9 +469,10 @@ export class PhotoGrid {
         this.dragging.set(true);
         this.placeholderIds.set(new Set(dragIds));
         const photo = this.photos.find((item) => item.id === pending.id) ?? null;
-        this.ghost.set(photo ? { photo, count: dragIds.length } : null);
+        const backPhotoId = dragIds.find((id) => id !== pending.id);
+        this.ghost.set(photo ? { photo, backPhotoId, count: dragIds.length } : null);
         this.ghostPos.set({ x: event.clientX - PREVIEW_WIDTH / 2, y: event.clientY - PREVIEW_HEIGHT / 2 });
-        this.dragCursor.set(dragCursorFor(true, false, this.insideGrid(event.clientX, event.clientY)));
+        this.dragCursor.set(dragCursorFor(this.insideGrid(event.clientX, event.clientY)));
         this.announcement.set('');
         this.host.nativeElement.classList.remove('photo-host--pressing');
         this.host.nativeElement.classList.add('photo-host--dragging');

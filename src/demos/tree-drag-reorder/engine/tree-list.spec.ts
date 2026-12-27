@@ -44,10 +44,15 @@ describe('TreeList interactions', () => {
         const { host, row, pointer, tree, nodes } = render(mode);
         pointer('pointerdown', 176, 200, row('1.2'));
         pointer('pointermove', 8);
+        const dragCursor = () => host.querySelector<HTMLElement>('.drag-surface')?.style.cursor;
+        expect(dragCursor()).toBe('grabbing');
         pointer('pointermove', 8, 450);
-        expect(host.querySelector<HTMLElement>('.drag-surface')!.style.cursor).toBe('no-drop');
+        expect(dragCursor()).toBe('no-drop');
         expect(host.querySelector('.tree-indicator')).toBeNull();
+        pointer('pointermove', 8);
+        expect(dragCursor()).toBe('grabbing');
         pointer('pointerup', 8, 450);
+        expect(dragCursor()).toBeUndefined();
         expect(tree.currentTree()).toEqual(nodes);
         expect(tree.canUndo()).toBe(false);
     });
@@ -61,6 +66,55 @@ describe('TreeList interactions', () => {
         expect(tree.canUndo()).toBe(false);
     });
 
+    it.each([30, 34])('keeps the first-child insertion at the same gap when released at y=%s', (releaseY) => {
+        const { host, row, pointer, tree } = render();
+        pointer('pointerdown', 80, 200, row('1.1.1'));
+
+        for (const y of [30, 32, 34, 30]) {
+            pointer('pointermove', y);
+            expect(host.querySelector<HTMLElement>('.tree-indicator')?.style.transform).toBe('translateY(31px)');
+        }
+
+        pointer('pointerup', releaseY);
+        expect(tree.currentTree()[0].children.map((node) => node.id)).toEqual(['1.1.1', '1.1', '1.2']);
+    });
+
+    it('outlines the visible subtree and uses the insertion line at its upper edge', () => {
+        const { fixture, host, row, pointer } = render();
+        fixture.componentRef.setInput('highlightDropZones', true);
+        fixture.detectChanges();
+
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 48);
+        const frame = host.querySelector<HTMLElement>('.tree-drop-subtree')!;
+        expect([frame.style.top, frame.style.left, frame.style.height]).toEqual(['32px', '12px', '128px']);
+        expect(host.querySelector('.tree-row--inside, .tree-indicator')).toBeNull();
+
+        pointer('pointermove', 30);
+        expect(host.querySelector('.tree-drop-subtree')).toBeNull();
+        expect(host.querySelector<HTMLElement>('.tree-indicator--with-dot')?.style.transform).toBe('translateY(31px)');
+
+        pointer('pointercancel', 30);
+        expect(host.querySelector('.tree-drop-subtree, .tree-indicator')).toBeNull();
+    });
+
+    it('grows the drop outline when a collapsed subtree opens', () => {
+        vi.useFakeTimers();
+        const { fixture, host, row, pointer } = render('indicator', true);
+        fixture.componentRef.setInput('highlightDropZones', true);
+        fixture.detectChanges();
+
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 208);
+        expect(host.querySelector<HTMLElement>('.tree-drop-subtree--expanding')?.style.height).toBe('32px');
+
+        vi.advanceTimersByTime(500);
+        fixture.detectChanges();
+        expect(host.querySelector<HTMLElement>('.tree-drop-subtree')?.style.height).toBe('128px');
+        expect(host.querySelector('.tree-drop-subtree--expanding')).toBeNull();
+        pointer('pointercancel', 208);
+    });
+
     it('keeps the live row in its slot when the grip is below the center', () => {
         const { row, pointer, tree, nodes, host } = render('live');
         pointer('pointerdown', 90, 200, row('1.1.1'));
@@ -69,6 +123,35 @@ describe('TreeList interactions', () => {
         pointer('pointerup', 95);
         expect(tree.currentTree()).toEqual(nodes);
         expect(tree.canUndo()).toBe(false);
+    });
+
+    it.each(['pointerup', 'pointercancel'])('previews a new parent and restores its disclosure state on %s', (endEvent) => {
+        const { host, row, pointer, tree } = render('live');
+        const recipient = row('2.1.2');
+        const toggle = recipient.querySelector<HTMLButtonElement>('.tree-row__toggle')!;
+        expect(toggle.classList).toContain('tree-row__toggle--hidden');
+        expect(host.classList).toContain('tree-host--row-pointer');
+
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 304, 224);
+        expect(toggle.classList).toContain('tree-row__toggle--preview');
+        expect(toggle.classList).not.toContain('tree-row__toggle--hidden');
+        expect(toggle.disabled).toBe(true);
+        expect(host.querySelector<HTMLElement>('.drag-surface')?.style.cursor).toBe('grabbing');
+        expect(row('2.1').querySelector<HTMLButtonElement>('.tree-row__toggle')!.disabled).toBe(false);
+
+        pointer('pointermove', 304, 200);
+        expect(toggle.classList).toContain('tree-row__toggle--hidden');
+        pointer('pointermove', 304, 224);
+        expect(toggle.classList).toContain('tree-row__toggle--preview');
+        pointer(endEvent, 304, 224);
+
+        const cancelled = endEvent === 'pointercancel';
+        expect(toggle.classList.contains('tree-row__toggle--hidden')).toBe(cancelled);
+        expect(toggle.classList).not.toContain('tree-row__toggle--preview');
+        expect(toggle.disabled).toBe(cancelled);
+        expect(tree.canUndo()).toBe(!cancelled);
+        expect(host.querySelector('.drag-surface')).toBeNull();
     });
 
     it('targets newly visible descendants after expanding a branch in live mode', () => {

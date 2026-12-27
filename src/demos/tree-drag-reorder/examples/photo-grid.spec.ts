@@ -136,7 +136,12 @@ describe('PhotoGrid interactions', () => {
         const { host, tile, orderIds, selectedIds, pointer } = render();
         pointer('pointerdown', 40, 30, tile('1'));
         pointer('pointermove', 45, 30);
+        const dragCursor = () => host.querySelector<HTMLElement>('.photo-drag-surface')?.style.cursor;
+        expect(dragCursor()).toBe('grabbing');
+        pointer('pointermove', 360, 30);
+        expect(dragCursor()).toBe('no-drop');
         pointer('pointermove', 160, 30);
+        expect(dragCursor()).toBe('grabbing');
 
         const ghost = host.querySelector<HTMLElement>('.photo-ghost')!;
         expect(ghost).not.toBeNull();
@@ -147,6 +152,7 @@ describe('PhotoGrid interactions', () => {
         expect(orderIds()).toEqual(['2', '1', '3', '4', '5']);
 
         pointer('pointerup', 160, 30);
+        expect(dragCursor()).toBeUndefined();
         expect(host.querySelector('.photo-ghost')).toBeNull();
         expect(selectedIds()).toEqual(['1']);
         expect(orderIds()).toEqual(['2', '1', '3', '4', '5']);
@@ -202,7 +208,8 @@ describe('PhotoGrid interactions', () => {
         pointer('pointermove', 160, 30);
 
         const ghost = host.querySelector<HTMLElement>('.photo-ghost')!;
-        expect(ghost.querySelector('.photo-ghost__stack-back')).not.toBeNull();
+        expect(ghost.querySelector('.photo-ghost__stack-back.photo-ghost__image--2')).not.toBeNull();
+        expect(ghost.querySelector('.photo-ghost__image--1:not(.photo-ghost__stack-back)')).not.toBeNull();
         expect(ghost.querySelector('.photo-ghost__counter')?.textContent?.trim()).toBe('2');
         expect(tile('1').classList).toContain('photo-tile--hidden');
         expect(tile('2').classList).toContain('photo-tile--hidden');
@@ -210,6 +217,19 @@ describe('PhotoGrid interactions', () => {
 
         pointer('pointerup', 160, 30);
         expect(selectedIds()).toEqual(['1', '2']);
+    });
+
+    it('puts the grabbed photo in front even when it is second in the selection', () => {
+        const { fixture, host, tile, button, pointer } = render();
+        button('1').click();
+        button('2').dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
+        fixture.detectChanges();
+
+        pointer('pointerdown', 130, 30, tile('2'));
+        pointer('pointermove', 145, 30);
+        expect(host.querySelector('.photo-ghost__stack-back.photo-ghost__image--1')).not.toBeNull();
+        expect(host.querySelector('.photo-ghost__image--2:not(.photo-ghost__stack-back)')).not.toBeNull();
+        pointer('pointercancel', 145, 30);
     });
 
     it('animates both swapped tiles with FLIP when reordering live', () => {

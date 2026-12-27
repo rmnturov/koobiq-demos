@@ -72,7 +72,7 @@ export class Dock {
     protected readonly ghostPos = signal({ x: 0, y: 0 });
     protected readonly tileSize = signal(TILE);
     protected readonly indicatorSlot = signal<number | null>(null);
-    protected readonly dragCursor = signal<DragCursor>('move');
+    protected readonly dragCursor = signal<DragCursor>('grabbing');
     protected readonly activeId = signal<string | null>(null);
 
     protected readonly slots = computed(() => {
@@ -164,7 +164,7 @@ export class Dock {
         const half = this.tileSize() / 2;
         this.ghostPos.set({ x: event.clientX - half, y: event.clientY - half });
         const inside = this.insideDock(event.clientX, event.clientY);
-        this.dragCursor.set(dragCursorFor(false, false, inside));
+        this.dragCursor.set(dragCursorFor(inside));
         if (inside) this.updateSlot(event.clientX);
         else this.indicatorSlot.set(null);
     };

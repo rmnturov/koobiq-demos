@@ -47,6 +47,10 @@ ul {
     margin-block-start: var(--kbq-size-s);
 }
 
+.drop-zones-toggle {
+    margin-block-start: var(--kbq-size-m);
+}
+
 .compare {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

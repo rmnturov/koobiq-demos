@@ -38,9 +38,9 @@
         aria-hidden="true"
         [style.transform]="'translate3d(' + ghostPos().x + 'px, ' + ghostPos().y + 'px, 0)'"
     >
-        @if (preview.count > 1) {
+        @if (preview.backPhotoId; as backPhotoId) {
             <span
-                class="photo-ghost__image photo-ghost__stack-back photo-ghost__image--{{ preview.photo.id }}"
+                class="photo-ghost__image photo-ghost__stack-back photo-ghost__image--{{ backPhotoId }}"
             ></span>
         }
         <span class="photo-ghost__image photo-ghost__image--{{ preview.photo.id }}"></span>

@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 
+import { TreeList } from './engine/tree-list';
 import { TreeDragReorderDemo } from './tree-drag-reorder.demo';
 
 describe('tree drag reorder demo', () => {
@@ -44,6 +46,21 @@ describe('tree drag reorder demo', () => {
         const section = root.querySelector('section[aria-labelledby="tree-examples-title"]')!;
         const examples = section.querySelector<HTMLElement>('.examples')!;
         expect(getComputedStyle(examples).gridTemplateColumns).toBe('minmax(0, 1fr)');
+    });
+
+    it('switches drop-zone highlighting for trees with insertion indicators', async () => {
+        const { root, fixture } = await render();
+        const toggle = root.querySelector<HTMLInputElement>('kbq-toggle input')!;
+        const trees: TreeList[] = fixture.debugElement.queryAll(By.directive(TreeList)).map((tree) => tree.componentInstance);
+        const highlightedTrees = () => trees.filter((tree) => tree.highlightDropZones());
+
+        expect(highlightedTrees()).toHaveLength(0);
+        toggle.click();
+        fixture.detectChanges();
+        expect(highlightedTrees()).toEqual(trees.filter((tree) => tree.mode() === 'indicator' && tree.showDisclosure()));
+        toggle.click();
+        fixture.detectChanges();
+        expect(highlightedTrees()).toHaveLength(0);
     });
 
     it('renders the Figma tree structure inside the comparison', async () => {

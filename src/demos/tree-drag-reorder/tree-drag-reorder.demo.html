@@ -8,6 +8,7 @@
         <header class="section__head">
             <h2 class="kbq-title" id="compare-title">Индикатор вставки или живая перестановка</h2>
             <kbq-markdown class="section__lead" [markdownText]="copy.compareLead" />
+            <kbq-toggle class="drop-zones-toggle" [(checked)]="highlightDropZones">Подсветка зон вставки</kbq-toggle>
         </header>
 
         <div class="compare">
@@ -19,6 +20,7 @@
                             #leftTree
                             [nodes]="compareLeft"
                             mode="indicator"
+                            [highlightDropZones]="highlightDropZones()"
                             ariaLabel="Дерево с индикатором вставки"
                         />
                     </div>
@@ -75,6 +77,7 @@
                             #collapsedTree
                             [nodes]="collapsedNodes"
                             mode="indicator"
+                            [highlightDropZones]="highlightDropZones()"
                             ariaLabel="Дерево со свёрнутым узлом"
                         />
                     </div>
@@ -90,6 +93,7 @@
                             #forbiddenTree
                             [nodes]="forbiddenNodes"
                             mode="indicator"
+                            [highlightDropZones]="highlightDropZones()"
                             ariaLabel="Дерево с запретами"
                         />
                     </div>
@@ -105,6 +109,7 @@
                             #groupTree
                             [nodes]="groupNodes"
                             mode="indicator"
+                            [highlightDropZones]="highlightDropZones()"
                             ariaLabel="Дерево для группового перемещения"
                         />
                     </div>
@@ -120,6 +125,7 @@
                             #multiTree
                             [nodes]="multiNodes"
                             mode="indicator"
+                            [highlightDropZones]="highlightDropZones()"
                             [checkboxes]="true"
                             ariaLabel="Дерево с множественным выбором"
                         />
@@ -136,6 +142,7 @@
                             #leafTree
                             [nodes]="leafNodes"
                             mode="indicator"
+                            [highlightDropZones]="highlightDropZones()"
                             [allowLeafContainer]="true"
                             ariaLabel="Дерево с превращением листа в контейнер"
                         />
@@ -240,7 +247,7 @@
                     </div>
                     <div class="cursor-lists__item">
                         <span class="cursor-lists__label kbq-text-compact"
-                            >С ручкой · grab / grabbing · живая перестановка</span
+                            >С ручкой · grab · живая перестановка</span
                         >
                         <div class="example-viewer">
                             <div class="example-viewer__example example-viewer__example--tree">
@@ -277,7 +284,7 @@
                     </div>
                     <div class="cursor-lists__item">
                         <span class="cursor-lists__label kbq-text-compact"
-                            >С ручкой · grab / grabbing · индикатор вставки</span
+                            >С ручкой · grab · индикатор вставки</span
                         >
                         <div class="example-viewer">
                             <div class="example-viewer__example example-viewer__example--tree">
