@@ -93,6 +93,24 @@ describe('PhotoGrid interactions', () => {
         expect(selectedIds()).toEqual([]);
     });
 
+    it('clears selection on Escape and continues keyboard navigation from the same tile', () => {
+        const { fixture, button, selectedIds } = render();
+        const press = (key: string) => {
+            document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key }));
+            fixture.detectChanges();
+        };
+        button('1').focus();
+        press('ArrowRight');
+        press('Escape');
+        expect(selectedIds()).toEqual([]);
+        expect(document.activeElement).toBe(button('2'));
+        expect(button('2').getAttribute('tabindex')).toBe('0');
+        expect(button('2').getAttribute('aria-pressed')).toBe('false');
+        press('ArrowDown');
+        expect(document.activeElement).toBe(button('5'));
+        expect(selectedIds()).toEqual(['5']);
+    });
+
     it('moves focus and single selection with arrow keys', () => {
         const { fixture, button, selectedIds } = render();
         button('1').focus();
@@ -146,6 +164,30 @@ describe('PhotoGrid interactions', () => {
         button('1').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }));
         fixture.detectChanges();
         expect(document.activeElement).toBe(button(end === 'pointerup' ? '3' : '2'));
+    });
+
+    it.each(['Escape', 'empty space'])('respects deselection via %s during landing', async (action) => {
+        const { fixture, host, grid, tile, button, pointer, selectedIds } = render({
+            reduced: false,
+            tokens: () => ({ durationXl: 200, easingNormal: 'linear' })
+        });
+        pointer('pointerdown', 40, 30, tile('1'));
+        pointer('pointermove', 160, 30);
+        const ghost = host.querySelector<HTMLElement>('.photo-ghost')!;
+        const finished = Promise.resolve();
+        ghost.animate = vi.fn().mockReturnValue({ finished });
+        pointer('pointerup', 160, 30);
+        if (action === 'Escape') {
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        } else {
+            pointer('pointerdown', 310, 150, grid);
+        }
+        await finished;
+        fixture.detectChanges();
+        expect(host.querySelector('.photo-ghost')).toBeNull();
+        expect(selectedIds()).toEqual([]);
+        if (action === 'Escape') expect(document.activeElement).toBe(button('1'));
+        else expect(document.activeElement).not.toBe(button('1'));
     });
 
     it('drags a multi-selection as a group with a stack preview and counter', () => {

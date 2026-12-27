@@ -370,13 +370,10 @@ export class PhotoGrid {
         if (this.drag || this.pending) return;
         const target = event.target;
         const element = target instanceof Element ? target : null;
-        const hostElement = this.host.nativeElement;
-        if (element && hostElement.contains(element)) {
-            if (!element.closest('.photo-tile')) this.clearSelection();
-            return;
-        }
+        if (element && this.host.nativeElement.contains(element) && element.closest('.photo-tile')) return;
         if (element?.closest('button, a, input, select, textarea, [role="button"]')) return;
-        if (this.selectedIds().size > 0 || this.focusedId() !== null) this.clearSelection();
+        this.focusedId.set(null);
+        this.clearSelection();
     };
 
     private readonly onWindowKeydown = (event: KeyboardEvent): void => {
@@ -387,19 +384,14 @@ export class PhotoGrid {
             this.cancel();
             return;
         }
-        const active = document.activeElement;
-        const focusInside = active instanceof HTMLElement && this.host.nativeElement.contains(active);
-        if (this.selectedIds().size > 0 || this.focusedId() !== null || focusInside) this.clearSelection();
+        this.clearSelection();
     };
 
     private clearSelection(): void {
-        const had = this.selectedIds().size > 0 || this.focusedId() !== null;
-        this.selectedIds.set(new Set());
         this.anchorId.set(null);
-        this.focusedId.set(null);
-        const active = document.activeElement;
-        if (active instanceof HTMLElement && this.host.nativeElement.contains(active)) active.blur();
-        if (had) this.announcement.set('Выделение снято');
+        if (!this.selectedIds().size) return;
+        this.selectedIds.set(new Set());
+        this.announcement.set('Выделение снято');
     }
 
     private announceSelection(): void {
@@ -555,26 +547,22 @@ export class PhotoGrid {
 
         const primaryId = drag.primaryId;
         const count = drag.dragIds.length;
-        const selectAfterDrop = drag.selectAfterDrop;
         const position = committed.indexOf(primaryId) + 1;
-        this.endDragCommon();
+        this.endDragCommon(drag);
+        // Commit selection on release so later input during the landing animation wins.
+        if (drag.selectAfterDrop) {
+            this.selectedIds.set(new Set([primaryId]));
+            this.anchorId.set(primaryId);
+        }
+        this.announcement.set(
+            count > 1
+                ? `Перемещено фотографий: ${count}, позиция ${position}`
+                : `Фотография ${primaryId}: позиция ${position}`
+        );
         this.flyGhost(from, to, {
             fade: false,
             exit: false,
-            onDone: () => {
-                this.placeholderIds.set(new Set());
-                this.ghost.set(null);
-                if (selectAfterDrop) {
-                    this.selectedIds.set(new Set([primaryId]));
-                    this.anchorId.set(primaryId);
-                }
-                this.restoreTileFocus(primaryId);
-                this.announcement.set(
-                    count > 1
-                        ? `Перемещено фотографий: ${count}, позиция ${position}`
-                        : `Фотография ${primaryId}: позиция ${position}`
-                );
-            }
+            onDone: () => this.finishLanding(primaryId)
         });
     }
 
@@ -598,15 +586,11 @@ export class PhotoGrid {
         this.order.set([...drag.originOrder]);
         this.placeholderIds.set(new Set(drag.dragIds));
         this.cdr.detectChanges();
-        this.endDragCommon();
+        this.endDragCommon(drag);
         this.flyGhost(from, to, {
             fade: true,
             exit: true,
-            onDone: () => {
-                this.placeholderIds.set(new Set());
-                this.ghost.set(null);
-                this.restoreTileFocus(drag.primaryId);
-            }
+            onDone: () => this.finishLanding(drag.primaryId)
         });
         this.announcement.set('Перемещение отменено');
     }
@@ -617,9 +601,10 @@ export class PhotoGrid {
             ?.focus({ preventScroll: true });
     }
 
-    private restoreTileFocus(id: string): void {
+    private finishLanding(id: string): void {
         if (this.destroyRef.destroyed) return;
-        this.focusedId.set(id);
+        this.placeholderIds.set(new Set());
+        this.ghost.set(null);
         // Wait for the hidden tile to become focusable. Respect focus moved elsewhere during the animation.
         afterNextRender(() => {
             if (document.activeElement === document.body && this.focusedId() === id) this.focusButton(id);
@@ -666,8 +651,9 @@ export class PhotoGrid {
         );
     }
 
-    private endDragCommon(): void {
+    private endDragCommon(drag: DragSession): void {
         this.detachListeners();
+        this.focusedId.set(drag.primaryId);
         this.pending = null;
         this.drag = null;
         this.dragging.set(false);
