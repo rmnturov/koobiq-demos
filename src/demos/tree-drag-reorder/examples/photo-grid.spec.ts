@@ -237,6 +237,37 @@ describe('PhotoGrid interactions', () => {
         pointer('pointercancel', 145, 30);
     });
 
+    it('keeps a tile moving to the same cell and reverses from its current position when the target changes', () => {
+        const { tile, pointer, orderIds } = render({
+            reduced: false,
+            tokens: () => ({ durationXl: 200, easingNormal: 'linear' })
+        });
+        const fourth = tile('4');
+        const animate = vi.fn(() => ({
+            playState: 'running',
+            cancel: vi.fn(),
+            finished: new Promise<void>(() => {})
+        }));
+        Object.defineProperty(fourth, 'animate', { value: animate });
+
+        pointer('pointerdown', 160, 120, tile('5'));
+        pointer('pointermove', 40, 30);
+        const initial = animate.mock.results[0].value;
+        fourth.getBoundingClientRect = () => new DOMRect(52, 84, 101, 76);
+        pointer('pointermove', 160, 30);
+        expect(orderIds()).toEqual(['1', '5', '2', '3', '4']);
+        expect(animate).toHaveBeenCalledOnce();
+        expect(initial.cancel).not.toHaveBeenCalled();
+
+        pointer('pointermove', 160, 120);
+        expect(initial.cancel).toHaveBeenCalledOnce();
+        expect(animate).toHaveBeenLastCalledWith(
+            [{ transform: 'translate(52px, 84px)' }, { transform: 'translate(0px, 84px)' }],
+            expect.anything()
+        );
+        pointer('pointerup', 160, 120);
+    });
+
     it('animates both swapped tiles with FLIP and allows undo during landing', async () => {
         const animate = vi.fn().mockImplementation(() => ({
             playState: 'running',

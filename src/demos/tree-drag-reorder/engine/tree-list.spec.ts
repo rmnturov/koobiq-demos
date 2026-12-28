@@ -262,6 +262,19 @@ describe('TreeList interactions', () => {
         expect(host.querySelector('.drag-surface')).toBeNull();
     });
 
+    it('restores a branch opened during a live drag when the row returns to its original position', () => {
+        const { host, row, pointer, tree, nodes } = render('live', true);
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 208);
+        expect(row('2').getAttribute('aria-expanded')).toBe('true');
+
+        pointer('pointermove', 176);
+        pointer('pointerup', 176);
+        expect(tree.currentTree()).toEqual(nodes);
+        expect(tree.canUndo()).toBe(false);
+        expect(host.querySelector('[aria-live]')?.textContent?.trim()).toBe('Порядок не изменился');
+    });
+
     it('targets newly visible descendants after expanding a branch in live mode', () => {
         const { row, pointer, tree, nodes } = render('live', true);
         pointer('pointerdown', 176, 200, row('1.2'));
@@ -341,6 +354,38 @@ describe('TreeList interactions', () => {
         expect(tree.currentTree()[2]).toEqual(branch);
     });
 
+    it.each(['indicator', 'live'] as const)('drags an unchecked child of a checked parent alone in %s mode', (mode) => {
+        const { fixture, host, row, pointer, tree, nodes } = render(mode);
+        fixture.componentRef.setInput('checkboxes', true);
+        fixture.detectChanges();
+        const checked = () => Array.from(
+            host.querySelectorAll<HTMLElement>('[role="treeitem"][aria-checked="true"]'),
+            (element) => element.dataset['rowId']
+        );
+        for (const id of ['1.2', '2.1']) {
+            row(id).querySelector<HTMLButtonElement>('.tree-row__checkbox')!.click();
+            fixture.detectChanges();
+        }
+
+        pointer('pointerdown', 272, 200, row('2.1.1'));
+        pointer('pointermove', 4, 176);
+        const source = mode === 'live' ? '.tree-row--placeholder' : '.tree-row--source';
+        expect(Array.from(host.querySelectorAll(source))).toEqual([row('2.1.1')]);
+        expect(host.querySelector('.drag-ghost__count')).toBeNull();
+        expect(host.querySelector('.drag-ghost .tree-row__label')?.textContent?.trim()).toBe('Item 2.1.1');
+        pointer('pointerup', 4, 176);
+
+        const moved = tree.currentTree();
+        expect(moved.map((node) => node.id)).toEqual(['2.1.1', '1', '2']);
+        expect(moved[1]).toEqual(nodes[0]);
+        expect(moved[2].children[0].children.map((node) => node.id)).toEqual(['2.1.2']);
+        expect(checked()).toEqual(['1.2', '2.1']);
+        tree.undo();
+        fixture.detectChanges();
+        expect(tree.currentTree()).toEqual(nodes);
+        expect(checked()).toEqual(['1.2', '2.1']);
+    });
+
     it('counts selected roots and preserves their order in live mode', () => {
         const { fixture, host, row, pointer, tree, nodes } = render('live');
         nodes[0].children[1].checked = true;
@@ -356,6 +401,35 @@ describe('TreeList interactions', () => {
         expect(tree.currentTree().map((node) => node.id)).toEqual(['1', '2', '1.2', '2.1']);
         pointer('pointerup', 304, 188);
         expect(tree.currentTree()[3]).toEqual(nodes[1].children[0]);
+    });
+
+    it.each(['indicator', 'live'] as const)('previews the whole checked group once in %s mode', (mode) => {
+        const { fixture, host, row, pointer, tree, nodes } = render(mode);
+        nodes[0].children[1].checked = true;
+        nodes[1].children[0].checked = true;
+        nodes[1].children[0].children[0].checked = true;
+        fixture.componentRef.setInput('nodes', [...nodes]);
+        fixture.componentRef.setInput('checkboxes', true);
+        fixture.detectChanges();
+
+        pointer('pointerdown', 272, 200, row('2.1.1'));
+        const targetY = mode === 'live' ? 80 : 4;
+        pointer('pointermove', targetY, 188);
+        const preview = host.querySelector<HTMLElement>('.drag-ghost')!;
+        expect(Array.from(preview.querySelectorAll('.tree-row__label'), (label) => label.textContent?.trim()))
+            .toEqual(['Item 1.2', 'Item 2.1', 'Item 2.1.1', 'Item 2.1.2']);
+        expect(preview.querySelector('.drag-ghost__count')?.textContent?.trim()).toBe('2');
+        if (mode === 'live') {
+            expect(preview.style.transform).toBe('translate3d(100px, 0px, 0)');
+            expect(host.querySelectorAll('.tree-row--placeholder')).toHaveLength(4);
+        } else {
+            expect(host.querySelectorAll('.tree-row--source')).toHaveLength(4);
+            expect(host.querySelector('.tree-indicator')).not.toBeNull();
+            expect(tree.currentTree()).toEqual(nodes);
+        }
+        pointer('pointerup', targetY, 188);
+        expect(tree.currentTree().map((node) => node.id)).toEqual(['1.2', '2.1', '1', '2']);
+        expect(tree.currentTree()[1]).toEqual(nodes[1].children[0]);
     });
 
     it('keeps checked rows in place when the last checked row is grabbed without changing its target', () => {
@@ -670,6 +744,47 @@ describe('TreeList interactions', () => {
         expect(row('1.1.2').nextElementSibling).toBe(row('1.1.1'));
         expect(row('1.1.2').getAttribute('aria-posinset')).toBe('1');
         expect(row('1.1.1').getAttribute('aria-posinset')).toBe('2');
+    });
+
+    it('lands the indicator group at its final position after removing the source branches', () => {
+        const { fixture, nodes, row, pointer, fly } = renderAnimated('indicator');
+        nodes[0].children[0].checked = true;
+        nodes[0].children[1].checked = true;
+        fixture.componentRef.setInput('nodes', [...nodes]);
+        fixture.componentRef.setInput('checkboxes', true);
+        fixture.detectChanges();
+
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 314);
+        pointer('pointerup', 314);
+
+        // The last gap was at slot 10. The five moving rows now start at slot 5, at depth 2.
+        expect(fly).toHaveBeenCalledWith(
+            expect.anything(), expect.anything(), { x: 126, y: 160 }, expect.objectContaining({ fade: true })
+        );
+    });
+
+    it.each(['pointerup', 'pointercancel'])('returns a scattered group to the grabbed row on %s without a move', async (end) => {
+        const { fixture, nodes, row, pointer, fly, tree } = renderAnimated('live');
+        nodes[0].children[1].checked = true;
+        nodes[1].children[0].checked = true;
+        fixture.componentRef.setInput('nodes', [...nodes]);
+        fixture.componentRef.setInput('checkboxes', true);
+        fixture.detectChanges();
+
+        pointer('pointerdown', 240, 200, row('2.1'));
+        const y = end === 'pointercancel' ? 80 : 245;
+        pointer('pointermove', y);
+        pointer(end, y);
+
+        // Item 2.1 starts at slot 7, one row below the top of the combined preview.
+        expect(fly).toHaveBeenCalledWith(
+            expect.anything(), expect.anything(), { x: 114, y: 192 }, expect.anything()
+        );
+        await Promise.resolve();
+        fixture.detectChanges();
+        expect(tree.currentTree()).toEqual(nodes);
+        expect(tree.canUndo()).toBe(false);
     });
 
     it('lands the live ghost on a stationary placeholder even on a quick release', async () => {

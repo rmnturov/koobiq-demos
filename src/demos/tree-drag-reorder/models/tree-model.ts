@@ -52,6 +52,13 @@ export function cloneNodes(nodes: readonly TreeNode[]): TreeNode[] {
     return nodes.map((node) => ({ ...node, children: cloneNodes(node.children) }));
 }
 
+/** Compare sibling order and parentage, including children hidden by collapsed branches. */
+export function sameTreeOrder(before: readonly TreeNode[], after: readonly TreeNode[]): boolean {
+    return before.length === after.length && before.every((node, index) =>
+        node.id === after[index].id && sameTreeOrder(node.children, after[index].children)
+    );
+}
+
 export function collectChecked(nodes: readonly TreeNode[], out: Set<string> = new Set()): Set<string> {
     for (const node of nodes) {
         if (node.checked) out.add(node.id);
@@ -187,8 +194,10 @@ export function extractNodes(nodes: readonly TreeNode[], rootIds: ReadonlySet<st
     return { rest: rebuild(nodes), moving };
 }
 
-/** Top-level ids to move: checked nodes without a checked ancestor. */
+/** Only a checked row picks up the group. Each checked branch travels as one subtree. */
 export function movingRoots(nodes: readonly TreeNode[], checked: ReadonlySet<string>, draggedId: string): Set<string> {
+    if (!checked.has(draggedId)) return new Set([draggedId]);
+
     const roots = new Set<string>();
 
     const pickChecked = (list: readonly TreeNode[]) => {
@@ -201,31 +210,8 @@ export function movingRoots(nodes: readonly TreeNode[], checked: ReadonlySet<str
         }
     };
 
-    if (checked.has(draggedId)) {
-        pickChecked(nodes);
-        return roots;
-    }
-
-    // Dragging a nested row that belongs to a checked branch moves the checked ancestor.
-    const path = pathTo(nodes, draggedId);
-    const checkedAncestor = path?.find((id) => checked.has(id)) ?? null;
-    if (checkedAncestor) {
-        pickChecked(nodes);
-        return roots;
-    }
-
-    return new Set([draggedId]);
-}
-
-/** Ids from the root down to, but not including, `id`. */
-export function pathTo(nodes: readonly TreeNode[], id: string, trail: string[] = []): string[] | null {
-    for (const node of nodes) {
-        if (node.id === id) return trail;
-        const nested = pathTo(node.children, id, [...trail, node.id]);
-        if (nested) return nested;
-    }
-
-    return null;
+    pickChecked(nodes);
+    return roots;
 }
 
 export function descendantIds(nodes: readonly TreeNode[], ids: ReadonlySet<string>): Set<string> {

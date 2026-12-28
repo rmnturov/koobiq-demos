@@ -1,3 +1,5 @@
+@use '@koobiq/components/core/styles/common/squircle' as corners;
+
 :host {
     --tree-move-easing: var(--kbq-easing-normal);
     --tree-feedback-duration: max(0ms, calc(var(--kbq-duration-s) - var(--drag-duration-reduction)));
@@ -15,10 +17,16 @@
     width: 100%;
 }
 
+.tree__viewport,
+.tree-row::before,
+.tree-row__inner,
+.tree-drop-subtree {
+    @include corners.kbq-squircle(var(--kbq-size-border-radius));
+}
+
 .tree__viewport {
     position: relative;
     overflow: visible;
-    border-radius: var(--kbq-size-s);
 }
 
 .tree__viewport--scrollable {
@@ -57,7 +65,6 @@
     right: 0;
     bottom: 0;
     left: var(--row-shift, 0px);
-    border-radius: var(--kbq-size-s);
     background: transparent;
     pointer-events: none;
 }
@@ -79,7 +86,6 @@
     width: 100%;
     height: 100%;
     padding-inline: var(--kbq-size-m);
-    border-radius: var(--kbq-size-s);
     color: var(--kbq-foreground-contrast);
 }
 
@@ -323,7 +329,6 @@
 }
 
 .tree-drop-subtree {
-    border-radius: var(--kbq-size-s);
     box-shadow: inset 0 0 0 2px var(--tree-drop-color);
 }
 
@@ -405,6 +410,13 @@
     animation: tree-ghost-appear var(--tree-feedback-duration) var(--tree-move-easing);
 }
 
+:host(:not(.tree-host--live)) .drag-ghost--row {
+    @include corners.kbq-squircle(var(--kbq-size-border-radius));
+
+    background: var(--kbq-background-card);
+    box-shadow: var(--kbq-shadow-popup);
+}
+
 .tree-row--floating {
     position: relative;
     transform: none !important;
@@ -419,14 +431,13 @@
 
 .tree-row--floating .tree-row__inner {
     background-color: var(--kbq-background-bg);
+}
+
+.tree-row--grabbed .tree-row__inner {
     background-image: linear-gradient(
         var(--kbq-states-background-transparent-hover),
         var(--kbq-states-background-transparent-hover)
     );
-}
-
-.tree-row--floating + .tree-row--floating .tree-row__inner {
-    background-image: none;
 }
 
 .drag-ghost__count {

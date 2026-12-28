@@ -53,8 +53,10 @@ describe('tree drag reorder demo', () => {
         expect(root.querySelectorAll('.compare > .panel')).toHaveLength(18);
         const scrollCard = root.querySelector('section[aria-label="Прокрутка при перемещении"]')!;
         expect(scrollCard.querySelectorAll('kbq-scrollbar.scroll-example')).toHaveLength(2);
+        expect(scrollCard.querySelector('.example-viewer__example.kbq-native-scrollbar')).toBeNull();
         const collapsedCard = root.querySelector('section[aria-label="Другой родитель и свёрнутый узел"]')!;
         expect(collapsedCard.querySelectorAll('app-tree-list')).toHaveLength(2);
+        expect(collapsedCard.querySelectorAll('.example-viewer__example.kbq-native-scrollbar')).toHaveLength(2);
         expect(collapsedCard.querySelectorAll('app-tree-list [data-row-id="2"][aria-expanded="false"]')).toHaveLength(2);
         expect(collapsedCard.querySelectorAll('app-tree-list.tree-host--live')).toHaveLength(1);
         expect(root.textContent).toContain('Индикатор вставки');

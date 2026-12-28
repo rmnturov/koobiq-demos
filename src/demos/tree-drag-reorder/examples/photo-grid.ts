@@ -22,6 +22,11 @@ interface Photo {
     alt: string;
 }
 
+interface TilePosition {
+    x: number;
+    y: number;
+}
+
 const GAP = 8;
 const COLUMNS = 3;
 const PREVIEW_WIDTH = 120;
@@ -139,7 +144,7 @@ export class PhotoGrid {
     private suppressClickUntil = 0;
     private resizeObserver: ResizeObserver | null = null;
     private readonly tileAnimations = new Map<string, Animation>();
-    private lastTileIndexes = new Map<string, number>();
+    private lastTiles = new Map<string, { index: number; x: number; y: number }>();
 
     constructor() {
         afterNextRender(() => {
@@ -160,78 +165,64 @@ export class PhotoGrid {
                 const tiles = this.tiles();
                 const grid = this.gridEl()?.nativeElement;
                 if (!grid) return null;
-                const gridRect = grid.getBoundingClientRect();
-                const elements = new Map<string, HTMLElement>();
-                for (const element of grid.querySelectorAll<HTMLElement>('.photo-tile')) {
-                    const id = element.dataset['photoId'];
-                    if (id) elements.set(id, element);
-                }
-                const width = this.cardWidth();
-                const height = this.cardHeight();
-                const plan = tiles.map((tile) => {
-                    const element = elements.get(tile.id) ?? null;
-                    const running = this.tileAnimations.get(tile.id);
-                    let from: { x: number; y: number } | null = null;
-                    if (running && running.playState === 'running') {
-                        from = element
-                            ? {
-                                  x: element.getBoundingClientRect().left - gridRect.left,
-                                  y: element.getBoundingClientRect().top - gridRect.top
-                              }
-                            : null;
-                    } else {
-                        const previous = this.lastTileIndexes.get(tile.id);
-                        if (previous !== undefined && previous !== tile.index) {
-                            const col = previous % COLUMNS;
-                            const row = Math.floor(previous / COLUMNS);
-                            from = { x: col * (width + GAP), y: row * (height + GAP) };
+                const nextTiles = new Map(tiles.map((tile) => [tile.id, tile]));
+                const reduced = this.motion.reduced;
+                const plan = new Map<string, { element: HTMLElement; from: TilePosition; to: TilePosition }>();
+                let gridRect: DOMRect | undefined;
+                if (!reduced && this.lastTiles.size) {
+                    for (const element of grid.querySelectorAll<HTMLElement>('.photo-tile')) {
+                        const id = element.dataset['photoId'];
+                        if (!id) continue;
+                        const tile = nextTiles.get(id);
+                        const previous = this.lastTiles.get(id);
+                        if (!tile || !previous || (previous.x === tile.x && previous.y === tile.y)) continue;
+
+                        let from: TilePosition = previous;
+                        if (this.tileAnimations.get(id)?.playState === 'running') {
+                            gridRect ??= grid.getBoundingClientRect();
+                            const rect = element.getBoundingClientRect();
+                            from = { x: rect.left - gridRect.left, y: rect.top - gridRect.top };
+                        } else if (previous.index === tile.index) {
+                            // Resizing the grid should not animate stationary tiles.
+                            continue;
                         }
+                        plan.set(id, { element, from, to: tile });
                     }
-                    return { id: tile.id, element, from, x: tile.x, y: tile.y };
-                });
-                const tokens = this.motion.reduced ? null : this.motion.tokens(this.host.nativeElement);
-                return {
-                    plan,
-                    tokens,
-                    nextIndexes: new Map(tiles.map((tile) => [tile.id, tile.index]))
-                };
+                }
+                const tokens = plan.size ? this.motion.tokens(this.host.nativeElement) : null;
+                return { plan, tokens, nextTiles, reduced };
             },
             write: (state) => {
                 const read = state();
                 if (!read) return;
-                const { plan, tokens, nextIndexes } = read;
-                for (const item of plan) {
-                    const running = this.tileAnimations.get(item.id);
-                    if (running) {
-                        running.cancel();
-                        this.tileAnimations.delete(item.id);
-                    }
-                    if (!item.element || !item.from || !tokens) continue;
-                    if (typeof item.element.animate !== 'function') continue;
-                    if (Math.abs(item.from.x - item.x) < 0.5 && Math.abs(item.from.y - item.y) < 0.5) continue;
-                    const animation = item.element.animate(
+                const { plan, tokens, nextTiles, reduced } = read;
+                for (const [id, animation] of this.tileAnimations) {
+                    if (!reduced && nextTiles.has(id) && !plan.has(id)) continue;
+                    animation.cancel();
+                    this.tileAnimations.delete(id);
+                }
+                this.lastTiles = nextTiles;
+                if (!tokens) return;
+                for (const [id, { element, from, to }] of plan) {
+                    if (typeof element.animate !== 'function') continue;
+                    if (Math.abs(from.x - to.x) < 0.5 && Math.abs(from.y - to.y) < 0.5) continue;
+                    const animation = element.animate(
                         [
-                            { transform: `translate(${item.from.x}px, ${item.from.y}px)` },
-                            { transform: `translate(${item.x}px, ${item.y}px)` }
+                            { transform: `translate(${from.x}px, ${from.y}px)` },
+                            { transform: `translate(${to.x}px, ${to.y}px)` }
                         ],
                         { duration: tokens.durationXl, easing: tokens.easingNormal }
                     );
-                    this.tileAnimations.set(item.id, animation);
+                    this.tileAnimations.set(id, animation);
                     animation.finished.then(
                         () => {
-                            if (this.tileAnimations.get(item.id) === animation) {
-                                this.tileAnimations.delete(item.id);
+                            if (this.tileAnimations.get(id) === animation) {
+                                this.tileAnimations.delete(id);
                             }
                         },
                         () => undefined
                     );
                 }
-                for (const [id, animation] of [...this.tileAnimations]) {
-                    if (nextIndexes.has(id)) continue;
-                    animation.cancel();
-                    this.tileAnimations.delete(id);
-                }
-                this.lastTileIndexes = nextIndexes;
             }
         });
         if (typeof window !== 'undefined') {

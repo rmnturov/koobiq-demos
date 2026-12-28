@@ -11,6 +11,7 @@ import {
     movingRoots,
     pluralItems,
     resolveIndicatorTarget,
+    sameTreeOrder,
     visibleRows
 } from './tree-model';
 
@@ -38,6 +39,25 @@ describe('tree-model', () => {
         const tree = figmaTree();
         findNode(tree, '2')!.collapsed = true;
         expect(visibleRows(tree).map((row) => row.id)).toEqual(['1', '1.1', '1.1.1', '1.1.2', '1.1.3', '1.2', '2']);
+    });
+
+    it('ignores disclosure but detects reordered children even inside a collapsed branch', () => {
+        const before = figmaTree();
+        const after = figmaTree();
+        after[0].collapsed = true;
+        expect(sameTreeOrder(before, after)).toBe(true);
+
+        before[0].collapsed = true;
+        after[0].children.reverse();
+        expect(sameTreeOrder(before, after)).toBe(false);
+    });
+
+    it('detects a change of parent even when the flattened order stays the same', () => {
+        const before = figmaTree();
+        const after = figmaTree();
+        const siblings = after[0].children;
+        siblings[0].children.push(siblings.pop()!);
+        expect(sameTreeOrder(before, after)).toBe(false);
     });
 
     it('resolves hit zones for a container: quarter before, half inside, quarter after', () => {
@@ -212,6 +232,12 @@ describe('tree-model', () => {
             parentId: '1.1.1',
             indexInParent: 0
         });
+    });
+
+    it('moves an unchecked descendant independently of its checked ancestors', () => {
+        const tree = figmaTree();
+        const checked = new Set(['1.2', '2.1']);
+        expect([...movingRoots(tree, checked, '2.1.1')]).toEqual(['2.1.1']);
     });
 
     it('moves several checked rows as siblings, including a checked parent with children', () => {

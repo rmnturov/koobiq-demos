@@ -17,7 +17,7 @@
         <div class="compare" treeComparison #mainComparison="treeComparison">
             <section class="panel" aria-labelledby="compare-indicator-label">
                 <h3 class="comparison-label kbq-caps-compact-strong" id="compare-indicator-label">Индикатор вставки</h3>
-                <div class="example-viewer__example example-viewer__example--tree">
+                <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
                     <app-tree-list
                         [nodes]="compareLeft"
                         mode="indicator"
@@ -29,7 +29,7 @@
 
             <section class="panel" aria-labelledby="compare-live-label">
                 <h3 class="comparison-label kbq-caps-compact-strong" id="compare-live-label">Живая перестановка</h3>
-                <div class="example-viewer__example example-viewer__example--tree">
+                <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
                     <app-tree-list
                         [nodes]="compareRight"
                         mode="live"
@@ -50,7 +50,7 @@
             <section class="card" aria-label="Максимальная ширина превью">
                 <kbq-markdown [markdownText]="cardText.overflow" />
                 <div class="example-viewer">
-                    <div class="example-viewer__example example-viewer__example--tree">
+                    <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
                         <app-tree-list
                             #overflowTree
                             [nodes]="overflowNodes"
@@ -70,7 +70,7 @@
                     @for (variant of treeVariants; track variant.mode) {
                         <div class="panel">
                             <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
-                            <div class="example-viewer__example example-viewer__example--tree">
+                            <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
                                 <app-tree-list
                                     [nodes]="collapsedNodes"
                                     [mode]="variant.mode"
@@ -87,7 +87,7 @@
             <section class="card" aria-label="Позиция при вставке внутрь узла">
                 <kbq-markdown [markdownText]="cardText.placement" />
                 <div class="example-viewer">
-                    <div class="example-viewer__example example-viewer__example--tree placement-example">
+                    <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree placement-example">
                         <kbq-button-toggle-group
                             aria-label="Позиция при вставке внутрь узла"
                             [value]="insideDropPosition()"
@@ -115,7 +115,7 @@
                     @for (variant of treeVariants; track variant.mode) {
                         <div class="panel">
                             <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
-                            <div class="example-viewer__example example-viewer__example--tree">
+                            <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
                                 <app-tree-list
                                     [nodes]="forbiddenNodes"
                                     [mode]="variant.mode"
@@ -135,7 +135,7 @@
                     @for (variant of treeVariants; track variant.mode) {
                         <div class="panel">
                             <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
-                            <div class="example-viewer__example example-viewer__example--tree">
+                            <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
                                 <app-tree-list
                                     [nodes]="groupNodes"
                                     [mode]="variant.mode"
@@ -155,7 +155,7 @@
                     @for (variant of treeVariants; track variant.mode) {
                         <div class="panel">
                             <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
-                            <div class="example-viewer__example example-viewer__example--tree">
+                            <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
                                 <app-tree-list
                                     [nodes]="multiNodes"
                                     [mode]="variant.mode"
@@ -176,7 +176,7 @@
                     @for (variant of treeVariants; track variant.mode) {
                         <div class="panel">
                             <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
-                            <div class="example-viewer__example example-viewer__example--tree">
+                            <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
                                 <app-tree-list
                                     [nodes]="leafNodes"
                                     [mode]="variant.mode"
@@ -279,7 +279,7 @@
                                 @for (variant of treeVariants; track variant.mode) {
                                     <div class="panel">
                                         <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
-                                        <div class="example-viewer__example example-viewer__example--tree">
+                                        <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
                                             <app-tree-list
                                                 [nodes]="peopleNodes"
                                                 [mode]="variant.mode"
