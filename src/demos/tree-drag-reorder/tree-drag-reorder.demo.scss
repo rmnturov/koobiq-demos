@@ -197,6 +197,20 @@ kbq-markdown {
     overflow-x: auto;
 }
 
+@media (max-width: 640px) {
+    .compare {
+        --comparison-inset: var(--kbq-size-l);
+        grid-template-columns: minmax(var(--comparison-inset), 1fr) minmax(0, 320px)
+            minmax(var(--comparison-inset), 1fr);
+    }
+
+    .panel,
+    .panel + .panel {
+        grid-column: 2;
+        grid-row: auto / span 2;
+    }
+}
+
 @media (max-width: 560px) {
     .page {
         padding: 28px 16px 56px;

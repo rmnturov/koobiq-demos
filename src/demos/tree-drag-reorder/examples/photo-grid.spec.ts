@@ -87,7 +87,8 @@ describe('PhotoGrid interactions', () => {
         fixture.detectChanges();
         expect(selectedIds()).toEqual(['1', '2', '4']);
 
-        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        button('1').focus();
+        button('1').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
         fixture.detectChanges();
         expect(selectedIds()).toEqual([]);
 
@@ -139,8 +140,9 @@ describe('PhotoGrid interactions', () => {
     });
 
     it('drags a single unselected photo without a badge or frame and selects it after drop', () => {
-        const { fixture, host, tile, orderIds, selectedIds, pointer } = render();
-        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        const { fixture, host, tile, button, orderIds, selectedIds, pointer } = render();
+        button('1').focus();
+        button('1').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
         fixture.detectChanges();
         pointer('pointerdown', 40, 30, tile('1'));
         pointer('pointermove', 45, 30);

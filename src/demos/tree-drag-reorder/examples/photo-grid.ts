@@ -234,17 +234,11 @@ export class PhotoGrid {
                 this.lastTileIndexes = nextIndexes;
             }
         });
-        if (typeof document !== 'undefined') {
-            document.addEventListener('pointerdown', this.onDocumentPointerDown, true);
-        }
         if (typeof window !== 'undefined') {
             window.addEventListener('keydown', this.onWindowKeydown, true);
         }
         this.destroyRef.onDestroy(() => {
             this.resizeObserver?.disconnect();
-            if (typeof document !== 'undefined') {
-                document.removeEventListener('pointerdown', this.onDocumentPointerDown, true);
-            }
             if (typeof window !== 'undefined') {
                 window.removeEventListener('keydown', this.onWindowKeydown, true);
             }
@@ -385,15 +379,11 @@ export class PhotoGrid {
         });
     }
 
-    private readonly onDocumentPointerDown = (event: PointerEvent): void => {
-        if (this.drag || this.pending) return;
-        const target = event.target;
-        const element = target instanceof Element ? target : null;
-        if (element && this.host.nativeElement.contains(element) && element.closest('.photo-tile')) return;
-        if (element?.closest('button, a, input, select, textarea, [role="button"]')) return;
+    protected onGridPointerDown(event: PointerEvent): void {
+        if (event.target !== event.currentTarget || this.drag || this.pending) return;
         this.focusedId.set(null);
         this.clearSelection();
-    };
+    }
 
     private readonly onWindowKeydown = (event: KeyboardEvent): void => {
         if (event.key !== 'Escape') return;
@@ -403,7 +393,11 @@ export class PhotoGrid {
             this.cancel();
             return;
         }
-        this.clearSelection();
+        // The dragged tile is temporarily hidden while the preview lands.
+        const focused = document.activeElement;
+        if (this.host.nativeElement.contains(focused) || (this.flyActive && focused === document.body)) {
+            this.clearSelection();
+        }
     };
 
     private clearSelection(): void {

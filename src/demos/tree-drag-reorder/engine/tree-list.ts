@@ -82,6 +82,45 @@ interface PendingDrag {
     row: VisibleRow;
 }
 
+type ViewportBounds = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
+
+interface ClippingAncestor {
+    element: HTMLElement;
+    clipX: boolean;
+    clipY: boolean;
+}
+
+function clippingAncestors(viewport: HTMLElement): ClippingAncestor[] {
+    const ancestors: ClippingAncestor[] = [];
+    for (let element = viewport.parentElement; element; element = element.parentElement) {
+        const { overflowX, overflowY } = getComputedStyle(element);
+        const clipX = !!overflowX && overflowX !== 'visible';
+        const clipY = !!overflowY && overflowY !== 'visible';
+        if (clipX || clipY) ancestors.push({ element, clipX, clipY });
+    }
+    return ancestors;
+}
+
+function visibleBounds(viewport: HTMLElement, ancestors: ClippingAncestor[]): ViewportBounds {
+    const rect = viewport.getBoundingClientRect();
+    let left = Math.max(0, rect.left);
+    let right = Math.min(window.innerWidth, rect.right);
+    let top = Math.max(0, rect.top);
+    let bottom = Math.min(window.innerHeight, rect.bottom);
+    for (const { element, clipX, clipY } of ancestors) {
+        const bounds = element.getBoundingClientRect();
+        if (clipX) {
+            left = Math.max(left, bounds.left);
+            right = Math.min(right, bounds.right);
+        }
+        if (clipY) {
+            top = Math.max(top, bounds.top);
+            bottom = Math.min(bottom, bounds.bottom);
+        }
+    }
+    return { left, right, top, bottom };
+}
+
 interface DragSession {
     pointerId: number;
     mode: 'indicator' | 'live';
@@ -92,6 +131,7 @@ interface DragSession {
     primarySlotOffset: number;
     primaryDepthOffset: number;
     originScrollTop: number;
+    clippingAncestors: ClippingAncestor[];
     originTree: TreeNode[];
     movingRootIds: Set<string>;
     movingNodes: TreeNode[];
@@ -533,11 +573,18 @@ export class TreeList {
 
     private readonly onWindowBlur = (): void => this.cancelDrag(false);
 
+    private readonly onScroll = (event: Event): void => {
+        const drag = this.drag;
+        if (!drag) return;
+        if (event.target instanceof Element && !event.target.contains(this.contentEl()?.nativeElement ?? null)) return;
+        this.updateDrag(drag, drag.lastX, drag.lastY);
+    };
+
     protected onDragWheel(event: WheelEvent): void {
         const drag = this.drag;
         const viewport = this.scrollElement();
         if (!drag || !viewport || !this.autoScroll() || event.ctrlKey) return;
-        if (!this.containsPointer(viewport.getBoundingClientRect(), event.clientX, event.clientY)) return;
+        if (!this.containsPointer(visibleBounds(viewport, drag.clippingAncestors), event.clientX, event.clientY)) return;
 
         event.preventDefault();
         const unit = event.deltaMode === 1 ? ROW_HEIGHT : event.deltaMode === 2 ? viewport.clientHeight : 1;
@@ -545,7 +592,7 @@ export class TreeList {
         this.updateDrag(drag, event.clientX, event.clientY);
     }
 
-    private containsPointer(rect: DOMRect, x: number, y: number): boolean {
+    private containsPointer(rect: ViewportBounds, x: number, y: number): boolean {
         return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
     }
 
@@ -556,11 +603,11 @@ export class TreeList {
         const content = this.contentEl()?.nativeElement;
         if (!viewport || !content) return false;
 
-        const viewportRect = viewport.getBoundingClientRect();
+        const viewportRect = visibleBounds(viewport, drag.clippingAncestors);
         const contentRect = content.getBoundingClientRect();
         const inside = this.containsPointer(viewportRect, x, y) && x >= contentRect.left && x <= contentRect.right;
         if (inside) {
-            this.refreshTarget(drag, x, y, viewport, viewportRect, contentRect);
+            this.refreshTarget(drag, x, y, contentRect);
             this.syncAutoScroll(drag, y, viewport, viewportRect);
         } else {
             this.stopAutoScroll(drag);
@@ -627,6 +674,7 @@ export class TreeList {
             primarySlotOffset: 0,
             primaryDepthOffset: 0,
             originScrollTop: viewport.scrollTop,
+            clippingAncestors: clippingAncestors(viewport),
             originTree: tree,
             movingRootIds: roots,
             movingNodes: moving,
@@ -653,6 +701,7 @@ export class TreeList {
         this.announcement.set('');
 
         window.addEventListener('keydown', this.onWindowKeydown, true);
+        window.addEventListener('scroll', this.onScroll, true);
 
         if (drag.mode === 'live') {
             const placeholders = visibleSubtreeIds(rows, roots);
@@ -699,7 +748,7 @@ export class TreeList {
         clientX: number,
         clientY: number,
         contentRect: DOMRect,
-        viewportRect: DOMRect
+        viewportRect: ViewportBounds
     ): void {
         if (drag.mode === 'live') {
             drag.contentLeft = contentRect.left;
@@ -721,14 +770,7 @@ export class TreeList {
         }
     }
 
-    private refreshTarget(
-        drag: DragSession,
-        clientX: number,
-        clientY: number,
-        viewport: HTMLElement,
-        viewportRect: DOMRect,
-        contentRect: DOMRect
-    ): void {
+    private refreshTarget(drag: DragSession, clientX: number, clientY: number, contentRect: DOMRect): void {
         if (drag.mode === 'live') {
             const primarySlot = Math.round((clientY - contentRect.top - drag.grabOffsetY) / ROW_HEIGHT);
             this.updateDragCursor(this.refreshLiveTarget(drag, clientX, primarySlot));
@@ -822,13 +864,17 @@ export class TreeList {
         const requestedDepth = this.showDisclosure()
             ? drag.startDepth + Math.round((clientX - drag.startX) / this.indent())
             : 0;
-        // The group can contain rows that are hidden at the source and only appear after insertion.
-        if (drag.lastSlot === null && primarySlot === drag.originPrimarySlot && requestedDepth === drag.startDepth) {
+        const slot = Math.min(drag.restRows.length, Math.max(0, primarySlot - drag.primarySlotOffset));
+        const depth = this.showDisclosure() ? clampDepth(drag.restRows, slot, requestedDepth) : 0;
+        // Keep scattered or hidden selections in place until the grabbed row actually changes slot or depth.
+        if (
+            drag.lastSlot === null &&
+            primarySlot === drag.originPrimarySlot &&
+            (requestedDepth === drag.startDepth || depth === drag.startDepth)
+        ) {
             this.setDropTarget(null);
             return true;
         }
-        const slot = Math.min(drag.restRows.length, Math.max(0, primarySlot - drag.primarySlotOffset));
-        const depth = this.showDisclosure() ? clampDepth(drag.restRows, slot, requestedDepth) : 0;
 
         const parent = liveInsertionParent(drag.restRows, slot, depth);
         if (parent && (parent.node.blockInside || parent.node.blockDrop)) {
@@ -898,17 +944,7 @@ export class TreeList {
         this.clearAutoExpand(this.drag);
         // Re-evaluate the target at the same pointer position after the rows appear.
         const drag = this.drag;
-        const viewport = this.scrollElement();
-        const content = this.contentEl()?.nativeElement;
-        if (!drag || !viewport || !content || drag.mode !== 'indicator') return;
-        this.refreshTarget(
-            drag,
-            drag.lastX,
-            drag.lastY,
-            viewport,
-            viewport.getBoundingClientRect(),
-            content.getBoundingClientRect()
-        );
+        if (drag?.mode === 'indicator') this.updateDrag(drag, drag.lastX, drag.lastY);
     }
 
     private toggleCollapsed(id: string): void {
@@ -930,7 +966,7 @@ export class TreeList {
         this.undoMoveId.set(id);
     }
 
-    private syncAutoScroll(drag: DragSession, clientY: number, viewport: HTMLElement, rect: DOMRect): void {
+    private syncAutoScroll(drag: DragSession, clientY: number, viewport: HTMLElement, rect: ViewportBounds): void {
         if (!this.autoScroll()) {
             this.stopAutoScroll(drag);
             return;
@@ -1221,6 +1257,7 @@ export class TreeList {
         window.removeEventListener('pointercancel', this.onWindowPointerCancel);
         window.removeEventListener('blur', this.onWindowBlur);
         window.removeEventListener('keydown', this.onWindowKeydown, true);
+        window.removeEventListener('scroll', this.onScroll, true);
     }
 
     private scrollElement(): HTMLElement | null {

@@ -220,6 +220,20 @@ describe('tree drag reorder demo', () => {
         expect(undo.disabled).toBe(true);
     });
 
+    it.each(['pointerdown', 'Escape'])('keeps the photo selection on %s in another example', async (action) => {
+        const { root, fixture } = await render();
+        const row = root.querySelector<HTMLElement>('app-tree-list [data-row-id="1.2"]')!;
+        row.focus();
+        if (action === 'pointerdown') {
+            row.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+            window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }));
+        } else {
+            row.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
+        }
+        fixture.detectChanges();
+        expect(root.querySelectorAll('app-photo-grid [aria-pressed="true"]')).toHaveLength(2);
+    });
+
     it('selects a row by click and keeps the selection while interacting', async () => {
         const { root, fixture } = await render();
         const firstTree = root.querySelector('app-tree-list')!;

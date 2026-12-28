@@ -1,4 +1,11 @@
-<div class="photo-grid" #grid role="list" aria-label="Фотографии" [style.height.px]="gridHeight()">
+<div
+    class="photo-grid"
+    #grid
+    role="list"
+    aria-label="Фотографии"
+    [style.height.px]="gridHeight()"
+    (pointerdown)="onGridPointerDown($event)"
+>
     @for (tile of tiles(); track tile.id) {
         <div
             class="photo-tile"

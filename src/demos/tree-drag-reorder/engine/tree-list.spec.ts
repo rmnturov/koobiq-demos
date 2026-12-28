@@ -93,6 +93,47 @@ describe('TreeList interactions', () => {
         expect(tree.canUndo()).toBe(false);
     });
 
+    it.each(['indicator', 'live'] as const)('rejects a drop behind the page header in %s mode', (mode) => {
+        const { host, row, pointer, tree, nodes } = render(mode);
+        host.style.overflowY = 'auto';
+        host.getBoundingClientRect = () => new DOMRect(100, 48, 320, 272);
+
+        pointer('pointerdown', 176, 200, row('1.2'));
+        pointer('pointermove', 70);
+        expect(host.querySelector<HTMLElement>('.drag-surface')?.style.cursor).toBe('grabbing');
+        pointer('pointermove', 8);
+        expect(host.querySelector<HTMLElement>('.drag-surface')?.style.cursor).toBe('no-drop');
+        expect(host.querySelector('.tree-indicator')).toBeNull();
+        pointer('pointerup', 8);
+        expect(tree.currentTree()).toEqual(nodes);
+        expect(tree.canUndo()).toBe(false);
+    });
+
+    it.each(['indicator', 'live'] as const)('retargets a stationary pointer on page scroll in %s mode', (mode) => {
+        const { fixture, host, viewport, content, row, pointer, tree } = render(mode);
+        const nodes = Array.from({ length: 6 }, (_, index) => ({ id: String(index + 1), label: 'Item', children: [] }));
+        fixture.componentRef.setInput('nodes', nodes);
+        fixture.componentRef.setInput('showDisclosure', false);
+        fixture.detectChanges();
+        host.style.overflowY = 'auto';
+        host.getBoundingClientRect = () => new DOMRect(100, 0, 320, 160);
+        viewport.getBoundingClientRect = content.getBoundingClientRect = () => new DOMRect(100, -host.scrollTop, 320, 192);
+        const indicator = () => host.querySelector<HTMLElement>('.tree-indicator')?.style.transform;
+
+        pointer('pointerdown', 144, 200, row('5'));
+        pointer('pointermove', 40);
+        if (mode === 'indicator') expect(indicator()).toBe('translateY(31px)');
+        else expect(row('5').style.transform).toBe('translateY(32px)');
+
+        host.scrollTop = 32;
+        host.dispatchEvent(new Event('scroll'));
+        fixture.detectChanges();
+        if (mode === 'indicator') expect(indicator()).toBe('translateY(63px)');
+        else expect(row('5').style.transform).toBe('translateY(64px)');
+        pointer('pointerup', 40);
+        expect(tree.currentTree().map((node) => node.id)).toEqual(['1', '2', '5', '3', '4', '6']);
+    });
+
     it.each([30, 34])('keeps the first-child insertion at the same gap when released at y=%s', (releaseY) => {
         const { host, row, pointer, tree } = render();
         pointer('pointerdown', 80, 200, row('1.1.1'));
@@ -355,9 +396,12 @@ describe('TreeList interactions', () => {
         fixture.detectChanges();
 
         pointer('pointerdown', 144, 200, row('3'));
-        pointer('pointermove', 144, 205);
-        expect(tree.currentTree()).toEqual(nodes);
-        expect(row('2.1')).toBeNull();
+        // No other depth is available at the first possible group slot.
+        for (const x of [205, 188, 212]) {
+            pointer('pointermove', 144, x);
+            expect(tree.currentTree()).toEqual(nodes);
+            expect(row('2.1')).toBeNull();
+        }
 
         pointer('pointermove', 176, 200);
         expect(row('2.1.2')).not.toBeNull();
