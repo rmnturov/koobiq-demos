@@ -48,6 +48,12 @@ const DRAG_THRESHOLD = 4;
 const AUTO_EXPAND_DELAY = 500;
 const AUTO_SCROLL_EDGE = 40;
 const AUTO_SCROLL_MAX_SPEED = 640;
+let nextMoveId = 0;
+
+interface UndoEntry {
+    id: number;
+    tree: TreeNode[];
+}
 
 interface GhostChip {
     kind: 'chip';
@@ -170,7 +176,9 @@ export class TreeList {
     protected readonly dragCursor = signal<DragCursor>('grabbing');
     protected readonly rowCursorMode = computed(() => rowCursorFor(this.selectable(), this.dragHandle()));
     protected readonly announcement = signal('');
-    readonly canUndo = signal(false);
+    private readonly undoMoveId = signal<number | null>(null);
+    readonly lastUndoMoveId = this.undoMoveId.asReadonly();
+    readonly canUndo = computed(() => this.lastUndoMoveId() !== null);
 
     protected readonly tabbableId = computed(() => {
         const rows = this.visible();
@@ -186,7 +194,7 @@ export class TreeList {
     private readonly contentEl = viewChild<ElementRef<HTMLElement>>('content');
     private readonly ghostEl = viewChild<ElementRef<HTMLElement>>('ghostEl');
 
-    private history: TreeNode[][] = [];
+    private history: UndoEntry[] = [];
     private pending: PendingDrag | null = null;
     private drag: DragSession | null = null;
     private flyActive = false;
@@ -202,7 +210,7 @@ export class TreeList {
             // The parent supplied a new tree: drop history from the previous one.
             this.nodes();
             this.history = [];
-            this.canUndo.set(false);
+            this.undoMoveId.set(null);
         });
         // Let Angular apply the new order and start FLIP in the same render. A local
         // detectChanges() can expose the final transforms before afterRenderEffect runs.
@@ -287,7 +295,7 @@ export class TreeList {
         const viewport = this.scrollElement();
         if (viewport) viewport.scrollTop = 0;
         this.history = [];
-        this.canUndo.set(false);
+        this.undoMoveId.set(null);
         this.announcement.set('Пример сброшен');
     }
 
@@ -296,8 +304,8 @@ export class TreeList {
         const previous = this.history.pop();
         if (!previous) return;
         this.finishWithoutAnimation();
-        this.tree.set(cloneNodes(previous));
-        this.canUndo.set(this.history.length > 0);
+        this.tree.set(cloneNodes(previous.tree));
+        this.undoMoveId.set(this.history.at(-1)?.id ?? null);
         this.announcement.set('Перемещение отменено');
         const rows = this.visible();
         if (rows.length && !rows.some((row) => row.id === this.activeId())) {
@@ -910,10 +918,16 @@ export class TreeList {
         node.collapsed = !node.collapsed;
         this.tree.set(next);
         // Undo restores move snapshots. Keep later manual disclosure changes in those snapshots.
-        for (const snapshot of this.history) {
-            const previous = findNode(snapshot, id);
+        for (const entry of this.history) {
+            const previous = findNode(entry.tree, id);
             if (previous?.children.length) previous.collapsed = node.collapsed;
         }
+    }
+
+    private saveMove(originTree: TreeNode[]): void {
+        const id = ++nextMoveId;
+        this.history.push({ id, tree: cloneNodes(originTree) });
+        this.undoMoveId.set(id);
     }
 
     private syncAutoScroll(drag: DragSession, clientY: number, viewport: HTMLElement, rect: DOMRect): void {
@@ -993,8 +1007,7 @@ export class TreeList {
 
             const unchanged = JSON.stringify(drag.originTree) === JSON.stringify(nextTree);
             if (!unchanged) {
-                this.history.push(cloneNodes(drag.originTree));
-                this.canUndo.set(true);
+                this.saveMove(drag.originTree);
             }
             this.tree.set(nextTree);
 
@@ -1042,8 +1055,7 @@ export class TreeList {
                 : from;
 
         if (!unchanged) {
-            this.history.push(cloneNodes(originTree));
-            this.canUndo.set(true);
+            this.saveMove(originTree);
         }
 
         this.endDragCommon(drag);

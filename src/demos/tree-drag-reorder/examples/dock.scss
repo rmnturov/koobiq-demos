@@ -1,7 +1,7 @@
 :host {
-    --dock-move-duration: var(--kbq-duration-xl);
+    --dock-move-duration: max(0ms, calc(var(--kbq-duration-xl) - var(--drag-duration-reduction)));
     --dock-move-easing: var(--kbq-easing-normal);
-    --dock-feedback-duration: var(--kbq-duration-s);
+    --dock-feedback-duration: max(0ms, calc(var(--kbq-duration-s) - var(--drag-duration-reduction)));
     display: block;
     position: relative;
     width: 100%;

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
+import { MotionService } from './engine/motion';
 import { TreeList } from './engine/tree-list';
 import { TreeDragReorderDemo } from './tree-drag-reorder.demo';
 
@@ -14,6 +15,33 @@ describe('tree drag reorder demo', () => {
         const root = fixture.nativeElement as HTMLElement;
         return { fixture, root };
     }
+
+    it('renders the contents as a Markdown ordered list with links to the current page sections', async () => {
+        const { root } = await render();
+        const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('.contents kbq-markdown ol > li > a'));
+        const sections = ['compare-title', 'tree-examples-title', 'dnd-examples-title', 'reference-title'];
+        expect(links.map((link) => link.hash)).toEqual(sections.map((id) => `#${id}`));
+        for (const [index, link] of links.entries()) {
+            expect(link.href.split('#')[0]).toBe(document.location.href.split('#')[0]);
+            expect(root.querySelector(`#${sections[index]}`)).not.toBeNull();
+        }
+    });
+
+    it('shortens CSS and Web Animations timings by 50 ms without going below zero', async () => {
+        const { root } = await render();
+        expect(root.style.getPropertyValue('--drag-duration-reduction')).toBe('50ms');
+        root.style.setProperty('--kbq-duration-xs', '30ms');
+        root.style.setProperty('--kbq-duration-s', '100ms');
+        root.style.setProperty('--kbq-duration-l', '150ms');
+        root.style.setProperty('--kbq-duration-xl', '200ms');
+
+        expect(TestBed.inject(MotionService).tokens(root)).toMatchObject({
+            durationXs: 0,
+            durationS: 50,
+            durationL: 100,
+            durationXl: 150
+        });
+    });
 
     it('renders the comparison, tree scenarios and Figma examples', async () => {
         const { root } = await render();
@@ -35,12 +63,21 @@ describe('tree drag reorder demo', () => {
         expect(root.textContent).toContain('Прокрутка при перемещении');
         expect(root.querySelectorAll('kbq-markdown').length).toBeGreaterThan(0);
         expect(root.textContent?.match(/Токены движения/g)).toHaveLength(1);
-        const viewers = root.querySelectorAll('.example-viewer');
-        expect(viewers).toHaveLength(24);
+        const viewers = root.querySelectorAll('.compare, .card > .example-viewer');
+        expect(viewers).toHaveLength(15);
         for (const viewer of viewers) {
-            const buttons = viewer.querySelectorAll<HTMLButtonElement>('.example-viewer__footer button[kbq-button]');
-            expect(Array.from(buttons, (button) => button.textContent?.trim())).toEqual(['Отменить', 'Сбросить']);
+            const paired = viewer.classList.contains('compare');
+            const buttons = viewer.querySelectorAll<HTMLButtonElement>(':scope > .example-viewer__footer button[kbq-button]');
+            expect(Array.from(buttons, (button) => button.textContent?.trim())).toEqual([
+                paired ? 'Отмена' : 'Отменить', 'Сбросить'
+            ]);
             expect(buttons[0].disabled).toBe(true);
+            if (paired) {
+                const labels = viewer.querySelectorAll('.panel > .comparison-label.kbq-caps-normal-strong');
+                expect(Array.from(labels, (label) => label.textContent?.trim())).toEqual([
+                    'Индикатор вставки', 'Живая перестановка'
+                ]);
+            }
         }
     });
 
@@ -116,25 +153,68 @@ describe('tree drag reorder demo', () => {
         expect(firstTree.querySelector('.tree-row[data-row-id="2.1"]')).not.toBeNull();
     });
 
-    it('toggles checkboxes in the multi-select example and restores them on reset', async () => {
+    it('restores checkboxes in both multi-select trees on shared reset', async () => {
         const { root, fixture } = await render();
-        const multi = root.querySelector('section[aria-label="Множественное перемещение"] app-tree-list')!;
-        const checkbox = (id: string) =>
-            multi.querySelector<HTMLButtonElement>(`.tree-row[data-row-id="${id}"] .tree-row__checkbox`)!;
+        const pair = root.querySelector('section[aria-label="Множественное перемещение"] .compare')!;
+        const trees = pair.querySelectorAll('app-tree-list');
+        const checkbox = (tree: Element, id: string) =>
+            tree.querySelector<HTMLButtonElement>(`.tree-row[data-row-id="${id}"] .tree-row__checkbox`)!;
 
-        expect(checkbox('1.2').getAttribute('aria-checked')).toBe('true');
-        expect(checkbox('3').getAttribute('aria-checked')).toBe('true');
-        expect(checkbox('4').getAttribute('aria-checked')).toBe('false');
+        for (const tree of trees) {
+            expect(checkbox(tree, '1.2').getAttribute('aria-checked')).toBe('true');
+            expect(checkbox(tree, '3').getAttribute('aria-checked')).toBe('true');
+            expect(checkbox(tree, '4').getAttribute('aria-checked')).toBe('false');
+            checkbox(tree, '4').click();
+            fixture.detectChanges();
+            expect(checkbox(tree, '4').getAttribute('aria-checked')).toBe('true');
+        }
 
-        checkbox('4').click();
-        fixture.detectChanges();
-        expect(checkbox('4').getAttribute('aria-checked')).toBe('true');
-
-        const reset = multi.closest('.example-viewer')!.querySelectorAll<HTMLButtonElement>('[kbq-button]')[1];
+        const reset = pair.querySelectorAll<HTMLButtonElement>('.example-viewer__footer button')[1];
         reset.click();
         fixture.detectChanges();
-        expect(checkbox('4').getAttribute('aria-checked')).toBe('false');
-        expect(checkbox('1.2').getAttribute('aria-checked')).toBe('true');
+        for (const tree of trees) {
+            expect(checkbox(tree, '4').getAttribute('aria-checked')).toBe('false');
+            expect(checkbox(tree, '1.2').getAttribute('aria-checked')).toBe('true');
+        }
+    });
+
+    it('undoes moves across the two lists in reverse chronological order', async () => {
+        const { root, fixture } = await render();
+        const pair = root.querySelector('.card--cursors .compare')!;
+        const [left, right] = Array.from(pair.querySelectorAll<HTMLElement>('app-tree-list'));
+        const undo = pair.querySelector<HTMLButtonElement>('.example-viewer__footer button')!;
+        const order = (tree: HTMLElement) => Array.from(
+            tree.querySelectorAll<HTMLElement>('.tree-row'), (row) => row.dataset['rowId']
+        );
+        const moveToStart = (tree: HTMLElement) => {
+            for (const element of tree.querySelectorAll<HTMLElement>('.tree__viewport, .tree__content')) {
+                element.getBoundingClientRect = () => new DOMRect(100, 0, 320, 256);
+            }
+            const source = tree.querySelector<HTMLElement>('[data-row-id="2"]')!;
+            const pointer = (type: string, y: number, target: EventTarget) => {
+                target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: 200, clientY: y }));
+                fixture.detectChanges();
+            };
+            pointer('pointerdown', 48, source);
+            pointer('pointermove', 8, window);
+            pointer('pointerup', 8, window);
+        };
+
+        const original = order(left);
+        moveToStart(left);
+        moveToStart(right);
+        expect(order(left)[0]).toBe('2');
+        expect(order(right)[0]).toBe('2');
+        expect(undo.disabled).toBe(false);
+
+        undo.click();
+        fixture.detectChanges();
+        expect(order(right)).toEqual(original);
+        expect(order(left)[0]).toBe('2');
+        undo.click();
+        fixture.detectChanges();
+        expect(order(left)).toEqual(original);
+        expect(undo.disabled).toBe(true);
     });
 
     it('selects a row by click and keeps the selection while interacting', async () => {

@@ -20,19 +20,6 @@ ul {
     margin: 0;
 }
 
-.hero {
-    display: flex;
-    flex-direction: column;
-    gap: var(--kbq-size-m);
-    margin-block-end: 48px;
-}
-
-.hero__title {
-    text-wrap: balance;
-}
-
-.hero__title,
-.contents,
 .section__head,
 .card > .example-viewer,
 .cursor-lists__row > h4 {
@@ -42,20 +29,16 @@ ul {
     margin-inline: auto;
 }
 
-.contents__links {
-    display: grid;
-    gap: var(--kbq-size-xs);
-    margin-block-start: var(--kbq-size-s);
-    padding: 0;
-    list-style: none;
-}
-
 .section__head > h2 {
     scroll-margin-block-start: var(--kbq-size-m);
 }
 
 kbq-markdown {
     --kbq-markdown-size-max-width: var(--article-text-max-width);
+}
+
+.contents > kbq-markdown {
+    margin-block: var(--kbq-markdown-p-size-margin-top) var(--kbq-markdown-p-size-margin-bottom);
 }
 
 :host ::ng-deep kbq-markdown .kbq-markdown__output > :is(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote) {
@@ -68,7 +51,7 @@ kbq-markdown {
     margin-inline: auto;
 }
 
-.section {
+.section + .section {
     margin-block-start: 56px;
 }
 
@@ -85,9 +68,11 @@ kbq-markdown {
 }
 
 .compare {
+    --comparison-inset: var(--kbq-size-3xl);
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(2, minmax(var(--comparison-inset), 1fr) minmax(0, 240px))
+        minmax(var(--comparison-inset), 1fr);
+    padding-block-start: var(--comparison-inset);
 }
 
 .scenario-variants {
@@ -95,9 +80,19 @@ kbq-markdown {
 }
 
 .panel {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    grid-template-rows: subgrid;
     min-inline-size: 0;
+}
+
+.panel + .panel {
+    grid-column: 4;
+}
+
+.panel > .example-viewer__example {
+    padding: var(--kbq-size-xs) 0 0;
 }
 
 .examples {
@@ -113,10 +108,14 @@ kbq-markdown {
     min-inline-size: 0;
 }
 
-.example-viewer {
-    margin-block-start: var(--kbq-size-m);
+.compare,
+.card > .example-viewer {
     border: 1px solid var(--kbq-background-contrast-fade);
     border-radius: var(--kbq-size-m);
+}
+
+.card > .example-viewer {
+    margin-block-start: var(--kbq-size-m);
 }
 
 .example-viewer__example {
@@ -136,6 +135,13 @@ kbq-markdown {
     justify-content: space-between;
     padding: var(--kbq-size-s);
     border-top: 1px solid var(--kbq-background-contrast-fade);
+}
+
+.compare > .example-viewer__footer {
+    grid-column: 1 / -1;
+    margin-block-start: var(--comparison-inset);
+    padding-inline: var(--comparison-inset);
+    padding-block-end: var(--comparison-inset);
 }
 
 .example-viewer__example--tree app-tree-list {
@@ -170,12 +176,12 @@ kbq-markdown {
 
 .scroll-example__content {
     box-sizing: border-box;
-    padding: var(--kbq-size-xl);
+    padding-block: var(--kbq-size-xs);
 }
 
 :host ::ng-deep .scroll-example:focus-within > .kbq-scrollbar-track_hover {
     opacity: 1;
-    transition: opacity var(--kbq-scrollbar-transition-duration) ease;
+    transition: opacity max(0ms, calc(var(--kbq-scrollbar-transition-duration) - var(--drag-duration-reduction))) ease;
 }
 
 .cursor-lists {
@@ -188,20 +194,13 @@ kbq-markdown {
     margin-block: 0 var(--kbq-size-s);
 }
 
-.cursor-lists__label {
-    display: block;
-    padding-inline: 4px;
+.comparison-label {
+    margin: 0;
     color: var(--kbq-foreground-contrast-secondary);
 }
 
 [aria-labelledby='reference-title'] kbq-markdown {
     overflow-x: auto;
-}
-
-@media (max-width: 960px) {
-    .compare {
-        grid-template-columns: minmax(0, 1fr);
-    }
 }
 
 @media (max-width: 560px) {

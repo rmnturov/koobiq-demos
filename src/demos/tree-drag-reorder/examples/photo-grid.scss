@@ -1,7 +1,6 @@
 :host {
-    --photo-move-duration: var(--kbq-duration-xl);
     --photo-move-easing: var(--kbq-easing-normal);
-    --photo-feedback-duration: var(--kbq-duration-s);
+    --photo-feedback-duration: max(0ms, calc(var(--kbq-duration-s) - var(--drag-duration-reduction)));
     display: block;
     position: relative;
     width: 100%;
@@ -162,7 +161,6 @@
 
 @media (prefers-reduced-motion: reduce) {
     :host {
-        --photo-move-duration: 0ms;
         --photo-feedback-duration: 0ms;
     }
 }

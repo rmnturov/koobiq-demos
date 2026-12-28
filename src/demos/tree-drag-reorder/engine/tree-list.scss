@@ -1,8 +1,8 @@
 :host {
-    --tree-move-duration: var(--kbq-duration-xl);
     --tree-move-easing: var(--kbq-easing-normal);
-    --tree-feedback-duration: var(--kbq-duration-s);
-    --tree-reveal-duration: var(--kbq-duration-l);
+    --tree-feedback-duration: max(0ms, calc(var(--kbq-duration-s) - var(--drag-duration-reduction)));
+    --tree-reveal-duration: max(0ms, calc(var(--kbq-duration-l) - var(--drag-duration-reduction)));
+    --tree-folder-blink-duration: max(0ms, calc(320ms - var(--drag-duration-reduction)));
     display: block;
     position: relative;
     max-width: 100%;
@@ -115,7 +115,7 @@
 }
 
 .tree-row--collapsed-target::before {
-    animation: tree-folder-blink 320ms steps(1, end) infinite;
+    animation: tree-folder-blink var(--tree-folder-blink-duration) steps(1, end) infinite;
 }
 
 .tree-row--leaf-target::before {
@@ -328,7 +328,7 @@
 }
 
 .tree-drop-subtree--expanding {
-    animation: tree-folder-blink 320ms steps(1, end) infinite;
+    animation: tree-folder-blink var(--tree-folder-blink-duration) steps(1, end) infinite;
 }
 
 .drag-ghost {
@@ -491,7 +491,6 @@
 
 @media (prefers-reduced-motion: reduce) {
     :host {
-        --tree-move-duration: 0ms;
         --tree-reveal-duration: 0ms;
         --tree-feedback-duration: 0ms;
     }

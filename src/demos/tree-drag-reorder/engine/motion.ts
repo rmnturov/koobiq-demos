@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 
+export const DRAG_DURATION_REDUCTION = 50;
+
 export interface MotionTokens {
     durationXs: number;
     durationS: number;
@@ -12,7 +14,7 @@ export interface MotionTokens {
     reduced: boolean;
 }
 
-const FALLBACK: MotionTokens = {
+const FALLBACK: Omit<MotionTokens, 'reduced'> = {
     durationXs: 50,
     durationS: 100,
     durationL: 150,
@@ -20,8 +22,7 @@ const FALLBACK: MotionTokens = {
     durationXxl: 300,
     easingNormal: 'cubic-bezier(0.2, 0, 0.38, 0.9)',
     easingEnter: 'cubic-bezier(0, 0, 0.38, 0.9)',
-    easingExit: 'cubic-bezier(0.2, 0, 1, 0.9)',
-    reduced: false
+    easingExit: 'cubic-bezier(0.2, 0, 1, 0.9)'
 };
 
 @Injectable({ providedIn: 'root' })
@@ -37,16 +38,15 @@ export class MotionService {
 
     /** Reads the motion variables from the live theme, so the demo follows the Koobiq tokens. */
     tokens(element?: HTMLElement | null): MotionTokens {
-        if (typeof window === 'undefined') return FALLBACK;
-
-        const source = element ?? document.body ?? document.documentElement;
-        const style = getComputedStyle(source);
+        const style = typeof window === 'undefined'
+            ? undefined
+            : getComputedStyle(element ?? document.body ?? document.documentElement);
         const duration = (name: string, fallback: number) => {
-            const value = parseFloat(style.getPropertyValue(name));
-            return Number.isFinite(value) ? value : fallback;
+            const value = parseFloat(style?.getPropertyValue(name) ?? '');
+            return Math.max(0, (Number.isFinite(value) ? value : fallback) - DRAG_DURATION_REDUCTION);
         };
         const easing = (name: string, fallback: string) =>
-            style.getPropertyValue(name).trim() || fallback;
+            style?.getPropertyValue(name).trim() || fallback;
 
         return {
             durationXs: duration('--kbq-duration-xs', FALLBACK.durationXs),

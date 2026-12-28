@@ -2,11 +2,12 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DOCUMENT, inject, signal } from '@angular/core';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqButtonToggleModule } from '@koobiq/components/button-toggle';
-import { KbqLink } from '@koobiq/components/link';
 import { KbqMarkdown } from '@koobiq/components/markdown';
 import { KbqScrollbarModule } from '@koobiq/components/scrollbar';
 import { KbqToggleModule } from '@koobiq/components/toggle';
 
+import { DRAG_DURATION_REDUCTION } from './engine/motion';
+import { TreeComparison } from './engine/tree-comparison';
 import { TreeList } from './engine/tree-list';
 import { Dock } from './examples/dock';
 import { PhotoGrid } from './examples/photo-grid';
@@ -114,15 +115,23 @@ function peopleTree(): TreeNode[] {
 @Component({
     selector: 'tree-drag-reorder-demo',
     imports: [
-        Dock, KbqButtonModule, KbqButtonToggleModule, KbqLink, KbqMarkdown, KbqScrollbarModule, KbqToggleModule,
-        NgTemplateOutlet, PhotoGrid, TreeList
+        Dock, KbqButtonModule, KbqButtonToggleModule, KbqMarkdown, KbqScrollbarModule, KbqToggleModule,
+        NgTemplateOutlet, PhotoGrid, TreeComparison, TreeList
     ],
     templateUrl: './tree-drag-reorder.demo.html',
     styleUrl: './tree-drag-reorder.demo.scss',
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: { '[style.--drag-duration-reduction]': 'durationReduction' }
 })
 export class TreeDragReorderDemo {
-    protected readonly pageUrl = inject(DOCUMENT).location.href.split('#')[0];
+    protected readonly durationReduction = `${DRAG_DURATION_REDUCTION}ms`;
+    private readonly pageUrl = inject(DOCUMENT).location.href.split('#')[0];
+    protected readonly contentsText = [
+        `1. [Индикатор вставки или живая перестановка](<${this.pageUrl}#compare-title>)`,
+        `2. [Сценарии из спецификации дерева](<${this.pageUrl}#tree-examples-title>)`,
+        `3. [Другие интерактивные примеры](<${this.pageUrl}#dnd-examples-title>)`,
+        `4. [Курсоры, отмена и движение](<${this.pageUrl}#reference-title>)`
+    ].join('\n');
     protected readonly highlightDropZones = signal(false);
     protected readonly insideDropPosition = signal<InsideDropPosition>('first');
     protected readonly placementNodes: TreeNode[] = [
@@ -152,8 +161,6 @@ export class TreeDragReorderDemo {
     ] as const;
 
     protected readonly copy = {
-        heroLead:
-            'Одно дерево и два способа переставить строку: как в Atlassian Pragmatic drag and drop — список ждёт отпускания и показывает линию вставки, и как в Vercel UI SDK — строки перестраиваются прямо под курсором. Дизайн и сценарии взяты из спецификации Koobiq.\n\nНа сенсорном экране удержание элемента включает перенос, а свайп прокручивает страницу или список.\n\n- строка 32 px\n- отступ 12 px на уровень\n- раскрытие свёрнутого узла через 500 мс\n- `Esc` отменяет перетаскивание\n- фокус возвращается на перемещённую строку',
         compareLead:
             'Оба дерева начинаются с одного набора строк Item 1 … Item 2.1.2. В первом примере до отпускания меняется только индикатор, во втором дерево перестраивается на каждом шаге. Попробуйте перенести Item 1.2 в Item 2, а Item 2.1.2 — перед Item 2.1.1.',
         treeLead:
@@ -189,9 +196,9 @@ export class TreeDragReorderDemo {
         cursorNote:
             'Во всех примерах захваченный элемент перемещается с курсором `grabbing`. Если отпустить его над зоной с курсором `no-drop`, он вернётся на исходное место.',
         cancelList:
-            '- Отменить перетаскивание можно клавишей `Esc` или отпусканием за пределами списка.\n- Отменённый призрак анимировано возвращается на место по кривой `--kbq-easing-exit`.\n- После отпускания фокус возвращается на перемещённую строку, а `aria-live` сообщает новый уровень и позицию.\n- Кнопка «Отменить» в каждом примере откатывает последнее перемещение.\n- Если элементы не переносятся между частями экрана, зону перетаскивания ограничивают габаритами списка.',
+            '- Отменить перетаскивание можно клавишей `Esc` или отпусканием за пределами списка.\n- Отменённый призрак анимировано возвращается на место по кривой `--kbq-easing-exit`.\n- После отпускания фокус возвращается на перемещённую строку, а `aria-live` сообщает новый уровень и позицию.\n- Кнопка отмены откатывает последнее перемещение в рамке примера.\n- Если элементы не переносятся между частями экрана, зону перетаскивания ограничивают габаритами списка.',
         motionNote:
-            'Все значения читаются из установленного пакета `@koobiq/design-tokens` 4.3+, поэтому демо автоматически следует теме и обновлениям токенов. При `prefers-reduced-motion` переходы и возврат призрака отключаются.',
+            `Демо использует токены движения из \`@koobiq/design-tokens\` 4.3+ и сокращает длительность анимаций на ${DRAG_DURATION_REDUCTION} мс. При \`prefers-reduced-motion\` переходы и возврат призрака отключаются.`,
         koobiqNote:
             'В `kbq-list-selection` уже есть `[draggable]`, `[dragPreview]`, `[dragCursor]`, индикатор вставки и событие `(dropped)` — на этом построены примеры `list-draggable`, `list-draggable-connected` и `list-draggable-handle`. Tree List в демо повторяет тот же язык: строки 32 px, скругление 8 px, превью на `--kbq-shadow-popup`, линия вставки `--kbq-states-line-focus-theme`, запрет на `--kbq-line-error`.'
     };
@@ -255,9 +262,9 @@ export class TreeDragReorderDemo {
     ];
 
     protected readonly motionRows = [
-        { token: '--kbq-duration-s', value: '100 мс', role: 'Отклик: наведение, выбор, затухание превью.' },
-        { token: '--kbq-duration-l', value: '150 мс', role: 'Плашка превью, линия вставки, раскрытие ветки.' },
-        { token: '--kbq-duration-xl', value: '200 мс', role: 'Перестановка строк и возврат превью при отмене.' },
+        { token: '--kbq-duration-s', value: '50 мс', role: 'Отклик: наведение, выбор, затухание превью.' },
+        { token: '--kbq-duration-l', value: '100 мс', role: 'Плашка превью, линия вставки, раскрытие ветки.' },
+        { token: '--kbq-duration-xl', value: '150 мс', role: 'Перестановка строк и возврат превью при отмене.' },
         { token: '--kbq-easing-normal', value: 'cubic-bezier(0.2, 0, 0.38, 0.9)', role: 'Смена постоянных состояний.' },
         { token: '--kbq-easing-enter', value: 'cubic-bezier(0, 0, 0.38, 0.9)', role: 'Появление элементов.' },
         { token: '--kbq-easing-exit', value: 'cubic-bezier(0.2, 0, 1, 0.9)', role: 'Уход и отмена перетаскивания.' }
@@ -278,7 +285,7 @@ export class TreeDragReorderDemo {
         '',
         '### Токены движения',
         '',
-        '| Токен | Значение | Где используется |',
+        '| Токен | Значение в демо | Где используется |',
         '| --- | --- | --- |',
         ...this.motionRows.map((row) => `| \`${row.token}\` | ${row.value} | ${row.role} |`),
         '',
