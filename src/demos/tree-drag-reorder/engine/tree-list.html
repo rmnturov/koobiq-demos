@@ -140,6 +140,9 @@
         <div
             #ghostEl
             class="drag-ghost"
+            [class.drag-ghost--chip]="g.kind === 'chip'"
+            [class.drag-ghost--stacked]="g.kind === 'chip' && g.count > 1"
+            [class.drag-ghost--triple]="g.kind === 'chip' && g.count > 2"
             [class.drag-ghost--row]="g.kind === 'row'"
             aria-hidden="true"
             [style.width.px]="g.kind === 'row' ? g.width : null"

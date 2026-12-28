@@ -404,6 +404,29 @@ describe('TreeList interactions', () => {
         expect(tree.currentTree()[3]).toEqual(nodes[1].children[0]);
     });
 
+    it.each([
+        { count: 1, label: 'Item 1' },
+        { count: 2, label: '2 элемента' },
+        { count: 3, label: '3 элемента' },
+        { count: 4, label: '4 элемента' }
+    ])('shows up to three plates for $count checked roots in indicator mode', ({ count, label }) => {
+        const { fixture, host, row, pointer } = render('indicator');
+        const nodes = Array.from({ length: 5 }, (_, index) => ({
+            id: String(index + 1), label: `Item ${index + 1}`, checked: index < count, children: []
+        }));
+        fixture.componentRef.setInput('nodes', nodes);
+        fixture.componentRef.setInput('checkboxes', true);
+        fixture.detectChanges();
+
+        pointer('pointerdown', 16, 200, row('1'));
+        pointer('pointermove', 156);
+        const preview = host.querySelector<HTMLElement>('.drag-ghost--chip')!;
+        expect(preview.textContent?.trim()).toBe(label);
+        expect(preview.classList.contains('drag-ghost--stacked')).toBe(count >= 2);
+        expect(preview.classList.contains('drag-ghost--triple')).toBe(count >= 3);
+        pointer('pointercancel', 156);
+    });
+
     it.each(['indicator', 'live'] as const)('uses the %s preview for a checked group grabbed by a descendant', (mode) => {
         const { fixture, host, row, pointer, tree, nodes } = render(mode);
         nodes[0].children[1].checked = true;
@@ -418,15 +441,19 @@ describe('TreeList interactions', () => {
         pointer('pointermove', targetY, 188);
         const preview = host.querySelector<HTMLElement>('.drag-ghost')!;
         if (mode === 'live') {
+            expect(preview.classList).not.toContain('drag-ghost--chip');
+            expect(preview.classList).not.toContain('drag-ghost--stacked');
             expect(Array.from(preview.querySelectorAll('.tree-row__label'), (label) => label.textContent?.trim()))
                 .toEqual(['Item 1.2', 'Item 2.1', 'Item 2.1.1', 'Item 2.1.2']);
             expect(preview.style.transform).toBe('translate3d(100px, 0px, 0)');
             expect(host.querySelectorAll('.tree-row--placeholder')).toHaveLength(4);
         } else {
+            expect(preview.classList).toContain('drag-ghost--stacked');
+            expect(preview.classList).not.toContain('drag-ghost--triple');
             expect(preview.querySelectorAll('.drag-plate')).toHaveLength(1);
             expect(preview.textContent?.trim()).toBe('2 элемента');
             expect(preview.querySelector('.tree-row')).toBeNull();
-            expect(preview.style.transform).toBe('translate3d(196px, 16px, 0)');
+            expect(preview.style.transform).toBe('translate3d(196px, 12px, 0)');
             expect(host.querySelectorAll('.tree-row--source')).toHaveLength(4);
             expect(host.querySelector('.tree-indicator')).not.toBeNull();
             expect(tree.currentTree()).toEqual(nodes);

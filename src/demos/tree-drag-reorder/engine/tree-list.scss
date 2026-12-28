@@ -345,19 +345,63 @@
     will-change: transform, opacity;
 }
 
+.drag-ghost--chip {
+    opacity: var(--kbq-opacity-overlay);
+    border-radius: var(--kbq-size-s);
+}
+
 .drag-plate {
     box-sizing: border-box;
     width: max-content;
     min-width: 0;
     max-width: 480px;
-    padding: 8px 12px;
+    padding: var(--kbq-size-s) var(--kbq-size-m);
     overflow: hidden;
-    border-radius: var(--kbq-size-s);
+    border-radius: inherit;
     background: var(--kbq-background-card);
     box-shadow: var(--kbq-shadow-popup);
     color: var(--kbq-foreground-contrast);
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.drag-ghost--stacked {
+    --plate-outline: inset 0 0 0 var(--kbq-size-border-width) var(--kbq-line-contrast-less);
+
+    .drag-plate {
+        box-shadow: var(--plate-outline);
+    }
+
+    // Keep the front plate as the landing anchor regardless of the stack size.
+    &::before,
+    &::after {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        border-radius: inherit;
+        background: var(--kbq-background-card);
+    }
+
+    &::before {
+        content: '';
+        transform: translate(var(--kbq-size-xxs), var(--kbq-size-xxs));
+        box-shadow: var(--kbq-shadow-popup);
+    }
+}
+
+.drag-ghost--triple {
+    border-radius: var(--kbq-size-xxs);
+
+    &::before {
+        transform: translate(9px, 9px);
+        box-shadow: var(--kbq-shadow-card);
+    }
+
+    &::after {
+        content: '';
+        transform: translate(5px, 5px);
+        box-shadow: var(--plate-outline);
+    }
 }
 
 .drag-ghost--row {

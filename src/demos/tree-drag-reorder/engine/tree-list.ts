@@ -58,6 +58,7 @@ interface UndoEntry {
 interface GhostChip {
     kind: 'chip';
     label: string;
+    count: number;
 }
 
 interface GhostRow {
@@ -712,6 +713,7 @@ export class TreeList {
         } else {
             this.ghost.set({
                 kind: 'chip',
+                count: moving.length,
                 label: moving.length > 1 ? pluralItems(moving.length) : moving[0].label
             });
         }
@@ -729,7 +731,7 @@ export class TreeList {
     ): void {
         const current = this.ghost();
         if (current?.kind !== 'row') {
-            this.ghostPos.set({ x: clientX + 8, y: clientY + 12 });
+            this.ghostPos.set({ x: clientX + 8, y: clientY + 8 });
             return;
         }
 
