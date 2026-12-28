@@ -5,6 +5,103 @@ import { MotionService } from '../engine/motion';
 import { Dock } from './dock';
 
 describe('Dock insertion indicator', () => {
+    it.each(['pointerup', 'pointercancel'])('returns the original tile without an opacity transition on %s', async (end) => {
+        let finishLanding!: () => void;
+        const landing = new Promise<void>((resolve) => { finishLanding = resolve; });
+        const fly = vi.fn(() => landing);
+        TestBed.configureTestingModule({
+            providers: [{ provide: MotionService, useValue: { reduced: false, tokens: () => ({}), fly } }]
+        });
+        const fixture = TestBed.createComponent(Dock);
+        fixture.componentRef.setInput('mode', 'ghost');
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        const dock = host.querySelector<HTMLElement>('.dock')!;
+        dock.getBoundingClientRect = () => new DOMRect(0, 0, 306, 84);
+        const source = dock.querySelector<HTMLElement>('.dock-tile')!;
+        const pointer = (type: string, x: number, target: EventTarget = window) => {
+            target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: 40 }));
+            fixture.detectChanges();
+        };
+
+        pointer('pointerdown', 35, source);
+        pointer('pointermove', 115);
+        expect(getComputedStyle(source).transition).toContain('opacity');
+        pointer(end, 115);
+
+        expect(fly).toHaveBeenCalledWith(
+            host.querySelector('.dock-ghost'),
+            expect.anything(),
+            expect.anything(),
+            expect.objectContaining({ fade: false })
+        );
+        expect(source.classList).toContain('dock-tile--source');
+
+        finishLanding();
+        await landing;
+        fixture.detectChanges();
+        expect(host.querySelector('.dock-ghost')).toBeNull();
+        expect(source.classList).not.toContain('dock-tile--source');
+        expect(getComputedStyle(source).transition).not.toContain('opacity');
+    });
+
+    it.each(['empty', 'skeleton', 'ghost'] as const)('animates both directions in %s mode', (mode) => {
+        TestBed.configureTestingModule({
+            providers: [{
+                provide: MotionService,
+                useValue: {
+                    reduced: false,
+                    tokens: () => ({ durationXl: 150, easingNormal: 'linear' }),
+                    fly: () => Promise.resolve()
+                }
+            }]
+        });
+        const fixture = TestBed.createComponent(Dock);
+        fixture.componentRef.setInput('mode', mode);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        const dock = host.querySelector<HTMLElement>('.dock')!;
+        dock.getBoundingClientRect = () => new DOMRect(0, 0, 306, 84);
+        const source = dock.querySelector<HTMLElement>('[data-app-id="grid"]')!;
+        const box = dock.querySelector<HTMLElement>('[data-app-id="box"]')!;
+        const cancel = vi.fn();
+        const animate = vi.fn(() => ({ cancel, finished: new Promise<void>(() => {}) }));
+        Object.defineProperty(box, 'animate', { value: animate });
+        let boxX = 158;
+        box.getBoundingClientRect = () => new DOMRect(boxX, 10, 64, 64);
+        const pointer = (type: string, x: number, target: EventTarget = window) => {
+            target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: 40 }));
+            fixture.detectChanges();
+        };
+
+        pointer('pointerdown', 116, source);
+        pointer('pointermove', 220);
+        if (mode === 'ghost') {
+            expect(animate).not.toHaveBeenCalled();
+            pointer('pointerup', 220);
+        }
+        expect(animate).toHaveBeenLastCalledWith(
+            [{ transform: 'translateX(148px)' }, { transform: 'translateX(74px)' }],
+            { duration: 150, easing: 'linear' }
+        );
+        expect(box.getAttribute('aria-posinset')).toBe('2');
+
+        boxX = 120;
+        if (mode === 'ghost') {
+            fixture.componentInstance.undo();
+            fixture.detectChanges();
+        } else {
+            pointer('pointermove', 116);
+            pointer('pointerup', 116);
+        }
+        expect(cancel).toHaveBeenCalledOnce();
+        expect(animate).toHaveBeenLastCalledWith(
+            [{ transform: 'translateX(110px)' }, { transform: 'translateX(148px)' }],
+            { duration: 150, easing: 'linear' }
+        );
+        expect(box.getAttribute('aria-posinset')).toBe('3');
+    });
+
     it.each(['empty', 'skeleton'] as const)('commits a short touch drag into a new slot in %s mode', (mode) => {
         vi.useFakeTimers();
         try {

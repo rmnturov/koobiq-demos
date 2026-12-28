@@ -34,6 +34,7 @@ const PHOTOS: readonly Photo[] = [
     { id: '4', alt: 'Фотография 4' },
     { id: '5', alt: 'Фотография 5' }
 ];
+const INITIAL_SELECTION = PHOTOS.slice(0, 2).map((photo) => photo.id);
 
 interface PendingDrag {
     pointerId: number;
@@ -71,8 +72,8 @@ interface DragSession {
 export class PhotoGrid {
     protected readonly photos = PHOTOS;
     protected readonly order = signal<string[]>(PHOTOS.map((photo) => photo.id));
-    protected readonly selectedIds = signal<ReadonlySet<string>>(new Set<string>());
-    protected readonly anchorId = signal<string | null>(null);
+    protected readonly selectedIds = signal<ReadonlySet<string>>(new Set(INITIAL_SELECTION));
+    protected readonly anchorId = signal<string | null>(INITIAL_SELECTION[0] ?? null);
     protected readonly focusedId = signal<string | null>(null);
     protected readonly placeholderIds = signal<ReadonlySet<string>>(new Set<string>());
     protected readonly dragging = signal(false);
@@ -257,8 +258,8 @@ export class PhotoGrid {
         this.finishImmediately();
         this.order.set(this.photos.map((photo) => photo.id));
         this.placeholderIds.set(new Set());
-        this.selectedIds.set(new Set());
-        this.anchorId.set(null);
+        this.selectedIds.set(new Set(INITIAL_SELECTION));
+        this.anchorId.set(INITIAL_SELECTION[0] ?? null);
         this.focusedId.set(null);
         this.history = [];
         this.canUndo.set(false);

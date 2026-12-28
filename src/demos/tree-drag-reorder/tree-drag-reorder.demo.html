@@ -16,7 +16,7 @@
 
         <div class="compare" treeComparison #mainComparison="treeComparison">
             <section class="panel" aria-labelledby="compare-indicator-label">
-                <h3 class="comparison-label kbq-caps-normal-strong" id="compare-indicator-label">Индикатор вставки</h3>
+                <h3 class="comparison-label kbq-caps-compact-strong" id="compare-indicator-label">Индикатор вставки</h3>
                 <div class="example-viewer__example example-viewer__example--tree">
                     <app-tree-list
                         [nodes]="compareLeft"
@@ -28,7 +28,7 @@
             </section>
 
             <section class="panel" aria-labelledby="compare-live-label">
-                <h3 class="comparison-label kbq-caps-normal-strong" id="compare-live-label">Живая перестановка</h3>
+                <h3 class="comparison-label kbq-caps-compact-strong" id="compare-live-label">Живая перестановка</h3>
                 <div class="example-viewer__example example-viewer__example--tree">
                     <app-tree-list
                         [nodes]="compareRight"
@@ -44,11 +44,10 @@
     <section class="section" aria-labelledby="tree-examples-title">
         <header class="section__head">
             <h2 class="kbq-title" id="tree-examples-title">Сценарии из спецификации дерева</h2>
-            <kbq-markdown class="section__lead" [markdownText]="copy.treeLead" />
         </header>
 
         <div class="examples">
-            <section class="card" aria-label="Превью не шире 480 px">
+            <section class="card" aria-label="Максимальная ширина превью">
                 <kbq-markdown [markdownText]="cardText.overflow" />
                 <div class="example-viewer">
                     <div class="example-viewer__example example-viewer__example--tree">
@@ -70,7 +69,7 @@
                 <div class="compare scenario-variants" treeComparison #collapsedComparison="treeComparison">
                     @for (variant of treeVariants; track variant.mode) {
                         <div class="panel">
-                            <span class="comparison-label kbq-caps-normal-strong">{{ variant.label }}</span>
+                            <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
                             <div class="example-viewer__example example-viewer__example--tree">
                                 <app-tree-list
                                     [nodes]="collapsedNodes"
@@ -115,7 +114,7 @@
                 <div class="compare scenario-variants" treeComparison #forbiddenComparison="treeComparison">
                     @for (variant of treeVariants; track variant.mode) {
                         <div class="panel">
-                            <span class="comparison-label kbq-caps-normal-strong">{{ variant.label }}</span>
+                            <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
                             <div class="example-viewer__example example-viewer__example--tree">
                                 <app-tree-list
                                     [nodes]="forbiddenNodes"
@@ -135,7 +134,7 @@
                 <div class="compare scenario-variants" treeComparison #groupComparison="treeComparison">
                     @for (variant of treeVariants; track variant.mode) {
                         <div class="panel">
-                            <span class="comparison-label kbq-caps-normal-strong">{{ variant.label }}</span>
+                            <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
                             <div class="example-viewer__example example-viewer__example--tree">
                                 <app-tree-list
                                     [nodes]="groupNodes"
@@ -155,7 +154,7 @@
                 <div class="compare scenario-variants" treeComparison #multiComparison="treeComparison">
                     @for (variant of treeVariants; track variant.mode) {
                         <div class="panel">
-                            <span class="comparison-label kbq-caps-normal-strong">{{ variant.label }}</span>
+                            <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
                             <div class="example-viewer__example example-viewer__example--tree">
                                 <app-tree-list
                                     [nodes]="multiNodes"
@@ -176,7 +175,7 @@
                 <div class="compare scenario-variants" treeComparison #leafComparison="treeComparison">
                     @for (variant of treeVariants; track variant.mode) {
                         <div class="panel">
-                            <span class="comparison-label kbq-caps-normal-strong">{{ variant.label }}</span>
+                            <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
                             <div class="example-viewer__example example-viewer__example--tree">
                                 <app-tree-list
                                     [nodes]="leafNodes"
@@ -197,7 +196,7 @@
                 <div class="compare scenario-variants" treeComparison #scrollComparison="treeComparison">
                     @for (variant of treeVariants; track variant.mode) {
                         <div class="panel">
-                            <span class="comparison-label kbq-caps-normal-strong">{{ variant.label }}</span>
+                            <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
                             <div
                                 class="example-viewer__example example-viewer__example--tree example-viewer__example--scroll"
                             >
@@ -279,7 +278,7 @@
                             <div class="compare" treeComparison #cursorComparison="treeComparison">
                                 @for (variant of treeVariants; track variant.mode) {
                                     <div class="panel">
-                                        <span class="comparison-label kbq-caps-normal-strong">{{ variant.label }}</span>
+                                        <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
                                         <div class="example-viewer__example example-viewer__example--tree">
                                             <app-tree-list
                                                 [nodes]="peopleNodes"

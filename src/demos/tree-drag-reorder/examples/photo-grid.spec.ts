@@ -51,9 +51,11 @@ describe('PhotoGrid interactions', () => {
         return { fixture, host, grid, tile, button, tiles, orderIds, selectedIds, pointer };
     }
 
-    it('starts with nothing selected and selects one photo on a plain click', () => {
+    it('starts with two photos selected, selects one on click, and restores the initial selection on reset', () => {
         const { fixture, button, selectedIds } = render();
-        expect(selectedIds()).toEqual([]);
+        expect(selectedIds()).toEqual(['1', '2']);
+        expect(button('1').getAttribute('aria-pressed')).toBe('true');
+        expect(button('2').getAttribute('aria-pressed')).toBe('true');
         expect(button('1').getAttribute('tabindex')).toBe('0');
         expect(button('2').getAttribute('tabindex')).toBe('-1');
 
@@ -62,6 +64,10 @@ describe('PhotoGrid interactions', () => {
         expect(selectedIds()).toEqual(['2']);
         expect(button('2').getAttribute('aria-pressed')).toBe('true');
         expect(button('2').getAttribute('tabindex')).toBe('0');
+
+        fixture.componentInstance.reset();
+        fixture.detectChanges();
+        expect(selectedIds()).toEqual(['1', '2']);
     });
 
     it('supports Shift range, Cmd/Ctrl toggle, Escape and empty-area click', () => {
@@ -133,7 +139,9 @@ describe('PhotoGrid interactions', () => {
     });
 
     it('drags a single unselected photo without a badge or frame and selects it after drop', () => {
-        const { host, tile, orderIds, selectedIds, pointer } = render();
+        const { fixture, host, tile, orderIds, selectedIds, pointer } = render();
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        fixture.detectChanges();
         pointer('pointerdown', 40, 30, tile('1'));
         pointer('pointermove', 45, 30);
         const dragCursor = () => host.querySelector<HTMLElement>('.photo-drag-surface')?.style.cursor;
@@ -160,6 +168,7 @@ describe('PhotoGrid interactions', () => {
 
     it.each(['pointerup', 'pointercancel'])('returns keyboard focus after %s', (end) => {
         const { fixture, tile, button, pointer } = render();
+        button('1').click();
         button('1').focus();
         pointer('pointerdown', 40, 30, tile('1'));
         pointer('pointermove', 160, 30);
@@ -196,11 +205,8 @@ describe('PhotoGrid interactions', () => {
         else expect(document.activeElement).not.toBe(button('1'));
     });
 
-    it('drags a multi-selection as a group with a stack preview and counter', () => {
-        const { fixture, host, tile, button, orderIds, selectedIds, pointer } = render();
-        button('1').click();
-        button('2').dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
-        fixture.detectChanges();
+    it('drags the default selection as a group with a stack preview and counter', () => {
+        const { host, tile, orderIds, selectedIds, pointer } = render();
         expect(selectedIds()).toEqual(['1', '2']);
 
         pointer('pointerdown', 40, 30, tile('1'));
@@ -220,10 +226,7 @@ describe('PhotoGrid interactions', () => {
     });
 
     it('puts the grabbed photo in front even when it is second in the selection', () => {
-        const { fixture, host, tile, button, pointer } = render();
-        button('1').click();
-        button('2').dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
-        fixture.detectChanges();
+        const { host, tile, pointer } = render();
 
         pointer('pointerdown', 130, 30, tile('2'));
         pointer('pointermove', 145, 30);
@@ -241,11 +244,12 @@ describe('PhotoGrid interactions', () => {
         const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'animate');
         Object.defineProperty(Element.prototype, 'animate', { configurable: true, writable: true, value: animate });
         try {
-            const { fixture, host, tile, orderIds, pointer } = render({
+            const { fixture, host, tile, button, orderIds, pointer } = render({
                 reduced: false,
                 tokens: () => ({ durationXl: 200, easingNormal: 'linear', reduced: false }),
                 fly: () => Promise.resolve()
             });
+            button('1').click();
             pointer('pointerdown', 40, 30, tile('1'));
             pointer('pointermove', 45, 30);
             pointer('pointermove', 160, 30);

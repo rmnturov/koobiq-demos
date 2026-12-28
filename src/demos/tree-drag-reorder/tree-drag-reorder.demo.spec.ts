@@ -59,10 +59,13 @@ describe('tree drag reorder demo', () => {
         expect(collapsedCard.querySelectorAll('app-tree-list.tree-host--live')).toHaveLength(1);
         expect(root.textContent).toContain('Индикатор вставки');
         expect(root.textContent).toContain('Живая перестановка');
-        expect(root.textContent).toContain('Превью не шире 480 px');
+        expect(root.textContent).toContain('Максимальная ширина превью');
         expect(root.textContent).toContain('Прокрутка при перемещении');
         expect(root.querySelectorAll('kbq-markdown').length).toBeGreaterThan(0);
         expect(root.textContent?.match(/Токены движения/g)).toHaveLength(1);
+        const shortcuts = root.querySelector('section[aria-labelledby="reference-title"] table:last-child');
+        expect(shortcuts?.querySelector('th')?.textContent?.trim()).toBe('Клавиши');
+        expect(shortcuts?.textContent).toContain('Отменяет перенос');
         const viewers = root.querySelectorAll('.compare, .card > .example-viewer');
         expect(viewers).toHaveLength(15);
         for (const viewer of viewers) {
@@ -73,7 +76,7 @@ describe('tree drag reorder demo', () => {
             ]);
             expect(buttons[0].disabled).toBe(true);
             if (paired) {
-                const labels = viewer.querySelectorAll('.panel > .comparison-label.kbq-caps-normal-strong');
+                const labels = viewer.querySelectorAll('.panel > .comparison-label.kbq-caps-compact-strong');
                 expect(Array.from(labels, (label) => label.textContent?.trim())).toEqual([
                     'Индикатор вставки', 'Живая перестановка'
                 ]);

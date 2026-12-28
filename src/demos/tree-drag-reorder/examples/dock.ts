@@ -1,9 +1,9 @@
 import {
     ChangeDetectionStrategy,
-    ChangeDetectorRef,
     Component,
     DestroyRef,
     ElementRef,
+    afterRenderEffect,
     computed,
     inject,
     input,
@@ -34,6 +34,9 @@ const TILE = 64;
 const GAP = 10;
 const PADDING = 10;
 
+function tileSizeFor(width: number): number {
+    return (width - 2 * PADDING - (APPS.length - 1) * GAP) / APPS.length;
+}
 
 interface PendingDrag {
     pointerId: number;
@@ -104,12 +107,14 @@ export class Dock {
     });
 
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-    private readonly cdr = inject(ChangeDetectorRef);
     private readonly motion = inject(MotionService);
     private readonly destroyRef = inject(DestroyRef);
     private readonly touchDrag = new TouchDrag(this.host.nativeElement, this.destroyRef);
     private readonly dockEl = viewChild<ElementRef<HTMLElement>>('dock');
     private readonly ghostEl = viewChild<ElementRef<HTMLElement>>('ghostEl');
+    private readonly tileAnimations = new Map<string, Animation>();
+    private renderedOrder = this.order();
+    private beforeReorder = new Map<string, number>();
 
     private history: string[][] = [];
     private pending: PendingDrag | null = null;
@@ -118,12 +123,68 @@ export class Dock {
     private ghostRun = 0;
 
     constructor() {
-        this.destroyRef.onDestroy(() => this.detachListeners());
+        afterRenderEffect({
+            earlyRead: () => {
+                const order = this.order();
+                const hiddenId = this.mode() === 'empty' ? this.activeId() : null;
+                const reduced = this.motion.reduced;
+                const dock = this.dockEl()?.nativeElement;
+                const moves: { id: string; element: HTMLElement; from: number; to: number }[] = [];
+
+                if (!reduced && dock && order !== this.renderedOrder && this.beforeReorder.size) {
+                    const step = tileSizeFor(dock.getBoundingClientRect().width) + GAP;
+                    for (const element of dock.querySelectorAll<HTMLElement>('.dock-tile')) {
+                        const id = element.dataset['appId'];
+                        if (!id || id === hiddenId) continue;
+                        const index = order.indexOf(id);
+                        const from = this.beforeReorder.get(id);
+                        const to = index * step;
+                        if (this.renderedOrder[index] !== id && from !== undefined && Math.abs(from - to) >= 0.5) {
+                            moves.push({ id, element, from, to });
+                        }
+                    }
+                }
+
+                const tokens = moves.length ? this.motion.tokens(this.host.nativeElement) : null;
+                return { order, hiddenId, reduced, moves, tokens };
+            },
+            write: (state) => {
+                const { order, hiddenId, reduced, moves, tokens } = state();
+                for (const [id, animation] of this.tileAnimations) {
+                    if (!reduced && id !== hiddenId && this.renderedOrder.indexOf(id) === order.indexOf(id)) continue;
+                    animation.cancel();
+                    this.tileAnimations.delete(id);
+                }
+                this.renderedOrder = order;
+                this.beforeReorder.clear();
+
+                if (!tokens) return;
+                for (const { id, element, from, to } of moves) {
+                    if (typeof element.animate !== 'function') continue;
+                    const animation = element.animate(
+                        [{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }],
+                        { duration: tokens.durationXl, easing: tokens.easingNormal }
+                    );
+                    this.tileAnimations.set(id, animation);
+                    animation.finished.then(
+                        () => {
+                            if (this.tileAnimations.get(id) === animation) this.tileAnimations.delete(id);
+                        },
+                        () => undefined
+                    );
+                }
+            }
+        });
+        this.destroyRef.onDestroy(() => {
+            for (const animation of this.tileAnimations.values()) animation.cancel();
+            this.tileAnimations.clear();
+            this.detachListeners();
+        });
     }
 
     reset(): void {
         this.finishImmediately();
-        this.order.set(this.apps.map((app) => app.id));
+        this.reorder(this.apps.map((app) => app.id));
         this.history = [];
         this.canUndo.set(false);
         this.announcement.set('Док возвращён в исходный порядок');
@@ -134,7 +195,7 @@ export class Dock {
         const previous = this.history.pop();
         if (!previous) return;
         this.finishImmediately();
-        this.order.set([...previous]);
+        this.reorder(previous);
         this.canUndo.set(this.history.length > 0);
         this.announcement.set('Перемещение отменено');
     }
@@ -233,7 +294,7 @@ export class Dock {
         this.activeId.set(pending.id);
         this.ghost.set(this.apps.find((app) => app.id === pending.id) ?? null);
         const width = this.dockEl()!.nativeElement.getBoundingClientRect().width;
-        this.tileSize.set((width - 2 * PADDING - (this.apps.length - 1) * GAP) / this.apps.length);
+        this.tileSize.set(tileSizeFor(width));
         this.announcement.set('');
         this.host.nativeElement.classList.remove('dock-host--pressing');
         this.host.nativeElement.classList.add('dock-host--dragging');
@@ -258,6 +319,22 @@ export class Dock {
         drag.slot = slot;
         const next = [...drag.rest];
         next.splice(slot, 0, drag.id);
+        this.reorder(next);
+    }
+
+    private reorder(next: string[]): void {
+        const order = this.order();
+        if (next.every((id, index) => id === order[index])) return;
+
+        // Capture visible positions before Angular moves the DOM, including any interrupted animation.
+        const dock = this.dockEl()?.nativeElement;
+        if (dock && !this.motion.reduced) {
+            const origin = dock.getBoundingClientRect().left + PADDING;
+            for (const tile of dock.querySelectorAll<HTMLElement>('.dock-tile')) {
+                const id = tile.dataset['appId'];
+                if (id) this.beforeReorder.set(id, tile.getBoundingClientRect().left - origin);
+            }
+        }
         this.order.set(next);
     }
 
@@ -286,7 +363,7 @@ export class Dock {
         if (this.mode() === 'ghost') {
             const next = [...drag.rest];
             next.splice(slot, 0, drag.id);
-            this.order.set(next);
+            this.reorder(next);
         }
 
         const committed = [...this.order()];
@@ -337,12 +414,11 @@ export class Dock {
                   y: dockRect.top + PADDING
               }
             : from;
-        this.order.set([...drag.originOrder]);
-        this.cdr.detectChanges();
+        this.reorder(drag.originOrder);
         this.holding.set(true);
         this.endDragCommon();
         this.flyGhost(from, to, {
-            fade: true,
+            fade: this.mode() !== 'ghost',
             exit: true,
             onDone: () => {
                 this.ghost.set(null);
