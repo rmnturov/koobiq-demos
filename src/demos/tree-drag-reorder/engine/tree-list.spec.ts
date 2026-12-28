@@ -371,8 +371,8 @@ describe('TreeList interactions', () => {
         pointer('pointermove', 4, 176);
         const source = mode === 'live' ? '.tree-row--placeholder' : '.tree-row--source';
         expect(Array.from(host.querySelectorAll(source))).toEqual([row('2.1.1')]);
-        expect(host.querySelector('.drag-ghost__count')).toBeNull();
-        expect(host.querySelector('.drag-ghost .tree-row__label')?.textContent?.trim()).toBe('Item 2.1.1');
+        const label = mode === 'live' ? '.tree-row__label' : '.drag-plate';
+        expect(host.querySelector(`.drag-ghost ${label}`)?.textContent?.trim()).toBe('Item 2.1.1');
         pointer('pointerup', 4, 176);
 
         const moved = tree.currentTree();
@@ -386,7 +386,7 @@ describe('TreeList interactions', () => {
         expect(checked()).toEqual(['1.2', '2.1']);
     });
 
-    it('counts selected roots and preserves their order in live mode', () => {
+    it('preserves the order of the selected roots and their visible children in live mode', () => {
         const { fixture, host, row, pointer, tree, nodes } = render('live');
         nodes[0].children[1].checked = true;
         nodes[1].children[0].checked = true;
@@ -397,13 +397,14 @@ describe('TreeList interactions', () => {
 
         pointer('pointerdown', 176, 200, row('1.2'));
         pointer('pointermove', 304, 188);
-        expect(host.querySelector('.drag-ghost__count')?.textContent?.trim()).toBe('2');
+        expect(host.querySelectorAll('.drag-ghost .tree-row__checkbox')).toHaveLength(4);
+        expect(host.querySelector('.drag-ghost__count')).toBeNull();
         expect(tree.currentTree().map((node) => node.id)).toEqual(['1', '2', '1.2', '2.1']);
         pointer('pointerup', 304, 188);
         expect(tree.currentTree()[3]).toEqual(nodes[1].children[0]);
     });
 
-    it.each(['indicator', 'live'] as const)('previews the whole checked group once in %s mode', (mode) => {
+    it.each(['indicator', 'live'] as const)('uses the %s preview for a checked group grabbed by a descendant', (mode) => {
         const { fixture, host, row, pointer, tree, nodes } = render(mode);
         nodes[0].children[1].checked = true;
         nodes[1].children[0].checked = true;
@@ -416,13 +417,16 @@ describe('TreeList interactions', () => {
         const targetY = mode === 'live' ? 80 : 4;
         pointer('pointermove', targetY, 188);
         const preview = host.querySelector<HTMLElement>('.drag-ghost')!;
-        expect(Array.from(preview.querySelectorAll('.tree-row__label'), (label) => label.textContent?.trim()))
-            .toEqual(['Item 1.2', 'Item 2.1', 'Item 2.1.1', 'Item 2.1.2']);
-        expect(preview.querySelector('.drag-ghost__count')?.textContent?.trim()).toBe('2');
         if (mode === 'live') {
+            expect(Array.from(preview.querySelectorAll('.tree-row__label'), (label) => label.textContent?.trim()))
+                .toEqual(['Item 1.2', 'Item 2.1', 'Item 2.1.1', 'Item 2.1.2']);
             expect(preview.style.transform).toBe('translate3d(100px, 0px, 0)');
             expect(host.querySelectorAll('.tree-row--placeholder')).toHaveLength(4);
         } else {
+            expect(preview.querySelectorAll('.drag-plate')).toHaveLength(1);
+            expect(preview.textContent?.trim()).toBe('2 элемента');
+            expect(preview.querySelector('.tree-row')).toBeNull();
+            expect(preview.style.transform).toBe('translate3d(196px, 16px, 0)');
             expect(host.querySelectorAll('.tree-row--source')).toHaveLength(4);
             expect(host.querySelector('.tree-indicator')).not.toBeNull();
             expect(tree.currentTree()).toEqual(nodes);
@@ -746,8 +750,8 @@ describe('TreeList interactions', () => {
         expect(row('1.1.1').getAttribute('aria-posinset')).toBe('2');
     });
 
-    it('lands the indicator group at its final position after removing the source branches', () => {
-        const { fixture, nodes, row, pointer, fly } = renderAnimated('indicator');
+    it('centers the indicator chip on the final group position after removing the source branches', () => {
+        const { fixture, host, nodes, row, pointer, fly } = renderAnimated('indicator');
         nodes[0].children[0].checked = true;
         nodes[0].children[1].checked = true;
         fixture.componentRef.setInput('nodes', [...nodes]);
@@ -756,11 +760,12 @@ describe('TreeList interactions', () => {
 
         pointer('pointerdown', 176, 200, row('1.2'));
         pointer('pointermove', 314);
+        host.querySelector<HTMLElement>('.drag-ghost')!.getBoundingClientRect = () => new DOMRect(0, 0, 96, 32);
         pointer('pointerup', 314);
 
         // The last gap was at slot 10. The five moving rows now start at slot 5, at depth 2.
         expect(fly).toHaveBeenCalledWith(
-            expect.anything(), expect.anything(), { x: 126, y: 160 }, expect.objectContaining({ fade: true })
+            expect.anything(), expect.anything(), { x: 138, y: 144 }, expect.objectContaining({ fade: true })
         );
     });
 

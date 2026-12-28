@@ -21,10 +21,19 @@ describe('tree drag reorder demo', () => {
         const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('.contents kbq-markdown ol > li > a'));
         const sections = ['compare-title', 'tree-examples-title', 'dnd-examples-title', 'reference-title'];
         expect(links.map((link) => link.hash)).toEqual(sections.map((id) => `#${id}`));
+        expect(Array.from(root.querySelectorAll('article > h2.kbq-md-h2'), (heading) => heading.id)).toEqual(sections);
         for (const [index, link] of links.entries()) {
             expect(link.href.split('#')[0]).toBe(document.location.href.split('#')[0]);
-            expect(root.querySelector(`#${sections[index]}`)).not.toBeNull();
+            expect(root.querySelector(`#${sections[index]}`)?.textContent).toBe(link.textContent);
         }
+    });
+
+    it('keeps comparison labels out of the article outline and nests cursor variants under their example', async () => {
+        const { root } = await render();
+        expect(root.querySelectorAll('article > kbq-markdown h1')).toHaveLength(1);
+        expect(root.querySelector('.compare :is(h1, h2, h3, h4, h5, h6)')).toBeNull();
+        const headings = root.querySelectorAll('.card--cursors :is(h3, h4.kbq-md-h4)');
+        expect(Array.from(headings, (heading) => heading.tagName)).toEqual(['H3', 'H4', 'H4']);
     });
 
     it('shortens CSS and Web Animations timings by 50 ms without going below zero', async () => {
@@ -65,7 +74,7 @@ describe('tree drag reorder demo', () => {
         expect(root.textContent).toContain('Прокрутка при перемещении');
         expect(root.querySelectorAll('kbq-markdown').length).toBeGreaterThan(0);
         expect(root.textContent?.match(/Токены движения/g)).toHaveLength(1);
-        const shortcuts = root.querySelector('section[aria-labelledby="reference-title"] table:last-child');
+        const shortcuts = root.querySelector('#reference-title + kbq-markdown table:last-child');
         expect(shortcuts?.querySelector('th')?.textContent?.trim()).toBe('Клавиши');
         expect(shortcuts?.textContent).toContain('Отменяет перенос');
         const viewers = root.querySelectorAll('.compare, .card > .example-viewer');
@@ -103,8 +112,7 @@ describe('tree drag reorder demo', () => {
 
     it('renders the tree scenario examples in one column', async () => {
         const { root } = await render();
-        const section = root.querySelector('section[aria-labelledby="tree-examples-title"]')!;
-        const examples = section.querySelector<HTMLElement>('.examples')!;
+        const examples = root.querySelector<HTMLElement>('#tree-examples-title + .examples')!;
         expect(getComputedStyle(examples).gridTemplateColumns).toBe('minmax(0, 1fr)');
     });
 

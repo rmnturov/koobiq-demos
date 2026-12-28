@@ -58,8 +58,6 @@ interface UndoEntry {
 interface GhostChip {
     kind: 'chip';
     label: string;
-    count: number;
-    countLabel: string;
 }
 
 interface GhostRow {
@@ -69,7 +67,6 @@ interface GhostRow {
     depth: number;
     width: number;
     primaryId: string;
-    count: number;
 }
 
 type Ghost = GhostChip | GhostRow;
@@ -649,12 +646,12 @@ export class TreeList {
         const roots = movingRoots(tree, this.checkedIds(), pending.row.id);
         const { rest, moving } = extractNodes(tree, roots);
         const restRows = visibleRows(rest);
-        const movingRows = mode === 'live' || this.checkboxes() ? visibleRows(moving) : [];
+        const movingRows = mode === 'live' ? visibleRows(moving) : [];
         const grabbed = movingRows.find((row) => row.id === pending.row.id);
 
         const viewport = this.scrollElement();
         const content = this.contentEl()?.nativeElement;
-        if (!viewport || !content) {
+        if (!viewport || !content || !moving.length) {
             this.finishPending();
             return;
         }
@@ -703,22 +700,19 @@ export class TreeList {
         this.placeholderIds.set(mode === 'live' ? sources : new Set());
         this.sourceIds.set(mode === 'indicator' ? sources : new Set());
 
-        if (movingRows.length) {
+        if (mode === 'live') {
             this.ghost.set({
                 kind: 'row',
                 label: pending.row.label,
                 rows: movingRows,
                 depth: drag.startDepth,
                 primaryId: drag.primaryId,
-                count: moving.length,
                 width: Math.max(0, contentRect.width - this.contentIndent(drag.startDepth))
             });
         } else {
             this.ghost.set({
                 kind: 'chip',
-                label: pending.row.label,
-                count: moving.length,
-                countLabel: pluralItems(moving.length)
+                label: moving.length > 1 ? pluralItems(moving.length) : moving[0].label
             });
         }
 
@@ -745,27 +739,10 @@ export class TreeList {
 
         const top = clientY - drag.grabOffsetY;
         const offset = drag.primarySlotOffset * ROW_HEIGHT;
-        if (drag.mode === 'live') {
-            this.ghostPos.set({
-                x: contentRect.left + shift,
-                y: Math.max(viewportRect.top - 4, top) - offset
-            });
-            return;
-        }
-
-        // Keep the insertion line visible when the group cannot fit beside the pointer.
-        const height = current.rows.length * ROW_HEIGHT;
-        const right = clientX + 8;
-        const left = clientX - width - 8;
-        const sideX = right + width <= window.innerWidth ? right : left;
-        if (sideX >= 0) {
-            this.ghostPos.set({ x: sideX, y: Math.max(0, Math.min(top - offset, window.innerHeight - height)) });
-            return;
-        }
-
-        const gap = ROW_HEIGHT / 2 + 2;
-        const y = clientY + gap + height <= window.innerHeight ? clientY + gap : clientY - gap - height;
-        this.ghostPos.set({ x: contentRect.left + shift, y: Math.max(0, y) });
+        this.ghostPos.set({
+            x: contentRect.left + shift,
+            y: Math.max(viewportRect.top - 4, top) - offset
+        });
     }
 
     private refreshTarget(drag: DragSession, clientX: number, clientY: number, contentRect: DOMRect): void {
@@ -1037,31 +1014,26 @@ export class TreeList {
 
             const moved = this.commitMove(drag.originTree, this.indicatorDropResult(drag, target));
             const nextRows = this.visible();
-            const primaryId = drag.primaryId;
-            const preview = this.ghost();
+            const firstId = drag.movingNodes[0].id;
 
             const from = { ...this.ghostPos() };
             const content = this.contentEl()?.nativeElement;
             const rect = content?.getBoundingClientRect();
-            const rowPreview = preview?.kind === 'row';
-            const landingSlot = rowPreview || target.op === 'inside'
-                ? (nextRows.find((row) => row.id === primaryId)?.slot ?? target.slot)
+            const landingSlot = drag.movingNodes.length > 1 || target.op === 'inside'
+                ? (nextRows.find((row) => row.id === firstId)?.slot ?? target.slot)
                 : target.slot;
-            const shift = rowPreview ? this.contentIndent(target.depth) : this.indicatorLeft(target.depth);
-            const offset = rowPreview
-                ? drag.primarySlotOffset * ROW_HEIGHT
-                : (this.ghostEl()?.nativeElement.getBoundingClientRect().height ?? 0) / 2;
+            const offset = (this.ghostEl()?.nativeElement.getBoundingClientRect().height ?? 0) / 2;
             const targetPoint = {
-                x: (rect?.left ?? 0) + shift,
+                x: (rect?.left ?? 0) + this.indicatorLeft(target.depth),
                 y: (rect?.top ?? viewportRect?.top ?? 0) + landingSlot * ROW_HEIGHT - offset
             };
 
-            const label = preview?.label ?? '';
+            const label = this.ghost()?.label ?? '';
             this.endDragCommon(drag);
 
             this.flyGhost(from, targetPoint, { fade: true, exit: false, onDone: () => this.finishGhost() });
-            this.focusRowSoon(primaryId);
-            const destination = this.describeDestination(nextRows, primaryId);
+            this.focusRowSoon(drag.primaryId);
+            const destination = this.describeDestination(nextRows, firstId);
             if (!moved) this.announcement.set('Порядок не изменился');
             else this.announcement.set(destination ? `${label}: ${destination}` : `${label} перемещён`);
             return;

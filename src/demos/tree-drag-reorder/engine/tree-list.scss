@@ -345,10 +345,6 @@
     will-change: transform, opacity;
 }
 
-.drag-ghost--chip {
-    opacity: 1;
-}
-
 .drag-plate {
     box-sizing: border-box;
     width: max-content;
@@ -364,57 +360,8 @@
     white-space: nowrap;
 }
 
-.drag-ghost--chip .drag-plate {
-    color: var(--kbq-foreground-contrast);
-}
-
-.drag-stack {
-    position: relative;
-    box-sizing: border-box;
-    padding: 0 9px 9px 0;
-}
-
-.drag-stack .drag-plate {
-    max-width: 456px;
-    border-radius: 4px;
-    padding: 8px 12px;
-}
-
-.drag-stack .drag-plate--back,
-.drag-stack .drag-plate--middle,
-.drag-stack .drag-plate--front {
-    position: absolute;
-    left: 0;
-    top: 0;
-}
-
-.drag-stack .drag-plate--back {
-    transform: translate(9px, 9px);
-    border: 1px solid var(--kbq-line-contrast-less);
-    box-shadow: var(--kbq-shadow-card);
-}
-
-.drag-stack .drag-plate--middle {
-    transform: translate(5px, 5px);
-    border: 1px solid var(--kbq-line-contrast-less);
-    box-shadow: var(--kbq-shadow-card);
-}
-
-.drag-stack .drag-plate--front {
-    position: relative;
-    z-index: 2;
-    box-shadow: var(--kbq-shadow-popup);
-}
-
 .drag-ghost--row {
     animation: tree-ghost-appear var(--tree-feedback-duration) var(--tree-move-easing);
-}
-
-:host(:not(.tree-host--live)) .drag-ghost--row {
-    @include corners.kbq-squircle(var(--kbq-size-border-radius));
-
-    background: var(--kbq-background-card);
-    box-shadow: var(--kbq-shadow-popup);
 }
 
 .tree-row--floating {
@@ -438,15 +385,6 @@
         var(--kbq-states-background-transparent-hover),
         var(--kbq-states-background-transparent-hover)
     );
-}
-
-.drag-ghost__count {
-    flex: none;
-    margin-inline-start: auto;
-    padding-inline: var(--kbq-size-xs);
-    border-radius: var(--kbq-size-l);
-    background: var(--kbq-background-theme);
-    color: var(--kbq-foreground-white);
 }
 
 .drag-surface {

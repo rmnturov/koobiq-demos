@@ -1,311 +1,293 @@
 <article class="page">
-    <header>
-        <kbq-markdown markdownText="# Перетаскивание в Tree List" />
-    </header>
+    <kbq-markdown markdownText="# Перетаскивание в Tree List" />
 
     <nav class="contents" aria-label="Оглавление">
         <kbq-markdown [markdownText]="contentsText" />
     </nav>
 
-    <section class="section" aria-labelledby="compare-title">
-        <header class="section__head">
-            <h2 class="kbq-title" id="compare-title">Индикатор вставки или живая перестановка</h2>
-            <kbq-markdown class="section__lead" [markdownText]="copy.compareLead" />
-            <kbq-toggle class="drop-zones-toggle" [(checked)]="highlightDropZones">Подсветка зон вставки</kbq-toggle>
-        </header>
+    <h2 class="kbq-md-h2" id="compare-title">Индикатор вставки или живая перестановка</h2>
+    <kbq-markdown class="lead" [markdownText]="copy.compareLead" />
+    <kbq-toggle class="drop-zones-toggle" [(checked)]="highlightDropZones">Подсветка зон вставки</kbq-toggle>
 
-        <div class="compare" treeComparison #mainComparison="treeComparison">
-            <section class="panel" aria-labelledby="compare-indicator-label">
-                <h3 class="comparison-label kbq-caps-compact-strong" id="compare-indicator-label">Индикатор вставки</h3>
+    <div class="compare" treeComparison #mainComparison="treeComparison">
+        <section class="panel" aria-labelledby="compare-indicator-label">
+            <span class="comparison-label kbq-caps-compact-strong" id="compare-indicator-label">Индикатор вставки</span>
+            <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
+                <app-tree-list
+                    [nodes]="compareLeft"
+                    mode="indicator"
+                    [highlightDropZones]="highlightDropZones()"
+                    ariaLabel="Дерево с индикатором вставки"
+                />
+            </div>
+        </section>
+
+        <section class="panel" aria-labelledby="compare-live-label">
+            <span class="comparison-label kbq-caps-compact-strong" id="compare-live-label">Живая перестановка</span>
+            <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
+                <app-tree-list
+                    [nodes]="compareRight"
+                    mode="live"
+                    ariaLabel="Дерево с живой перестановкой"
+                />
+            </div>
+        </section>
+        <ng-container *ngTemplateOutlet="footer; context: { $implicit: mainComparison, undoLabel: 'Отмена' }" />
+    </div>
+
+    <h2 class="kbq-md-h2" id="tree-examples-title">Сценарии из спецификации дерева</h2>
+
+    <div class="examples">
+        <section class="card" aria-label="Максимальная ширина превью">
+            <kbq-markdown [markdownText]="cardText.overflow" />
+            <div class="example-viewer">
                 <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
                     <app-tree-list
-                        [nodes]="compareLeft"
+                        #overflowTree
+                        [nodes]="overflowNodes"
                         mode="indicator"
-                        [highlightDropZones]="highlightDropZones()"
-                        ariaLabel="Дерево с индикатором вставки"
+                        [showDisclosure]="false"
+                        [selectable]="false"
+                        ariaLabel="Плоский список с длинной строкой"
                     />
                 </div>
-            </section>
+                <ng-container *ngTemplateOutlet="footer; context: { $implicit: overflowTree }" />
+            </div>
+        </section>
 
-            <section class="panel" aria-labelledby="compare-live-label">
-                <h3 class="comparison-label kbq-caps-compact-strong" id="compare-live-label">Живая перестановка</h3>
-                <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
+        <section class="card" aria-label="Другой родитель и свёрнутый узел">
+            <kbq-markdown [markdownText]="cardText.collapsed" />
+            <div class="compare scenario-variants" treeComparison #collapsedComparison="treeComparison">
+                @for (variant of treeVariants; track variant.mode) {
+                    <div class="panel">
+                        <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
+                        <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
+                            <app-tree-list
+                                [nodes]="collapsedNodes"
+                                [mode]="variant.mode"
+                                [highlightDropZones]="variant.mode === 'indicator' && highlightDropZones()"
+                                ariaLabel="Дерево со свёрнутым узлом · {{ variant.label }}"
+                            />
+                        </div>
+                    </div>
+                }
+                <ng-container *ngTemplateOutlet="footer; context: { $implicit: collapsedComparison, undoLabel: 'Отмена' }" />
+            </div>
+        </section>
+
+        <section class="card" aria-label="Позиция при вставке внутрь узла">
+            <kbq-markdown [markdownText]="cardText.placement" />
+            <div class="example-viewer">
+                <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree placement-example">
+                    <kbq-button-toggle-group
+                        aria-label="Позиция при вставке внутрь узла"
+                        [value]="insideDropPosition()"
+                        (change)="insideDropPosition.set($event.value)"
+                    >
+                        <kbq-button-toggle value="first">В начало</kbq-button-toggle>
+                        <kbq-button-toggle value="alphabetical">По алфавиту</kbq-button-toggle>
+                        <kbq-button-toggle value="last">В конец</kbq-button-toggle>
+                    </kbq-button-toggle-group>
                     <app-tree-list
-                        [nodes]="compareRight"
-                        mode="live"
-                        ariaLabel="Дерево с живой перестановкой"
+                        #placementTree
+                        [nodes]="placementNodes"
+                        [highlightDropZones]="highlightDropZones()"
+                        [insideDropPosition]="insideDropPosition()"
+                        ariaLabel="Дерево для сравнения правил вставки"
                     />
                 </div>
-            </section>
-            <ng-container *ngTemplateOutlet="footer; context: { $implicit: mainComparison, undoLabel: 'Отмена' }" />
-        </div>
-    </section>
+                <ng-container *ngTemplateOutlet="footer; context: { $implicit: placementTree }" />
+            </div>
+        </section>
 
-    <section class="section" aria-labelledby="tree-examples-title">
-        <header class="section__head">
-            <h2 class="kbq-title" id="tree-examples-title">Сценарии из спецификации дерева</h2>
-        </header>
-
-        <div class="examples">
-            <section class="card" aria-label="Максимальная ширина превью">
-                <kbq-markdown [markdownText]="cardText.overflow" />
-                <div class="example-viewer">
-                    <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
-                        <app-tree-list
-                            #overflowTree
-                            [nodes]="overflowNodes"
-                            mode="indicator"
-                            [showDisclosure]="false"
-                            [selectable]="false"
-                            ariaLabel="Плоский список с длинной строкой"
-                        />
-                    </div>
-                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: overflowTree }" />
-                </div>
-            </section>
-
-            <section class="card" aria-label="Другой родитель и свёрнутый узел">
-                <kbq-markdown [markdownText]="cardText.collapsed" />
-                <div class="compare scenario-variants" treeComparison #collapsedComparison="treeComparison">
-                    @for (variant of treeVariants; track variant.mode) {
-                        <div class="panel">
-                            <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
-                            <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
-                                <app-tree-list
-                                    [nodes]="collapsedNodes"
-                                    [mode]="variant.mode"
-                                    [highlightDropZones]="variant.mode === 'indicator' && highlightDropZones()"
-                                    ariaLabel="Дерево со свёрнутым узлом · {{ variant.label }}"
-                                />
-                            </div>
+        <section class="card" aria-label="Запрет на перемещение и вставку">
+            <kbq-markdown [markdownText]="cardText.forbidden" />
+            <div class="compare scenario-variants" treeComparison #forbiddenComparison="treeComparison">
+                @for (variant of treeVariants; track variant.mode) {
+                    <div class="panel">
+                        <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
+                        <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
+                            <app-tree-list
+                                [nodes]="forbiddenNodes"
+                                [mode]="variant.mode"
+                                [highlightDropZones]="variant.mode === 'indicator' && highlightDropZones()"
+                                ariaLabel="Дерево с запретами · {{ variant.label }}"
+                            />
                         </div>
-                    }
-                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: collapsedComparison, undoLabel: 'Отмена' }" />
-                </div>
-            </section>
+                    </div>
+                }
+                <ng-container *ngTemplateOutlet="footer; context: { $implicit: forbiddenComparison, undoLabel: 'Отмена' }" />
+            </div>
+        </section>
 
-            <section class="card" aria-label="Позиция при вставке внутрь узла">
-                <kbq-markdown [markdownText]="cardText.placement" />
-                <div class="example-viewer">
-                    <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree placement-example">
-                        <kbq-button-toggle-group
-                            aria-label="Позиция при вставке внутрь узла"
-                            [value]="insideDropPosition()"
-                            (change)="insideDropPosition.set($event.value)"
+        <section class="card" aria-label="Групповое перемещение">
+            <kbq-markdown [markdownText]="cardText.group" />
+            <div class="compare scenario-variants" treeComparison #groupComparison="treeComparison">
+                @for (variant of treeVariants; track variant.mode) {
+                    <div class="panel">
+                        <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
+                        <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
+                            <app-tree-list
+                                [nodes]="groupNodes"
+                                [mode]="variant.mode"
+                                [highlightDropZones]="variant.mode === 'indicator' && highlightDropZones()"
+                                ariaLabel="Дерево для группового перемещения · {{ variant.label }}"
+                            />
+                        </div>
+                    </div>
+                }
+                <ng-container *ngTemplateOutlet="footer; context: { $implicit: groupComparison, undoLabel: 'Отмена' }" />
+            </div>
+        </section>
+
+        <section class="card" aria-label="Множественное перемещение">
+            <kbq-markdown [markdownText]="cardText.multi" />
+            <div class="compare scenario-variants" treeComparison #multiComparison="treeComparison">
+                @for (variant of treeVariants; track variant.mode) {
+                    <div class="panel">
+                        <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
+                        <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
+                            <app-tree-list
+                                [nodes]="multiNodes"
+                                [mode]="variant.mode"
+                                [highlightDropZones]="variant.mode === 'indicator' && highlightDropZones()"
+                                [checkboxes]="true"
+                                ariaLabel="Дерево с множественным выбором · {{ variant.label }}"
+                            />
+                        </div>
+                    </div>
+                }
+                <ng-container *ngTemplateOutlet="footer; context: { $implicit: multiComparison, undoLabel: 'Отмена' }" />
+            </div>
+        </section>
+
+        <section class="card" aria-label="Лист становится контейнером">
+            <kbq-markdown [markdownText]="cardText.leaf" />
+            <div class="compare scenario-variants" treeComparison #leafComparison="treeComparison">
+                @for (variant of treeVariants; track variant.mode) {
+                    <div class="panel">
+                        <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
+                        <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
+                            <app-tree-list
+                                [nodes]="leafNodes"
+                                [mode]="variant.mode"
+                                [highlightDropZones]="variant.mode === 'indicator' && highlightDropZones()"
+                                [allowLeafContainer]="true"
+                                ariaLabel="Дерево с превращением листа в контейнер · {{ variant.label }}"
+                            />
+                        </div>
+                    </div>
+                }
+                <ng-container *ngTemplateOutlet="footer; context: { $implicit: leafComparison, undoLabel: 'Отмена' }" />
+            </div>
+        </section>
+
+        <section class="card card--scroll" aria-label="Прокрутка при перемещении">
+            <kbq-markdown [markdownText]="cardText.scroll" />
+            <div class="compare scenario-variants" treeComparison #scrollComparison="treeComparison">
+                @for (variant of treeVariants; track variant.mode) {
+                    <div class="panel">
+                        <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
+                        <div
+                            class="example-viewer__example example-viewer__example--tree example-viewer__example--scroll"
                         >
-                            <kbq-button-toggle value="first">В начало</kbq-button-toggle>
-                            <kbq-button-toggle value="alphabetical">По алфавиту</kbq-button-toggle>
-                            <kbq-button-toggle value="last">В конец</kbq-button-toggle>
-                        </kbq-button-toggle-group>
-                        <app-tree-list
-                            #placementTree
-                            [nodes]="placementNodes"
-                            [highlightDropZones]="highlightDropZones()"
-                            [insideDropPosition]="insideDropPosition()"
-                            ariaLabel="Дерево для сравнения правил вставки"
-                        />
+                            <kbq-scrollbar #scrollExample class="scroll-example" kbqScrollbarMode="hover">
+                                <div class="scroll-example__content">
+                                    <app-tree-list
+                                        [nodes]="scrollNodes"
+                                        [mode]="variant.mode"
+                                        [showDisclosure]="false"
+                                        [selectable]="false"
+                                        [autoScroll]="true"
+                                        [scrollContainer]="scrollExample.getNativeElement()"
+                                        ariaLabel="Прокручиваемый список · {{ variant.label }}"
+                                    />
+                                </div>
+                            </kbq-scrollbar>
+                        </div>
                     </div>
-                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: placementTree }" />
-                </div>
-            </section>
+                }
+                <ng-container *ngTemplateOutlet="footer; context: { $implicit: scrollComparison, undoLabel: 'Отмена' }" />
+            </div>
+        </section>
+    </div>
 
-            <section class="card" aria-label="Запрет на перемещение и вставку">
-                <kbq-markdown [markdownText]="cardText.forbidden" />
-                <div class="compare scenario-variants" treeComparison #forbiddenComparison="treeComparison">
-                    @for (variant of treeVariants; track variant.mode) {
-                        <div class="panel">
-                            <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
-                            <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
-                                <app-tree-list
-                                    [nodes]="forbiddenNodes"
-                                    [mode]="variant.mode"
-                                    [highlightDropZones]="variant.mode === 'indicator' && highlightDropZones()"
-                                    ariaLabel="Дерево с запретами · {{ variant.label }}"
-                                />
-                            </div>
-                        </div>
-                    }
-                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: forbiddenComparison, undoLabel: 'Отмена' }" />
-                </div>
-            </section>
+    <h2 class="kbq-md-h2" id="dnd-examples-title">Другие интерактивные примеры</h2>
+    <kbq-markdown class="lead" [markdownText]="copy.dndLead" />
 
-            <section class="card" aria-label="Групповое перемещение">
-                <kbq-markdown [markdownText]="cardText.group" />
-                <div class="compare scenario-variants" treeComparison #groupComparison="treeComparison">
-                    @for (variant of treeVariants; track variant.mode) {
-                        <div class="panel">
-                            <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
-                            <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
-                                <app-tree-list
-                                    [nodes]="groupNodes"
-                                    [mode]="variant.mode"
-                                    [highlightDropZones]="variant.mode === 'indicator' && highlightDropZones()"
-                                    ariaLabel="Дерево для группового перемещения · {{ variant.label }}"
-                                />
-                            </div>
-                        </div>
-                    }
-                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: groupComparison, undoLabel: 'Отмена' }" />
+    <div class="examples">
+        <section class="card card--photos" aria-label="Превью — копия объекта">
+            <kbq-markdown [markdownText]="cardText.photos" />
+            <div class="example-viewer">
+                <div class="example-viewer__example example-viewer__example--photos">
+                    <app-photo-grid #photoGrid />
                 </div>
-            </section>
+                <ng-container *ngTemplateOutlet="footer; context: { $implicit: photoGrid }" />
+            </div>
+        </section>
 
-            <section class="card" aria-label="Множественное перемещение">
-                <kbq-markdown [markdownText]="cardText.multi" />
-                <div class="compare scenario-variants" treeComparison #multiComparison="treeComparison">
-                    @for (variant of treeVariants; track variant.mode) {
-                        <div class="panel">
-                            <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
-                            <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
-                                <app-tree-list
-                                    [nodes]="multiNodes"
-                                    [mode]="variant.mode"
-                                    [highlightDropZones]="variant.mode === 'indicator' && highlightDropZones()"
-                                    [checkboxes]="true"
-                                    ariaLabel="Дерево с множественным выбором · {{ variant.label }}"
-                                />
-                            </div>
-                        </div>
-                    }
-                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: multiComparison, undoLabel: 'Отмена' }" />
+        <section class="card" aria-label="Превью: исходный элемент на месте">
+            <kbq-markdown [markdownText]="cardText.dockGhost" />
+            <div class="example-viewer">
+                <div class="example-viewer__example example-viewer__example--dock">
+                    <app-dock #dockGhost mode="ghost" />
                 </div>
-            </section>
+                <ng-container *ngTemplateOutlet="footer; context: { $implicit: dockGhost }" />
+            </div>
+        </section>
 
-            <section class="card" aria-label="Лист становится контейнером">
-                <kbq-markdown [markdownText]="cardText.leaf" />
-                <div class="compare scenario-variants" treeComparison #leafComparison="treeComparison">
-                    @for (variant of treeVariants; track variant.mode) {
-                        <div class="panel">
-                            <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
-                            <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
-                                <app-tree-list
-                                    [nodes]="leafNodes"
-                                    [mode]="variant.mode"
-                                    [highlightDropZones]="variant.mode === 'indicator' && highlightDropZones()"
-                                    [allowLeafContainer]="true"
-                                    ariaLabel="Дерево с превращением листа в контейнер · {{ variant.label }}"
-                                />
-                            </div>
-                        </div>
-                    }
-                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: leafComparison, undoLabel: 'Отмена' }" />
+        <section class="card" aria-label="Заглушка: скелет">
+            <kbq-markdown [markdownText]="cardText.dockSkeleton" />
+            <div class="example-viewer">
+                <div class="example-viewer__example example-viewer__example--dock">
+                    <app-dock #dockSkeleton mode="skeleton" />
                 </div>
-            </section>
+                <ng-container *ngTemplateOutlet="footer; context: { $implicit: dockSkeleton }" />
+            </div>
+        </section>
 
-            <section class="card card--scroll" aria-label="Прокрутка при перемещении">
-                <kbq-markdown [markdownText]="cardText.scroll" />
-                <div class="compare scenario-variants" treeComparison #scrollComparison="treeComparison">
-                    @for (variant of treeVariants; track variant.mode) {
-                        <div class="panel">
-                            <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
-                            <div
-                                class="example-viewer__example example-viewer__example--tree example-viewer__example--scroll"
-                            >
-                                <kbq-scrollbar #scrollExample class="scroll-example" kbqScrollbarMode="hover">
-                                    <div class="scroll-example__content">
+        <section class="card" aria-label="Пустота: живая перестановка">
+            <kbq-markdown [markdownText]="cardText.dockEmpty" />
+            <div class="example-viewer">
+                <div class="example-viewer__example example-viewer__example--dock">
+                    <app-dock #dockEmpty mode="empty" />
+                </div>
+                <ng-container *ngTemplateOutlet="footer; context: { $implicit: dockEmpty }" />
+            </div>
+        </section>
+
+        <section class="card card--cursors" aria-label="Курсор: без ручки и с ручкой">
+            <kbq-markdown [markdownText]="cardText.cursors" />
+            <div class="cursor-lists">
+                @for (withHandle of [false, true]; track withHandle) {
+                    <div class="cursor-lists__row">
+                        <h4 class="kbq-md-h4">{{ withHandle ? 'С ручкой' : 'Без ручки' }}</h4>
+                        <div class="compare" treeComparison #cursorComparison="treeComparison">
+                            @for (variant of treeVariants; track variant.mode) {
+                                <div class="panel">
+                                    <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
+                                    <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
                                         <app-tree-list
-                                            [nodes]="scrollNodes"
+                                            [nodes]="peopleNodes"
                                             [mode]="variant.mode"
                                             [showDisclosure]="false"
-                                            [selectable]="false"
-                                            [autoScroll]="true"
-                                            [scrollContainer]="scrollExample.getNativeElement()"
-                                            ariaLabel="Прокручиваемый список · {{ variant.label }}"
+                                            [dragHandle]="withHandle"
+                                            ariaLabel="{{ withHandle ? 'С ручкой' : 'Без ручки' }} · {{ variant.label }}"
                                         />
                                     </div>
-                                </kbq-scrollbar>
-                            </div>
+                                </div>
+                            }
+                            <ng-container *ngTemplateOutlet="footer; context: { $implicit: cursorComparison, undoLabel: 'Отмена' }" />
                         </div>
-                    }
-                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: scrollComparison, undoLabel: 'Отмена' }" />
-                </div>
-            </section>
-        </div>
-    </section>
-
-    <section class="section" aria-labelledby="dnd-examples-title">
-        <header class="section__head">
-            <h2 class="kbq-title" id="dnd-examples-title">Другие интерактивные примеры</h2>
-            <kbq-markdown class="section__lead" [markdownText]="copy.dndLead" />
-        </header>
-
-        <div class="examples">
-            <section class="card card--photos" aria-label="Превью — копия объекта">
-                <kbq-markdown [markdownText]="cardText.photos" />
-                <div class="example-viewer">
-                    <div class="example-viewer__example example-viewer__example--photos">
-                        <app-photo-grid #photoGrid />
                     </div>
-                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: photoGrid }" />
-                </div>
-            </section>
+                }
+            </div>
+        </section>
+    </div>
 
-            <section class="card" aria-label="Превью: исходный элемент на месте">
-                <kbq-markdown [markdownText]="cardText.dockGhost" />
-                <div class="example-viewer">
-                    <div class="example-viewer__example example-viewer__example--dock">
-                        <app-dock #dockGhost mode="ghost" />
-                    </div>
-                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: dockGhost }" />
-                </div>
-            </section>
+    <h2 class="kbq-md-h2" id="reference-title">Курсоры, отмена и движение</h2>
 
-            <section class="card" aria-label="Заглушка: скелет">
-                <kbq-markdown [markdownText]="cardText.dockSkeleton" />
-                <div class="example-viewer">
-                    <div class="example-viewer__example example-viewer__example--dock">
-                        <app-dock #dockSkeleton mode="skeleton" />
-                    </div>
-                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: dockSkeleton }" />
-                </div>
-            </section>
-
-            <section class="card" aria-label="Пустота: живая перестановка">
-                <kbq-markdown [markdownText]="cardText.dockEmpty" />
-                <div class="example-viewer">
-                    <div class="example-viewer__example example-viewer__example--dock">
-                        <app-dock #dockEmpty mode="empty" />
-                    </div>
-                    <ng-container *ngTemplateOutlet="footer; context: { $implicit: dockEmpty }" />
-                </div>
-            </section>
-
-            <section class="card card--cursors" aria-label="Курсор: без ручки и с ручкой">
-                <kbq-markdown [markdownText]="cardText.cursors" />
-                <div class="cursor-lists">
-                    @for (withHandle of [false, true]; track withHandle) {
-                        <div class="cursor-lists__row">
-                            <h4 class="kbq-text-medium">{{ withHandle ? 'С ручкой' : 'Без ручки' }}</h4>
-                            <div class="compare" treeComparison #cursorComparison="treeComparison">
-                                @for (variant of treeVariants; track variant.mode) {
-                                    <div class="panel">
-                                        <span class="comparison-label kbq-caps-compact-strong">{{ variant.label }}</span>
-                                        <div kbqNativeScrollbar class="example-viewer__example example-viewer__example--tree">
-                                            <app-tree-list
-                                                [nodes]="peopleNodes"
-                                                [mode]="variant.mode"
-                                                [showDisclosure]="false"
-                                                [dragHandle]="withHandle"
-                                                ariaLabel="{{ withHandle ? 'С ручкой' : 'Без ручки' }} · {{ variant.label }}"
-                                            />
-                                        </div>
-                                    </div>
-                                }
-                                <ng-container *ngTemplateOutlet="footer; context: { $implicit: cursorComparison, undoLabel: 'Отмена' }" />
-                            </div>
-                        </div>
-                    }
-                </div>
-            </section>
-        </div>
-    </section>
-
-    <section class="section" aria-labelledby="reference-title">
-        <header class="section__head">
-            <h2 class="kbq-title" id="reference-title">Курсоры, отмена и движение</h2>
-        </header>
-
-        <kbq-markdown [markdownText]="referenceText" />
-    </section>
+    <kbq-markdown class="reference" [markdownText]="referenceText" />
 </article>
 
 <ng-template #footer let-example let-undoLabel="undoLabel">

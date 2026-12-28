@@ -146,15 +146,7 @@
             [style.transform]="'translate3d(' + ghostPos().x + 'px, ' + ghostPos().y + 'px, 0)'"
         >
             @if (g.kind === 'chip') {
-                @if (g.count > 1) {
-                    <div class="drag-stack">
-                        <div class="drag-plate drag-plate--back kbq-text-compact">{{ g.countLabel }}</div>
-                        <div class="drag-plate drag-plate--middle kbq-text-compact">{{ g.countLabel }}</div>
-                        <div class="drag-plate drag-plate--front kbq-text-compact">{{ g.countLabel }}</div>
-                    </div>
-                } @else {
-                    <div class="drag-plate kbq-text-compact">{{ g.label }}</div>
-                }
+                <div class="drag-plate kbq-text-compact">{{ g.label }}</div>
             } @else {
                 @for (row of g.rows; track row.id) {
                     <div class="tree-row tree-row--floating" [class.tree-row--grabbed]="row.id === g.primaryId">
@@ -192,9 +184,6 @@
                             </span>
                             @if (row.node.locked) {
                                 <i class="tree-row__lock" kbq-icon="kbq-lock_16" aria-hidden="true"></i>
-                            }
-                            @if (row.id === g.primaryId && g.count > 1) {
-                                <span class="drag-ghost__count kbq-text-compact-medium">{{ g.count }}</span>
                             }
                         </div>
                     </div>
