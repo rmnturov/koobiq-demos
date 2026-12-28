@@ -6,6 +6,12 @@ import { DemoEntry } from './demo.types';
 /** The only place where demos are wired into the app. One entry per demo. */
 export const DEMOS: readonly DemoEntry[] = [
     {
+        slug: 'tree-drag-reorder',
+        title: 'Drag’n’Drop в Tree List',
+        description: 'Индикатор вставки и живая перестановка, сценарии дерева и примеры перетаскивания из спецификации Figma',
+        loadComponent: () => import('./tree-drag-reorder/tree-drag-reorder.demo').then((m) => m.TreeDragReorderDemo)
+    },
+    {
         slug: 'non-modal-window',
         title: 'Немодальное окно',
         description: 'Перетаскивание окон, переключение между ними и работа со страницей',
