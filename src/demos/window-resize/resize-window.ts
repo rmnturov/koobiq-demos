@@ -318,10 +318,10 @@ export class ResizeWindow {
     });
     afterRenderEffect({
       read: () => {
-        this.viewportChanged();
+        const viewport = this.viewportChanged();
         this.options();
         this.rect();
-        if (this.gesture() || this.editor()) return;
+        if (this.gesture() || (this.editor() && this.lastFit?.viewport === viewport)) return;
         untracked(() => this.reconcile());
       },
     });
@@ -863,7 +863,10 @@ export class ResizeWindow {
   ): void {
     const editor = this.editor();
     if (!editor) return;
-    if (restore) this.restore(editor.layout);
+    if (restore) {
+      this.lastFit = undefined;
+      this.restore(editor.layout);
+    }
     this.editor.set(null);
     this.editorClosed.emit(result);
     const target = focusOverride ?? editor.trigger;
