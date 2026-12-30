@@ -82,8 +82,8 @@ type SizeEditor = {
   trigger: HTMLElement;
   x: Direction;
   y: Direction;
-  width: number | null;
-  height: number | null;
+  width?: number | null;
+  height?: number | null;
   layout: LayoutSnapshot;
 };
 
@@ -779,8 +779,6 @@ export class ResizeWindow {
       trigger: event.currentTarget as HTMLElement,
       x,
       y,
-      width: Math.round(start.width),
-      height: Math.round(start.height),
       layout,
     });
     this.editorOpened.emit();
@@ -816,6 +814,11 @@ export class ResizeWindow {
     );
   }
 
+  protected editorSize(axis: 'width' | 'height', range: { min: number; max: number }) {
+    const draft = this.editor()?.[axis];
+    return draft === undefined ? boundedSize(this.dimensions()?.[axis] ?? range.min, range) : draft;
+  }
+
   protected selectAnchor(axis: 'x' | 'y', direction: Direction): void {
     this.editor.update((editor) => editor && { ...editor, [axis]: direction });
   }
@@ -836,8 +839,10 @@ export class ResizeWindow {
         : editor.x
           ? horizontal
           : vertical;
-    const dx = editor.x * ((editor.width ?? start.width) - start.width);
-    const dy = editor.y * ((editor.height ?? start.height) - start.height);
+    const width = this.editorSize('width', this.editorRange('width')) ?? start.width;
+    const height = this.editorSize('height', this.editorRange('height')) ?? start.height;
+    const dx = editor.x * (width - start.width);
+    const dy = editor.y * (height - start.height);
     const next = resizeFrom(start, handle, dx, dy, this.constraints(options));
     this.commit(next, start, handle);
     this.finishEditor('apply', sameRect(start, next));

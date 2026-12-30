@@ -124,7 +124,7 @@
                 [min]="range.min"
                 [max]="range.max"
                 [step]="step"
-                [ngModel]="value[field]"
+                [ngModel]="editorSize(field, range)"
                 (ngModelChange)="updateEditor(field, $event)"
               />
               <kbq-stepper />
