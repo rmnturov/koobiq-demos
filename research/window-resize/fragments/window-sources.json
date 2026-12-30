@@ -1,0 +1,24 @@
+{
+  "task": "jQuery UI Dialog resize behavior; Ext JS 7.9 Window source pass pending",
+  "evidence": [
+    {
+      "id": "window-sources-001",
+      "source": "jquery-ui",
+      "component": "Dialog Widget",
+      "checked": "2026-12-22",
+      "version": "1.14.2 demo and source tag",
+      "docs": "https://api.jqueryui.com/dialog/#option-resizable ; https://jqueryui.com/dialog/",
+      "api": "resizable option delegates resizing; dialog API lists resize, resizeStart, resizeStop events",
+      "code": "https://github.com/jquery/jquery-ui/blob/1.14.2/ui/widgets/dialog.js#L570 (tag 1.14.2)",
+      "scenario": "Default functionality demo; source initializes dialog with $(\"#dialog\").dialog() and loads jQuery UI 1.14.2 CSS/JS",
+      "finding": "Official docs describe a floating dialog with titlebar and content area, movable, resizable, and closable by default. Demo's default initialization corroborates. Resizing is provided through the separate Resizable interaction/plugin attached by Dialog; this is a Dialog integration fact, not a standalone Resizable component survey.",
+      "method": "Read official API docs, demo page and source at the version-tagged GitHub URL; no live pointer interaction was performed.",
+      "limitations": "Exact edge/corner handles, visual affordance and cursor not established from rendered demo. The full relevant source lines were not extracted in this pass. min/max and disabled behavior not yet verified."
+    }
+  ],
+  "gaps": [
+    {"id":"window-sources-002","source":"jquery-ui","component":"Dialog Widget","question":"Which edges/corners are resizable by default, what handle styling/cursor is rendered, and how is this visually distinct from titlebar drag?"},
+    {"id":"window-sources-003","source":"extjs","component":"Ext.window.Window","question":"Verify Ext.resizer.Resizer docs/config, rendered handles and drag distinction in the official 7.9.0 docs/demo."}
+  ],
+  "next": ["Extract Dialog source around _makeDraggable/_makeResizable and its Resizable option defaults.", "Inspect Ext JS 7.9.0 Window and Ext.resizer.Resizer documentation and examples."]
+}

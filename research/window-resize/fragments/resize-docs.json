@@ -1,0 +1,71 @@
+{
+  "task": "resize-docs",
+  "evidence": [
+    {
+      "id": "resize-docs-001",
+      "source": "telerik",
+      "component": "Kendo Angular Window",
+      "checked": "2026-12-22",
+      "version": "Documentation updated 2026-05-12; API current page",
+      "docs": ["https://www.telerik.com/kendo-angular-ui/components/dialogs/window/dimensions-resizing", "https://www.telerik.com/kendo-angular-ui/components/dialogs/window/keyboard-navigation", "https://www.telerik.com/kendo-angular-ui/components/dialogs/window"],
+      "api": "https://www.telerik.com/kendo-angular-ui/components/dialogs/api/windowcomponent",
+      "code": null,
+      "scenario": "Resizing a non-modal desktop-like window.",
+      "finding": "Official docs explicitly state resizing by edges; the overview specifies corner or sides. Resizing is enabled by default. minWidth/minHeight and two-way width/height bindings are public. The keyboard guide documents Ctrl+Arrow resizing, so keyboard operation is supported. Public overview describes a non-modal window rather than a modal Dialog.",
+      "method": "Official Window overview, dimensions/resizing guide, keyboard guide, API and linked demo descriptions checked.",
+      "limitations": "No official mobile-specific resize guidance or touch gesture contract confirmed; docs frame the component as desktop-like."
+    },
+    {
+      "id": "resize-docs-002",
+      "source": "syncfusion",
+      "component": "EJ2 Angular Dialog",
+      "checked": "2026-12-22",
+      "version": "Official documentation page updated 2026-09-26",
+      "docs": ["https://ej2.syncfusion.com/angular/documentation/dialog/resize", "https://ej2.syncfusion.com/angular/demos/dialog/resizable/", "https://ej2.syncfusion.com/angular/documentation/appearance/size-modes"],
+      "api": "https://ej2.syncfusion.com/angular/documentation/api/dialog/",
+      "code": null,
+      "scenario": "Resizing a modal dialog inside a target container.",
+      "finding": "enableResize turns resize on; resizeHandles configures directions. Official docs describe the bottom-right grip; demo says resize in all directions and instructs dragging the grip or hovering edges/border. Target constrains the dialog. Syncfusion separately documents a larger touch size mode (e-bigger) for mobile/tablet, but does not state that this changes resize gesture support. No keyboard resize method was established in the inspected resize guide/API material.",
+      "method": "Official Angular resize guide, public demo description and size-mode guidance checked.",
+      "limitations": "Touch-mode guidance is general component sizing, not a Dialog resize-specific guarantee. The docs examined do not establish keyboard equivalence."
+    },
+    {
+      "id": "resize-docs-003",
+      "source": "primeng",
+      "component": "PrimeNG Dialog",
+      "checked": "2026-12-22",
+      "version": "21.1.10 (existing evidence code tag); official public docs also checked at v17/v18",
+      "docs": ["https://primeng.dev/dialog", "https://v18.primeng.org/dialog", "https://v17.primeng.org/dialog"],
+      "api": "https://v18.primeng.org/dialog#api",
+      "code": "https://github.com/primefaces/primeng/blob/21.1.10/packages/primeng/src/dialog/dialog.ts",
+      "scenario": "Resizable overlay dialog, modal or non-modal.",
+      "finding": "Official API describes resizable as enabling resizing and lists it default true; resize outputs are onResizeInit/onResizeEnd with MouseEvent types. Existing tagged implementation uses a single handle, so corner is evidenced by code, while edges are not confirmed. Demo/example is a generic Dialog example rather than a dedicated resize showcase in the checked docs. No keyboard resize contract found.",
+      "method": "Official v17/v18 Dialog API and docs checked; paired with existing version-tagged implementation evidence.",
+      "limitations": "Current docs page version and existing code tag differ. MouseEvent signatures do not alone prove all runtime input behavior. No mobile/touch-specific resize guidance found."
+    },
+    {
+      "id": "resize-docs-004",
+      "source": "cross-library",
+      "component": "Kendo Window / Syncfusion Dialog / PrimeNG Dialog",
+      "checked": "2026-12-22",
+      "version": null,
+      "docs": ["https://www.telerik.com/kendo-angular-ui/components/dialogs/window/dimensions-resizing", "https://ej2.syncfusion.com/angular/documentation/dialog/resize", "https://v18.primeng.org/dialog"],
+      "api": null,
+      "code": null,
+      "scenario": "Comparing resize availability across desktop and mobile.",
+      "finding": "All three publicly expose resizing for a window/dialog and have at least one corner-based affordance evidenced (Kendo docs, Syncfusion guide/demo, PrimeNG tagged code). Kendo explicitly confirms both sides and corners plus Ctrl+Arrow. Syncfusion allows configured directions and its demo describes edges and all directions. PrimeNG evidence confirms a single corner handle only. Syncfusion alone among these checked sources explicitly discusses enlarged touch sizing, but not resize-specific touch use.",
+      "method": "Cross-check of official guides, API pages and public demo descriptions.",
+      "limitations": "No live browser interaction, mobile-device testing, or uniform version-aligned code audit was performed. Therefore unmentioned touch and keyboard behavior remains unconfirmed, not absent."
+    }
+  ],
+  "gaps": [
+    "Kendo and PrimeNG official resize documentation does not establish a mobile/touch-specific gesture contract in the inspected material.",
+    "Syncfusion keyboard resizing was not confirmed from the resize guide or API material inspected.",
+    "PrimeNG current docs and 21.1.10 implementation evidence are not version-aligned; a dedicated current-version resize demo was not confirmed.",
+    "No browser automation or hands-on mobile, touch, RTL or keyboard validation was performed, as requested."
+  ],
+  "next": [
+    "Should the product comparison treat unconfirmed mobile/touch support as an explicit unknown rather than infer support from desktop demos?",
+    "Should PrimeNG be rechecked against a version-aligned current source/demo before final synthesis?"
+  ]
+}

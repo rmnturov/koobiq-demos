@@ -1,0 +1,65 @@
+{
+  "task": "official demos and interaction evidence for react-rnd and interact.js resize primitives",
+  "evidence": [
+    {
+      "id": "visual-sources-001",
+      "source": "react-rnd official GitHub README",
+      "component": "react-rnd",
+      "checked": "2026-12-22",
+      "version": null,
+      "docs": "https://github.com/bokuweb/react-rnd",
+      "api": "Rnd default/size/position; resizeGrid; minWidth/minHeight/maxWidth/maxHeight; lockAspectRatio; resizeHandleStyles; resizeHandleComponent; enableResizing",
+      "code": null,
+      "scenario": "Inspect API and official live-demo destinations for draggable/resizable React frame.",
+      "finding": "README links a Storybook at https://bokuweb.github.io/react-rnd/ and CodeSandbox demos. It documents eight directional resize handles, custom styles/components, per-direction enablement, grid increments, bounds-related props elsewhere in README, controlled size/position, and aspect ratio.",
+      "method": "Static official README inspection; no pointer action performed.",
+      "limitations": "Current package release/version not confirmed. Demo links are direct destinations but their live interaction was not observed. No documented anchored overlay behavior found in inspected README excerpts."
+    },
+    {
+      "id": "visual-sources-002",
+      "source": "interact.js official resizable docs",
+      "component": "interact.js",
+      "checked": "2026-12-22",
+      "version": null,
+      "docs": "https://interactjs.io/docs/resizable/",
+      "api": "Interactable.resizable({edges, listeners, invert, modifiers}); event.rect and event.deltaRect; modifiers.aspectRatio",
+      "code": null,
+      "scenario": "Resize from configured element edges or corners; adjust element geometry in move listener.",
+      "finding": "Official docs show all four edges configured and sample HTML handles at top-left and bottom-right; a corner is made by matching two adjacent edge selectors. Handle elements must be children of the resizable element unless Interaction#start is used. Library provides event data and does not itself move elements; app listener writes width, height and translation. Docs call for touch-action:none and user-select:none.",
+      "method": "Static official documentation inspection.",
+      "limitations": "Displayed sample has only two explicit corner handle elements, not a rendered live observation. No anchored overlay behavior specified."
+    },
+    {
+      "id": "visual-sources-003",
+      "source": "interact.js official restriction docs",
+      "component": "interact.js",
+      "checked": "2026-12-22",
+      "version": null,
+      "docs": "https://interactjs.io/docs/restriction/",
+      "api": "interact.modifiers.restrict, restrictRect, restrictSize, restrictEdges",
+      "code": null,
+      "scenario": "Constrain drag/resizing to a parent/rect and clamp element dimensions or edges.",
+      "finding": "Docs distinguish pointer-based restrict from element-edge-aware restrictRect; resize can use restrictSize minimum/maximum dimensions or restrictEdges inner/outer boundaries. Oversized elements can still move around a restriction rect.",
+      "method": "Static official documentation inspection.",
+      "limitations": "No live interaction run; no visual affordance appearance documented by these API pages."
+    }
+  ],
+  "gaps": [
+    {
+      "id": "visual-sources-004",
+      "question": "Do the official react-rnd Storybook or interact.js homepage demos show visible hover/pressed borders and corner affordances, and how do they behave on pointer release outside the frame?",
+      "method": "Future live browser check: open https://bokuweb.github.io/react-rnd/ and https://interactjs.io/; record initial dimensions, hover and drag from a visible corner past parent boundary, then release outside. Mark observed runtime separately from documentation.",
+      "limitations": "No browser automation observation was completed in this pass."
+    },
+    {
+      "id": "visual-sources-005",
+      "question": "Is there a built-in anchored overlay/popover tied to resize bounds in either primitive?",
+      "method": "Inspect runtime demos and full API; treat any overlay as application-authored unless source/API explicitly confirms it.",
+      "limitations": "Inspected official docs describe geometry/event primitives; they do not establish an anchored overlay feature."
+    }
+  ],
+  "next": [
+    "Check the official Storybook and interact.js live homepage with mouse automation when available; distinguish visible runtime states from static docs.",
+    "Confirm current versions from package release metadata before using these primitives in a specification."
+  ]
+}

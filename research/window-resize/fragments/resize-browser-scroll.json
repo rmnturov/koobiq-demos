@@ -1,0 +1,10 @@
+{
+  "task":"resize-interaction-native",
+  "checked":"2026-12-22",
+  "version":"working tree served by ng serve localhost:4300",
+  "evidence":[
+    {"id":"resize-browser-scroll-001","source":"workspace","component":"popover positioning","checked":"2026-12-22","version":"working tree","docs":null,"api":"popover trigger and surface","code":"src/demos/window-resize/window-resize.demo.html:24-44","scenario":"Chromium viewport 1200x500; open popover; inspect document root and request maximum scroll","finding":"documentElement.scrollHeight=500 and innerHeight=500; scrollY remained 0. Trigger stayed x346.406,y301; surface stayed x346.406,y341 before/after. No scroll range existed, so relative anchoring during scroll cannot be concluded.","method":"Playwright DOM geometry and scroll inspection","limitations":"Viewport height reduced but page still has no document-level scroll range; scroll root not found in inspected root."},
+    {"id":"resize-browser-scroll-002","source":"workspace","component":"nonmodal ResizeWindow","checked":"2026-12-22","version":"working tree","docs":null,"api":"Escape key during captured pointer gesture","code":"src/demos/window-resize/resize-window.ts:47-94","scenario":"Open nonmodal; pointerdown corner, move while held, press Escape, then mouseup","finding":"Escape while pointer was held did not close the window. After mouseup the component remained present. This matches keydown Escape delivery requiring focus in the window; pointerdown handle is aria-hidden and non-focusable, and browser active focus remained outside the component.","method":"Playwright input sequence","limitations":"Could not establish focus inside window during active pointer capture because handles are not focusable; scenario is not an Escape cancellation guarantee."}
+  ],
+  "gaps":["To prove anchor behavior on scroll, need an actual scrollable ancestor/page state; viewport reduction alone did not create scroll overflow."]
+}

@@ -1,0 +1,26 @@
+{
+  "task": "popup-followup",
+  "evidence": [
+    {
+      "id": "popup-followup-001",
+      "source": "DevExtreme; UI5 Web Components",
+      "component": "dxPopup; dxPopover; ui5-dialog",
+      "checked": "2026-12-22",
+      "version": "DevExtreme Angular v26.2 docs; UI5 Web Components current docs",
+      "docs": [
+        "https://js.devexpress.com/angular/documentation/apireference/ui_components/dxpopup/configuration/",
+        "https://js.devexpress.com/Angular/Documentation/ApiReference/UI_Components/dxPopover/",
+        "https://js.devexpress.com/angular/documentation/26_2/guide/ui_components/popup/getting_started_with_popup/",
+        "https://ui5.github.io/webcomponents/components/Dialog/"
+      ],
+      "api": ["dxPopup.resizeEnabled", "dxPopup.dragEnabled", "dxPopover API", "ui5-dialog.resizable", "ui5-dialog.draggable"],
+      "code": null,
+      "scenario": "Compare anchored popover resizing and popup/dialog resize affordances",
+      "finding": "DevExtreme's desktop true default belongs to dragEnabled; resizeEnabled defaults false. The Popup guide says resizeEnabled=true permits resizing but does not state the handle geometry. dxPopover is documented as showing a box with an arrow to a specified UI element and exposes resize events in its API surface, but the inspected API properties do not list resizeEnabled. This does not establish that it cannot inherit or implement resizing: inspect source/runtime before concluding. The provided DevExtreme popup demo URL is an unverified example and describes dxPopup, not an anchored dxPopover. Current UI5 Web Components ui5-dialog explicitly uses a bottom-right resize handle in LTR and bottom-left in RTL, is resizable only in desktop mode, and defaults resizable=false; draggable also defaults false and moves by header. This is a dialog, not a target-anchored popover.",
+      "method": "Official DevExtreme API and getting-started documentation; official UI5 Web Components Dialog API and sample index",
+      "limitations": "No official verified dxPopover resize example or handle behavior found in retrieved sources. DevExtreme dxPopup demo link supplied by lead was not opened/inspected as a runnable example. UI5 touch resizing is explicitly unavailable because resizable is desktop-only."
+    }
+  ],
+  "gaps": ["Inspect DevExtreme source or executable demo for dxPopover inheritance/resize handles; API property omission alone is not proof of no support."],
+  "next": ["Check dxPopover wrapper/base inheritance and demo code for inherited resizeEnabled or CSS resize affordance before asserting behavior."]
+}

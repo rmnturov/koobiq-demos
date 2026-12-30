@@ -1,0 +1,11 @@
+{
+  "task": "resize-interaction-native",
+  "component": "window-resize demo",
+  "checked": "2026-12-22",
+  "version": "working tree served by ng serve at localhost:4300",
+  "evidence": [
+    {"id":"resize-browser-001","source":"workspace","component":"ResizeWindow","checked":"2026-12-22","version":"working tree","docs":null,"api":"Pointer Events resize handle","code":"src/demos/window-resize/resize-window.ts:47-88; src/demos/window-resize/resize-window.html:29-36","scenario":"Chromium headless, viewport 1200x800; open nonmodal; pointer drag corner +80,+50","finding":"Surface bounding box changed from x504 y292 width352 height216 to x504 y292 width432 height266. Drag effect observed in served app.","method":"Playwright from the window-ui-sdk workspace; localhost ng serve","limitations":"Only corner path exercised; capture semantics inferred from resulting move, not directly inspected."},
+    {"id":"resize-browser-002","source":"workspace","component":"ResizeWindow","checked":"2026-12-22","version":"working tree","docs":null,"api":"Escape close/focus return","code":"src/demos/window-resize/window-resize.demo.html:22-23; resize-window.ts:90-94","scenario":"After drag, press Escape with nonmodal open","finding":"Window closed and launcher regained focus (active element text 'Немодальное окно'). Locator count remained 1 because query matched hidden/other app instance; visible state closed.","method":"Playwright keyboard action and activeElement inspection","limitations":"Escape for modal and popover not browser tested."}
+  ],
+  "gaps": ["Side mode, drag release outside handle, out-of-viewport drag, pointercancel and scroll-anchor behavior were not exercised."]
+}
