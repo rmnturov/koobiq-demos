@@ -4,6 +4,12 @@ export type ResizeHandle = ResizeSide | ResizeCorner;
 export type ResizeAxes = 'width' | 'height' | 'both';
 export type ResizeZones = 'off' | 'corner' | 'sides' | 'both';
 export type ResizeRect = { left: number; top: number; width: number; height: number };
+export type ResizeSnapPoints = {
+  widths: readonly number[];
+  heights: readonly number[];
+  sizes: readonly Pick<ResizeRect, 'width' | 'height'>[];
+  radius?: number;
+};
 export type ResizeLimits = {
   minWidth: number;
   minHeight: number;
@@ -15,6 +21,7 @@ export type ResizeConstraints = ResizeLimits & {
   axes: ResizeAxes;
   bounds: ResizeRect;
   alignment?: ResizeAlignment;
+  aspectRatio?: number;
 };
 export type Direction = -1 | 0 | 1;
 
@@ -26,6 +33,22 @@ export function directionFor(handle: ResizeHandle, axes: ResizeAxes): [Direction
     axes === 'height' ? 0 : handle.endsWith('left') ? -1 : handle.endsWith('right') ? 1 : 0,
     axes === 'width' ? 0 : handle.startsWith('top') ? -1 : handle.startsWith('bottom') ? 1 : 0,
   ];
+}
+
+export function expandToBounds(
+  rect: ResizeRect,
+  handle: ResizeHandle,
+  bounds: ResizeRect,
+  bothSides: boolean,
+): ResizeRect {
+  const [x, y] = directionFor(handle, 'both');
+  const left = x < 0 || (bothSides && x !== 0) ? bounds.left : rect.left;
+  const right =
+    x > 0 || (bothSides && x !== 0) ? bounds.left + bounds.width : rect.left + rect.width;
+  const top = y < 0 || (bothSides && y !== 0) ? bounds.top : rect.top;
+  const bottom =
+    y > 0 || (bothSides && y !== 0) ? bounds.top + bounds.height : rect.top + rect.height;
+  return { left, top, width: right - left, height: bottom - top };
 }
 
 export function resizeRange(
@@ -65,16 +88,58 @@ export function resizeFrom(
   dy: number,
   constraints: ResizeConstraints,
   gridStep = 0,
+  points?: ResizeSnapPoints,
 ): ResizeRect {
   const [x, y] = directionFor(handle, constraints.axes);
-  const width =
-    dx && x
-      ? boundedSize(start.width + x * dx, resizeRange(start, 'width', x, constraints), gridStep)
-      : start.width;
-  const height =
-    dy && y
-      ? boundedSize(start.height + y * dy, resizeRange(start, 'height', y, constraints), gridStep)
-      : start.height;
+  const ratio = constraints.aspectRatio;
+  if (ratio) {
+    if (!(x * dx || y * dy)) return start;
+    // Project the pointer movement onto the handle's proportional resize direction.
+    const horizontal = x;
+    const vertical = y / ratio;
+    const widthDelta = (dx * horizontal + dy * vertical) / (horizontal ** 2 + vertical ** 2);
+    const width = boundedSize(
+      start.width + widthDelta,
+      proportionalWidthRange(start, x, y, constraints, ratio),
+    );
+    const height = width / ratio;
+    return {
+      left: start.left + ((start.width - width) * (1 - x)) / 2,
+      top: start.top + ((start.height - height) * (1 - y)) / 2,
+      width,
+      height,
+    };
+  }
+  const widthRange = dx && x ? resizeRange(start, 'width', x, constraints) : undefined;
+  const heightRange = dy && y ? resizeRange(start, 'height', y, constraints) : undefined;
+  const rawWidth = start.width + x * dx;
+  const rawHeight = start.height + y * dy;
+  let width = widthRange ? boundedSize(rawWidth, widthRange, gridStep) : start.width;
+  let height = heightRange ? boundedSize(rawHeight, heightRange, gridStep) : start.height;
+
+  if (points && !gridStep) {
+    const radius = points.radius ?? 12;
+    if (widthRange) width = snapToAxis(rawWidth, width, widthRange, points.widths, radius);
+    if (heightRange) height = snapToAxis(rawHeight, height, heightRange, points.heights, radius);
+    let preset;
+    let strength = 0;
+    if (widthRange && heightRange) {
+      for (const size of points.sizes) {
+        const attraction = Math.min(
+          snapAttraction(rawWidth, size.width, widthRange, radius),
+          snapAttraction(rawHeight, size.height, heightRange, radius),
+        );
+        if (attraction > strength) {
+          preset = size;
+          strength = attraction;
+        }
+      }
+    }
+    if (preset) {
+      width = blendSize(width, preset.width, strength);
+      height = blendSize(height, preset.height, strength);
+    }
+  }
   return {
     left: start.left + (start.width - width) * (constraints.alignment ? 0.5 : Number(x < 0)),
     top:
@@ -84,6 +149,56 @@ export function resizeFrom(
     width,
     height,
   };
+}
+
+function proportionalWidthRange(
+  rect: ResizeRect,
+  x: Direction,
+  y: Direction,
+  constraints: ResizeConstraints,
+  ratio: number,
+): { min: number; max: number } {
+  const centered = { ...constraints, alignment: 'center' } as const;
+  const width = resizeRange(rect, 'width', x || 1, x ? constraints : centered);
+  const height = resizeRange(rect, 'height', y || 1, y ? constraints : centered);
+  return wholePixelRange(
+    Math.max(width.min, height.min * ratio),
+    Math.min(width.max, height.max * ratio),
+  );
+}
+
+function snapAttraction(
+  value: number,
+  point: number,
+  { min, max }: { min: number; max: number },
+  maxRadius: number,
+) {
+  if (point < min || point > max) return 0;
+  const radius = Math.min(maxRadius, point - min || maxRadius, max - point || maxRadius);
+  return clamp((radius - Math.abs(value - point)) / (radius * (2 / 3)), 0, 1);
+}
+
+function blendSize(size: number, point: number, strength: number): number {
+  return Math.round(size + (point - size) * strength);
+}
+
+function snapToAxis(
+  raw: number,
+  size: number,
+  range: { min: number; max: number },
+  points: readonly number[],
+  radius: number,
+): number {
+  let target = size;
+  let strength = 0;
+  for (const point of points) {
+    const attraction = snapAttraction(raw, point, range, radius);
+    if (attraction > strength) {
+      target = point;
+      strength = attraction;
+    }
+  }
+  return blendSize(size, target, strength);
 }
 
 export function fitAlignedResize(
@@ -127,20 +242,9 @@ export function boundedSize(
   if (!gridStep) return Math.round(size);
   if (size === min || size === max) return size;
 
-  const candidates = [
-    min,
-    max,
-    Math.floor(size / gridStep) * gridStep,
-    Math.ceil(size / gridStep) * gridStep,
-  ];
-  return candidates.reduce((nearest, candidate) => {
-    if (candidate < min || candidate > max) return nearest;
-    const distance = Math.abs(candidate - size);
-    const nearestDistance = Math.abs(nearest - size);
-    return distance < nearestDistance || (distance === nearestDistance && candidate > nearest)
-      ? candidate
-      : nearest;
-  }, min);
+  const lower = Math.max(min, Math.floor(size / gridStep) * gridStep);
+  const upper = Math.min(max, Math.ceil(size / gridStep) * gridStep);
+  return size - lower < upper - size ? lower : upper;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -156,18 +260,39 @@ export function cursorFor(
   rect: ResizeRect,
   handle: ResizeHandle,
   constraints: ResizeConstraints,
-  dx = 0,
-  dy = 0,
 ): string {
   const [x, y] = directionFor(handle, constraints.axes);
-  const canMove = (size: number, { min, max }: { min: number; max: number }, delta: number) =>
-    (delta >= 0 && size < max - 0.01) || (delta <= 0 && size > min + 0.01);
-  const horizontal = canMove(rect.width, resizeRange(rect, 'width', x, constraints), x * dx);
-  const vertical = canMove(rect.height, resizeRange(rect, 'height', y, constraints), y * dy);
-  if (horizontal && vertical) return x === y ? 'nwse-resize' : 'nesw-resize';
-  if (horizontal) return 'ew-resize';
-  if (vertical) return 'ns-resize';
-  return 'not-allowed';
+  const ratio = constraints.aspectRatio;
+  const width = ratio
+    ? proportionalWidthRange(rect, x, y, constraints, ratio)
+    : resizeRange(rect, 'width', x, constraints);
+  const height = ratio
+    ? { min: width.min / ratio, max: width.max / ratio }
+    : resizeRange(rect, 'height', y, constraints);
+  const horizontal = x ? cursorAxis(rect.width, width, x, 'w', 'e', 'ew') : '';
+  const vertical = y ? cursorAxis(rect.height, height, y, 'n', 's', 'ns') : '';
+
+  if (horizontal === 'ew' && vertical === 'ns') return x === y ? 'nwse-resize' : 'nesw-resize';
+  if (horizontal === 'ew' || vertical === 'ns')
+    return horizontal === 'ew' ? 'ew-resize' : 'ns-resize';
+  const direction = vertical + horizontal;
+  return direction ? `${direction}-resize` : 'not-allowed';
+}
+
+function cursorAxis(
+  size: number,
+  { min, max }: { min: number; max: number },
+  direction: Direction,
+  negative: string,
+  positive: string,
+  both: string,
+): string {
+  const canGrow = size < max - 0.01;
+  const canShrink = size > min + 0.01;
+  if (canGrow && canShrink) return both;
+  if (canGrow) return direction < 0 ? negative : positive;
+  if (canShrink) return direction < 0 ? positive : negative;
+  return '';
 }
 
 export function keyDelta(
@@ -176,9 +301,10 @@ export function keyDelta(
   start: ResizeRect,
   handle: ResizeHandle,
   constraints: ResizeConstraints,
+  minimumStep = resizeStep,
 ): [number, number] | undefined {
   const [x, y] = directionFor(handle, constraints.axes);
-  const step = shift ? resizeLargeStep : resizeStep;
+  const step = shift ? Math.max(minimumStep, resizeLargeStep) : minimumStep;
   if (key === 'ArrowLeft' && x) return [-step, 0];
   if (key === 'ArrowRight' && x) return [step, 0];
   if (key === 'ArrowUp' && y) return [0, -step];
