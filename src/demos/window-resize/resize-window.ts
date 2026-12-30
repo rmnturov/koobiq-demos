@@ -506,8 +506,15 @@ export class ResizeWindow {
 
   private setRect(next: ResizeRect, start: ResizeRect): void {
     this.cancelExpansion();
-    if (this.kind() === 'modal' && this.anchorHeight() === null) {
+    const kind = this.kind();
+    if (
+      this.anchorWidth() === null &&
+      (kind === 'modal' || (kind === 'popover' && this.popoverSide() === 'left'))
+    ) {
+      // The left-positioned popover is attached by its right edge, but rect uses a left origin.
       this.anchorWidth.set(this.anchor.getBoundingClientRect().width);
+    }
+    if (kind === 'modal' && this.anchorHeight() === null) {
       this.anchorHeight.set(start.height);
     }
     this.rect.set(next);
