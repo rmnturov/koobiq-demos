@@ -201,6 +201,7 @@ export class ResizeWindow {
     () => (this.dimensions()?.height ?? 0) < this.headerHeight() + 32,
   );
   protected readonly bodyScrollable = signal(false);
+  protected readonly titleClipped = signal(false);
   protected readonly overflowShadow = viewChild(KbqOverflowShadowContainer);
   protected readonly movable = computed(
     () =>
@@ -213,6 +214,7 @@ export class ResizeWindow {
   private readonly anchor = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly surface = viewChild.required<ElementRef<HTMLElement>>('surface');
   private readonly header = viewChild.required<ElementRef<HTMLElement>>('header');
+  private readonly heading = viewChild<ElementRef<HTMLHeadingElement>>('heading');
   private readonly scrollContent = viewChild<ElementRef<HTMLElement>>('scrollContent');
   private readonly bodyScrollbar = viewChild(KbqScrollbar);
   private readonly closeButton = viewChild('close', {
@@ -290,6 +292,10 @@ export class ResizeWindow {
     afterNextRender(() => {
       if (typeof ResizeObserver === 'undefined') return;
       const observer = new ResizeObserver(() => {
+        const heading = this.heading()?.nativeElement;
+        this.titleClipped.set(
+          this.truncateTitle() && !!heading && heading.scrollWidth > heading.clientWidth,
+        );
         if (this.gesture()) return;
         this.measureModalAutoHeight();
         this.measure(this.readRect());

@@ -34,7 +34,9 @@
     >
       @if (!frameless()) {
         <div class="window-title">
-          <h2 class="kbq-title">{{ title() }}</h2>
+          <h2 #heading class="kbq-title" [attr.title]="titleClipped() ? title() : null">
+            {{ title() }}
+          </h2>
           @if (showDimensions() && dimensions(); as size) {
             <span class="dimensions kbq-text-normal" aria-hidden="true">
               {{ size.width.toFixed(0) }} × {{ size.height.toFixed(0) }} px
