@@ -189,6 +189,15 @@ dialog {
   margin-inline: auto;
   margin-block-start: 48px;
   padding: 0 var(--kbq-size-xxl) var(--kbq-size-xxl);
+
+  > kbq-markdown {
+    --kbq-link-state-visited-text: var(--kbq-link-text);
+    --kbq-link-state-visited-border-bottom: var(--kbq-link-border-bottom);
+    --kbq-link-state-visited-hover-text: var(--kbq-link-state-hover-text);
+    --kbq-link-state-visited-hover-border-bottom: var(--kbq-link-state-hover-border-bottom);
+    --kbq-link-state-visited-active-text: var(--kbq-link-state-active-text);
+    --kbq-link-state-visited-active-border-bottom: var(--kbq-link-state-active-border-bottom);
+  }
 }
 
 .article-example {
