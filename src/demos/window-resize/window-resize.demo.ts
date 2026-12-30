@@ -14,7 +14,6 @@ import {
   type WritableSignal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { KbqAccordionModule } from '@koobiq/components/accordion';
 import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqCheckboxModule } from '@koobiq/components/checkbox';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
@@ -45,11 +44,17 @@ import {
 import { ResizeWindowExample } from './resize-window-example';
 import { defaultCornerVisibility, type ResizeOptions, ResizeWindow } from './resize-window';
 
+const defaultLimits = { minWidth: 224, minHeight: 160 };
+const defaultLimitDraft = { ...defaultLimits, maxWidth: null, maxHeight: null };
+const emptySnapPoints: ResizeSnapPoints = { widths: [], heights: [], sizes: [] };
+const emptySnapPointDraft = { widths: '', heights: '', sizes: '' };
+
+type SettingsValidation<T> = { value: T; error?: never } | { error: string; value?: never };
+
 @Component({
   selector: 'app-window-resize-demo',
   imports: [
     FormsModule,
-    KbqAccordionModule,
     KbqButtonModule,
     KbqCheckboxModule,
     KbqFormFieldModule,
@@ -110,17 +115,13 @@ export class WindowResizeDemo {
     { key: 'minHeight', label: 'Мин. высота' },
     { key: 'maxHeight', label: 'Макс. высота' },
   ] as const;
-  protected readonly limits = signal<ResizeLimits>({ minWidth: 224, minHeight: 160 });
-  protected readonly draftLimits = signal<Record<keyof ResizeLimits, number | null>>({
-    minWidth: 224,
-    minHeight: 160,
-    maxWidth: null,
-    maxHeight: null,
-  });
+  protected readonly limits = signal<ResizeLimits>(defaultLimits);
+  protected readonly draftLimits =
+    signal<Record<keyof ResizeLimits, number | null>>(defaultLimitDraft);
   protected readonly limitError = signal('');
-  protected readonly draftSnapPoints = signal({ widths: '', heights: '', sizes: '' });
+  protected readonly draftSnapPoints = signal(emptySnapPointDraft);
   protected readonly snapPointError = signal('');
-  private readonly snapPoints = signal<ResizeSnapPoints>({ widths: [], heights: [], sizes: [] });
+  private readonly snapPoints = signal<ResizeSnapPoints>(emptySnapPoints);
   private readonly modalEditorSession = signal<{
     options: ResizeOptions;
     restore: () => void;
@@ -129,6 +130,11 @@ export class WindowResizeDemo {
     () => this.modalEditorSession()?.options ?? this.options('both'),
   );
   protected readonly modalOptions = computed(() => this.options('corner'));
+  protected readonly modalSettingsActions = {
+    limits: () => this.readLimitsDraft().value,
+    save: () => this.saveModalSettings(),
+    reset: () => this.resetModalSettings(),
+  };
 
   private readonly injector = inject(Injector);
   private readonly overlayContainer = inject(OverlayContainer);
@@ -180,23 +186,35 @@ export class WindowResizeDemo {
   }
 
   protected applySnapPoints(): void {
+    const result = this.readSnapPointDraft();
+    this.snapPointError.set(result.error ?? '');
+    if (result.value) this.snapPoints.set(result.value);
+  }
+
+  private readSnapPointDraft(): SettingsValidation<ResizeSnapPoints> {
     const draft = this.draftSnapPoints();
     const widths = parseSnapEntries(draft.widths, 1);
     const heights = parseSnapEntries(draft.heights, 1);
     const sizes = parseSnapEntries(draft.sizes, 2);
     if (!widths || !heights || !sizes) {
-      this.snapPointError.set('Укажите целые размеры через запятую. Для пар используйте знак ×.');
-      return;
+      return { error: 'Укажите целые размеры через запятую. Для пар используйте знак ×.' };
     }
-    this.snapPointError.set('');
-    this.snapPoints.set({
-      widths: widths.map(([width]) => width),
-      heights: heights.map(([height]) => height),
-      sizes: sizes.map(([width, height]) => ({ width, height })),
-    });
+    return {
+      value: {
+        widths: widths.map(([width]) => width),
+        heights: heights.map(([height]) => height),
+        sizes: sizes.map(([width, height]) => ({ width, height })),
+      },
+    };
   }
 
   protected applyLimits(): void {
+    const result = this.readLimitsDraft();
+    this.limitError.set(result.error ?? '');
+    if (result.value) this.limits.set(result.value);
+  }
+
+  private readLimitsDraft(): SettingsValidation<ResizeLimits> {
     const { minWidth, minHeight, maxWidth, maxHeight } = this.draftLimits();
     if (
       !minWidth ||
@@ -205,20 +223,46 @@ export class WindowResizeDemo {
         (value) => value !== null && (!Number.isInteger(value) || value < 1),
       )
     ) {
-      this.limitError.set('Укажите целые размеры от 1 px.');
-      return;
+      return { error: 'Укажите целые размеры от 1 px.' };
     }
     if (minWidth > (maxWidth ?? Infinity) || minHeight > (maxHeight ?? Infinity)) {
-      this.limitError.set('Минимум должен быть меньше максимума или равен ему.');
-      return;
+      return { error: 'Минимум должен быть меньше максимума или равен ему.' };
     }
+    return {
+      value: {
+        minWidth,
+        minHeight,
+        maxWidth: maxWidth ?? undefined,
+        maxHeight: maxHeight ?? undefined,
+      },
+    };
+  }
+
+  private saveModalSettings(): ResizeOptions | undefined {
+    const limits = this.readLimitsDraft();
+    const points = this.readSnapPointDraft();
+    this.limitError.set(limits.error ?? '');
+    this.snapPointError.set(points.error ?? '');
+    if (!limits.value || !points.value) return;
+
+    this.limits.set(limits.value);
+    this.snapPoints.set(points.value);
+    return this.modalOptions();
+  }
+
+  private resetModalSettings(): void {
+    this.zones.set('default');
+    this.axes.set('both');
+    this.visibility.set('default');
+    this.grid.set(false);
+    this.customCorner.set(false);
+    this.rtl.set(false);
+    this.limits.set(defaultLimits);
+    this.draftLimits.set(defaultLimitDraft);
+    this.snapPoints.set(emptySnapPoints);
+    this.draftSnapPoints.set(emptySnapPointDraft);
     this.limitError.set('');
-    this.limits.set({
-      minWidth,
-      minHeight,
-      maxWidth: maxWidth ?? undefined,
-      maxHeight: maxHeight ?? undefined,
-    });
+    this.snapPointError.set('');
   }
 
   protected openNonmodal(): void {

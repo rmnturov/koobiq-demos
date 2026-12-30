@@ -10,14 +10,16 @@ describe('window resize demo focus', () => {
     const root: HTMLElement = fixture.nativeElement;
     await fixture.whenStable();
 
-    const trigger = Array.from(root.querySelectorAll('button')).find(
+    const trigger = Array.from(root.querySelectorAll<HTMLButtonElement>('.launchers button')).find(
       (button) => button.textContent.trim() === title,
     )!;
     trigger.focus();
     trigger.click();
     await fixture.whenStable();
 
-    const window = root.querySelector<HTMLElement>(`app-resize-window[kind="${kind}"]`)!;
+    const window = root.querySelector<HTMLElement>(
+      `:is(.controls, .window-layer) app-resize-window[kind="${kind}"]`,
+    )!;
     const target = window.querySelector('button[aria-label="Закрыть"]')!;
     expect(document.activeElement).toBe(target);
     const handles = Array.from(window.querySelectorAll<HTMLButtonElement>('.handle'));
@@ -40,7 +42,7 @@ describe('window resize demo focus', () => {
     const root: HTMLElement = fixture.nativeElement;
     await fixture.whenStable();
 
-    Array.from(root.querySelectorAll('button'))
+    Array.from(root.querySelectorAll<HTMLButtonElement>('.launchers button'))
       .find((button) => button.textContent.trim() === 'Поповер')!
       .click();
     await fixture.whenStable();

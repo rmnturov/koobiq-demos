@@ -138,6 +138,7 @@ const oppositeSide: Record<ResizeSide, ResizeSide> = {
   styleUrl: './resize-window.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    '[attr.dir]': "rtl() ? 'rtl' : 'ltr'",
     '[style.width.px]': 'anchorWidth()',
     '[style.height.px]': 'anchorHeight()',
     '[style.--modal-auto-height.px]': 'modalAutoHeight()',
@@ -171,6 +172,11 @@ export class ResizeWindow {
   readonly resizeAlignment = input<ResizeAlignment>();
   readonly cornerTemplate = input<TemplateRef<unknown>>();
   readonly editorSettings = input<TemplateRef<unknown>>();
+  readonly editorSettingsActions = input<{
+    limits: () => ResizeLimits | undefined;
+    save: () => ResizeOptions | undefined;
+    reset: () => void;
+  }>();
   readonly closed = output<void>();
   readonly editorOpened = output<void>();
   readonly editorClosed = output<'cancel' | 'apply'>();
@@ -797,7 +803,14 @@ export class ResizeWindow {
     const editor = this.editorValues();
     const start = this.dimensions();
     if (!editor || !start) return { min: 1, max: 1 };
-    return resizeRange(start, axis, axis === 'width' ? editor.x : editor.y, this.constraints());
+    const options = this.effective();
+    const limits = this.editorSettingsActions()?.limits() ?? options.limits;
+    return resizeRange(
+      start,
+      axis,
+      axis === 'width' ? editor.x : editor.y,
+      this.constraints({ ...options, limits }),
+    );
   }
 
   protected selectAnchor(axis: 'x' | 'y', direction: Direction): void {
@@ -808,6 +821,9 @@ export class ResizeWindow {
     const editor = this.editorValues();
     if (!editor || (editor.x && editor.width === null) || (editor.y && editor.height === null))
       return;
+    const actions = this.editorSettingsActions();
+    const options = actions ? actions.save() : this.effective();
+    if (!options) return;
     const start = this.readRect();
     const horizontal = editor.x < 0 ? 'left' : 'right';
     const vertical = editor.y < 0 ? 'top' : 'bottom';
@@ -819,12 +835,13 @@ export class ResizeWindow {
           : vertical;
     const dx = editor.x * ((editor.width ?? start.width) - start.width);
     const dy = editor.y * ((editor.height ?? start.height) - start.height);
-    const next = resizeFrom(start, handle, dx, dy, this.constraints());
+    const next = resizeFrom(start, handle, dx, dy, this.constraints(options));
     this.commit(next, start, handle);
     this.finishEditor('apply', sameRect(start, next));
   }
 
   protected resetEditor(): void {
+    this.editorSettingsActions()?.reset();
     this.lastFit = undefined;
     this.restore({ rect: null, anchorHeight: null, anchorWidth: null });
     this.lastHandle = undefined;

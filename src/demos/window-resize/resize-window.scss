@@ -253,7 +253,8 @@ header:has(.window-move-area) .actions button::before {
 }
 
 .editor-settings {
-  margin-block-start: var(--kbq-size-l);
+  inline-size: 100%;
+  margin-block: var(--kbq-size-l);
 }
 
 .handle {

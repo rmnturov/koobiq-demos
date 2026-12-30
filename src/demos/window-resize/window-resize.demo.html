@@ -1,18 +1,14 @@
-<div class="workspace" [dir]="rtl() ? 'rtl' : 'ltr'">
-  <div class="controls" [attr.data-placement]="currentPopoverSide()">
-    <div class="hit-area-controls">
-      <kbq-toggle [checked]="showHitAreas()" (change)="showHitAreas.set($event.checked)">
-        Зоны захвата
-      </kbq-toggle>
-      @if (showHitAreas()) {
-        <ul class="hit-area-legend kbq-text-compact" aria-label="Цвета зон захвата">
-          <li class="hit-area-legend-edge">Стороны</li>
-          <li class="hit-area-legend-corner">Углы</li>
-          <li class="hit-area-legend-grip">Ручка уголка</li>
-          <li class="hit-area-legend-move">Перемещение</li>
-        </ul>
-      }
-    </div>
+<div class="workspace">
+  <article class="article-copy" dir="ltr">
+    <kbq-markdown [markdownText]="articleText" [markdownExampleSlots]="exampleTemplate" />
+  </article>
+  <section
+    id="resize-playground"
+    class="controls"
+    aria-labelledby="resize-playground-title"
+    [attr.data-placement]="currentPopoverSide()"
+  >
+    <h2 id="resize-playground-title" class="kbq-title">Стенд ресайза</h2>
     <div class="launchers">
       <button #nonmodalTrigger type="button" kbq-button (click)="openNonmodal()">
         Немодальное окно
@@ -52,8 +48,21 @@
       </div>
     </div>
 
+    <div class="hit-area-controls">
+      <kbq-toggle [checked]="showHitAreas()" (change)="showHitAreas.set($event.checked)">
+        Зоны захвата
+      </kbq-toggle>
+      @if (showHitAreas()) {
+        <ul class="hit-area-legend kbq-text-compact" aria-label="Цвета зон захвата">
+          <li class="hit-area-legend-edge">Стороны</li>
+          <li class="hit-area-legend-corner">Углы</li>
+          <li class="hit-area-legend-grip">Ручка уголка</li>
+          <li class="hit-area-legend-move">Перемещение</li>
+        </ul>
+      }
+    </div>
     <ng-container *ngTemplateOutlet="settings; context: { modal: false }" />
-  </div>
+  </section>
 
   @if (nonmodalOpen()) {
     <div appWindowBounds [insets]="layerInsets" class="window-layer">
@@ -72,9 +81,6 @@
       </app-resize-window>
     </div>
   }
-  <article class="article-copy" dir="ltr">
-    <kbq-markdown [markdownText]="articleText" [markdownExampleSlots]="exampleTemplate" />
-  </article>
 </div>
 
 <ng-template #exampleTemplate let-id>
@@ -99,7 +105,6 @@
 <dialog
   #dialog
   aria-label="Модальное окно"
-  [dir]="rtl() ? 'rtl' : 'ltr'"
   [class.centered]="openModalCentered()"
   [class.keep-placement]="keepModalPlacement()"
   (close)="modalClosed(dialog)"
@@ -118,6 +123,7 @@
       "
       [cornerTemplate]="customCorner() ? customGrip : undefined"
       [editorSettings]="modalSettings"
+      [editorSettingsActions]="modalSettingsActions"
       (editorOpened)="modalEditorOpened()"
       (editorClosed)="modalEditorClosed($event)"
       (closed)="dialog.close()"
@@ -132,139 +138,162 @@
 </ng-template>
 
 <ng-template #settings let-modal="modal">
-  <div class="resize-settings">
-    <kbq-form-field>
-      <kbq-label>Зоны захвата</kbq-label>
-      <kbq-select [value]="zones()" (valueChange)="selectZones($event)">
-        <kbq-option value="default">По типу окна</kbq-option>
-        <kbq-option value="corner">Уголок</kbq-option>
-        <kbq-option value="sides">Стороны</kbq-option>
-        <kbq-option value="both">Уголок и стороны</kbq-option>
-        <kbq-option value="off">Выключено</kbq-option>
-      </kbq-select>
-    </kbq-form-field>
-    @if (!modal) {
+  <div class="settings-grid">
+    <div class="settings-group">
+      <h3 class="kbq-subheading">Ресайз</h3>
       <kbq-form-field>
-        <kbq-label>Сторона открытия поповера</kbq-label>
-        <kbq-select [value]="popoverSide()" (valueChange)="popoverSide.set($event)">
-          <kbq-option value="bottom">Снизу</kbq-option>
-          <kbq-option value="top">Сверху</kbq-option>
-          <kbq-option value="left">Слева</kbq-option>
-          <kbq-option value="right">Справа</kbq-option>
+        <kbq-label>Зоны захвата</kbq-label>
+        <kbq-select [value]="zones()" (valueChange)="selectZones($event)">
+          <kbq-option value="default">По типу окна</kbq-option>
+          <kbq-option value="corner">Уголок</kbq-option>
+          <kbq-option value="sides">Стороны</kbq-option>
+          <kbq-option value="both">Уголок и стороны</kbq-option>
+          <kbq-option value="off">Выключено</kbq-option>
         </kbq-select>
       </kbq-form-field>
+      <kbq-checkbox [(checked)]="grid">Привязка к сетке 8 px</kbq-checkbox>
+    </div>
+    @if (!modal) {
+      <div class="settings-group">
+        <h3 class="kbq-subheading">Поповер</h3>
+        <kbq-form-field>
+          <kbq-label>Сторона открытия поповера</kbq-label>
+          <kbq-select [value]="popoverSide()" (valueChange)="popoverSide.set($event)">
+            <kbq-option value="bottom">Снизу</kbq-option>
+            <kbq-option value="top">Сверху</kbq-option>
+            <kbq-option value="left">Слева</kbq-option>
+            <kbq-option value="right">Справа</kbq-option>
+          </kbq-select>
+        </kbq-form-field>
+        <kbq-checkbox [(checked)]="keepAnchor">Сохранять край поповера у кнопки</kbq-checkbox>
+      </div>
     }
-    <kbq-checkbox [(checked)]="grid">Привязка к сетке 8 px</kbq-checkbox>
+    <div class="settings-group">
+      <h3 class="kbq-subheading">Зоны и оформление</h3>
+      <kbq-form-field>
+        <kbq-label>Оси</kbq-label>
+        <kbq-select [value]="axes()" (valueChange)="selectAxes($event)">
+          <kbq-option value="both">Ширина и высота</kbq-option>
+          <kbq-option value="width">Только ширина</kbq-option>
+          <kbq-option value="height">Только высота</kbq-option>
+        </kbq-select>
+      </kbq-form-field>
+      <kbq-form-field>
+        <kbq-label>Показывать уголок</kbq-label>
+        <kbq-select [value]="visibility()" (valueChange)="selectVisibility($event)">
+          <kbq-option value="default">По типу окна</kbq-option>
+          <kbq-option value="always">Всегда</kbq-option>
+          <kbq-option value="hover">При наведении на окно</kbq-option>
+          <kbq-option value="focus-within">При фокусе на окне или внутри</kbq-option>
+          <kbq-option value="hover-or-focus">При наведении или фокусе</kbq-option>
+        </kbq-select>
+      </kbq-form-field>
+      <kbq-checkbox [(checked)]="customCorner">Кастомный дизайн уголка</kbq-checkbox>
+      <kbq-checkbox [(checked)]="rtl">RTL</kbq-checkbox>
+    </div>
+    @if (!modal) {
+      <div class="settings-group">
+        <h3 class="kbq-subheading">Расположение окон</h3>
+        <kbq-checkbox [(checked)]="nonmodalCentered">Немодальное окно по центру</kbq-checkbox>
+        <kbq-checkbox [(checked)]="modalCentered">Модальное окно по центру</kbq-checkbox>
+        <kbq-checkbox [(checked)]="modalDraggable">Перемещать модальное окно за шапку</kbq-checkbox>
+        <kbq-checkbox [(checked)]="keepModalPlacement">
+          Сохранять выравнивание модального окна при ресайзе
+        </kbq-checkbox>
+        <kbq-checkbox [(checked)]="longModal">Длинное содержимое модального окна</kbq-checkbox>
+      </div>
+    }
+    @if (modal) {
+      <div class="settings-group" role="group" aria-label="Пределы размеров">
+        <ng-container *ngTemplateOutlet="limitSettings; context: { modal: true }" />
+      </div>
+      <div class="settings-group" role="group" aria-label="Точки привязки">
+        <ng-container *ngTemplateOutlet="snapSettings; context: { modal: true }" />
+      </div>
+    } @else {
+      <form class="settings-group" aria-label="Пределы размеров" (ngSubmit)="applyLimits()">
+        <ng-container *ngTemplateOutlet="limitSettings; context: { modal: false }" />
+      </form>
+      <form class="settings-group" aria-label="Точки привязки" (ngSubmit)="applySnapPoints()">
+        <ng-container *ngTemplateOutlet="snapSettings; context: { modal: false }" />
+      </form>
+    }
   </div>
+</ng-template>
 
-  <kbq-accordion class="more-settings" [useStateSaving]="false">
-    <kbq-accordion-item>
-      <kbq-accordion-header>
-        <button type="button" kbq-accordion-trigger>Настройки изменения размера</button>
-      </kbq-accordion-header>
-      <kbq-accordion-content>
-        <div class="resize-settings">
-          <kbq-form-field>
-            <kbq-label>Оси</kbq-label>
-            <kbq-select [value]="axes()" (valueChange)="selectAxes($event)">
-              <kbq-option value="both">Ширина и высота</kbq-option>
-              <kbq-option value="width">Только ширина</kbq-option>
-              <kbq-option value="height">Только высота</kbq-option>
-            </kbq-select>
-          </kbq-form-field>
-          <kbq-form-field>
-            <kbq-label>Показывать уголок</kbq-label>
-            <kbq-select [value]="visibility()" (valueChange)="selectVisibility($event)">
-              <kbq-option value="default">По типу окна</kbq-option>
-              <kbq-option value="always">Всегда</kbq-option>
-              <kbq-option value="hover">При наведении на окно</kbq-option>
-              <kbq-option value="focus-within">При фокусе на окне или внутри</kbq-option>
-              <kbq-option value="hover-or-focus">При наведении или фокусе</kbq-option>
-            </kbq-select>
-          </kbq-form-field>
-          <kbq-checkbox [(checked)]="customCorner">Свой уголок</kbq-checkbox>
-          <kbq-checkbox [(checked)]="rtl">RTL</kbq-checkbox>
-        </div>
-        <form class="resize-settings limits" (ngSubmit)="applyLimits()">
-          @for (field of limitFields; track field.key) {
-            <kbq-form-field>
-              <kbq-label>{{ field.label }}, px</kbq-label>
-              <input
-                kbqNumberInput
-                integer
-                min="1"
-                [name]="field.key"
-                [required]="field.key.startsWith('min')"
-                [ngModel]="draftLimits()[field.key]"
-                (ngModelChange)="updateLimit(field.key, $event)"
-              />
-              <kbq-stepper />
-            </kbq-form-field>
-          }
-          <button type="submit" kbq-button>Применить пределы</button>
-          @if (limitError()) {
-            <div class="limit-error" role="status">
-              <kbq-markdown [markdownText]="limitError()" />
-            </div>
-          }
-        </form>
-        <form
-          class="resize-settings snap-points"
-          aria-label="Точки привязки"
-          (ngSubmit)="applySnapPoints()"
-        >
-          <kbq-form-field>
-            <kbq-label>Точки ширины, px</kbq-label>
-            <input
-              kbqInput
-              name="widths"
-              placeholder="480, 640"
-              [ngModel]="draftSnapPoints().widths"
-              (ngModelChange)="updateSnapPoints('widths', $event)"
-            />
-          </kbq-form-field>
-          <kbq-form-field>
-            <kbq-label>Точки высоты, px</kbq-label>
-            <input
-              kbqInput
-              name="heights"
-              placeholder="240, 320"
-              [ngModel]="draftSnapPoints().heights"
-              (ngModelChange)="updateSnapPoints('heights', $event)"
-            />
-          </kbq-form-field>
-          <kbq-form-field>
-            <kbq-label>Размеры, ширина × высота</kbq-label>
-            <input
-              kbqInput
-              name="sizes"
-              placeholder="400×260, 640×360"
-              [ngModel]="draftSnapPoints().sizes"
-              (ngModelChange)="updateSnapPoints('sizes', $event)"
-            />
-          </kbq-form-field>
-          <button type="submit" kbq-button>Применить точки</button>
-          @if (snapPointError()) {
-            <div class="limit-error" role="status">{{ snapPointError() }}</div>
-          }
-        </form>
-        @if (!modal) {
-          <div class="resize-settings positioning">
-            <kbq-checkbox [(checked)]="nonmodalCentered">Немодальное окно по центру</kbq-checkbox>
-            <kbq-checkbox [(checked)]="modalCentered">Модальное окно по центру</kbq-checkbox>
-            <kbq-checkbox [(checked)]="modalDraggable"
-              >Перемещать модальное окно за шапку</kbq-checkbox
-            >
-            <kbq-checkbox [(checked)]="keepModalPlacement">
-              Сохранять выравнивание модального окна при ресайзе
-            </kbq-checkbox>
-            <kbq-checkbox [(checked)]="longModal">Длинное содержимое модального окна</kbq-checkbox>
-            <kbq-checkbox [(checked)]="keepAnchor">Сохранять край поповера у кнопки</kbq-checkbox>
-          </div>
-        }
-      </kbq-accordion-content>
-    </kbq-accordion-item>
-  </kbq-accordion>
+<ng-template #limitSettings let-modal="modal">
+  <h3 class="kbq-subheading">Пределы размеров</h3>
+  <div class="settings-fields">
+    @for (field of limitFields; track field.key) {
+      <kbq-form-field>
+        <kbq-label>{{ field.label }}, px</kbq-label>
+        <input
+          kbqNumberInput
+          integer
+          min="1"
+          [name]="field.key"
+          [required]="field.key.startsWith('min')"
+          [ngModelOptions]="{ standalone: modal }"
+          [ngModel]="draftLimits()[field.key]"
+          (ngModelChange)="updateLimit(field.key, $event)"
+        />
+        <kbq-stepper />
+      </kbq-form-field>
+    }
+  </div>
+  @if (!modal) {
+    <button type="submit" kbq-button>Применить пределы</button>
+  }
+  @if (limitError()) {
+    <div class="limit-error" role="status">
+      <kbq-markdown [markdownText]="limitError()" />
+    </div>
+  }
+</ng-template>
+
+<ng-template #snapSettings let-modal="modal">
+  <h3 class="kbq-subheading">Точки привязки</h3>
+  <div class="settings-fields">
+    <kbq-form-field>
+      <kbq-label>Точки ширины, px</kbq-label>
+      <input
+        kbqInput
+        name="widths"
+        placeholder="480, 640"
+        [ngModelOptions]="{ standalone: modal }"
+        [ngModel]="draftSnapPoints().widths"
+        (ngModelChange)="updateSnapPoints('widths', $event)"
+      />
+    </kbq-form-field>
+    <kbq-form-field>
+      <kbq-label>Точки высоты, px</kbq-label>
+      <input
+        kbqInput
+        name="heights"
+        placeholder="240, 320"
+        [ngModelOptions]="{ standalone: modal }"
+        [ngModel]="draftSnapPoints().heights"
+        (ngModelChange)="updateSnapPoints('heights', $event)"
+      />
+    </kbq-form-field>
+  </div>
+  <kbq-form-field>
+    <kbq-label>Размеры, ширина × высота</kbq-label>
+    <input
+      kbqInput
+      name="sizes"
+      placeholder="400×260, 640×360"
+      [ngModelOptions]="{ standalone: modal }"
+      [ngModel]="draftSnapPoints().sizes"
+      (ngModelChange)="updateSnapPoints('sizes', $event)"
+    />
+  </kbq-form-field>
+  @if (!modal) {
+    <button type="submit" kbq-button>Применить точки</button>
+  }
+  @if (snapPointError()) {
+    <div class="limit-error" role="status">{{ snapPointError() }}</div>
+  }
 </ng-template>
 
 <ng-template #customGrip><span class="custom-grip"></span></ng-template>

@@ -104,7 +104,7 @@
 
   <ng-template #bodyContent>
     @if (editorValues(); as value) {
-      <form #editorForm #sizeForm="ngForm" class="size-editor" (ngSubmit)="applyEditor()">
+      <form #editorForm #sizeForm="ngForm" class="size-editor" dir="ltr" (ngSubmit)="applyEditor()">
         @for (field of fieldAxes; track field) {
           @let direction = field === 'width' ? value.x : value.y;
           @let range = editorRange(field);
@@ -146,21 +146,21 @@
             }
           </div>
         }
+        @if (editorSettings(); as settings) {
+          <div class="editor-settings">
+            <ng-container *ngTemplateOutlet="settings" />
+          </div>
+        }
         <div class="actions">
           <button type="submit" kbq-button color="contrast" [disabled]="sizeForm.invalid">
-            Применить
+            Сохранить
           </button>
-          <button type="button" kbq-button (click)="resetEditor()">Сбросить размер</button>
+          <button type="button" kbq-button (click)="resetEditor()">Сбросить</button>
           <button type="button" kbq-button kbqStyle="transparent" (click)="closeEditor()">
             Отмена
           </button>
         </div>
       </form>
-      @if (editorSettings(); as settings) {
-        <div class="editor-settings">
-          <ng-container *ngTemplateOutlet="settings" />
-        </div>
-      }
     } @else {
       <ng-content />
     }
