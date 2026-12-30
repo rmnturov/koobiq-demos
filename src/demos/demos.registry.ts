@@ -7,7 +7,7 @@ import { DemoEntry } from './demo.types';
 export const DEMOS: readonly DemoEntry[] = [
     {
         slug: 'window-resize',
-        title: 'Изменение размера окон',
+        title: 'Ресайз окон',
         description: 'Изменение размера за уголок или любую сторону окна',
         loadComponent: () => import('./window-resize/window-resize.demo').then((m) => m.WindowResizeDemo)
     },
