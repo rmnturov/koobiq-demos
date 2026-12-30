@@ -27,7 +27,8 @@
           kbq-button
           aria-haspopup="dialog"
           [attr.aria-expanded]="popoverOpen()"
-          (click)="togglePopover()"
+          (mousedown)="popoverOpen() && $event.button === 0 && $event.preventDefault()"
+          (click)="togglePopover($event)"
         >
           Поповер
         </button>
@@ -71,10 +72,29 @@
       </app-resize-window>
     </div>
   }
-  <article class="article-copy">
-    <kbq-markdown [markdownText]="articleText" />
+  <article class="article-copy" dir="ltr">
+    <kbq-markdown [markdownText]="articleText" [markdownExampleSlots]="exampleTemplate" />
   </article>
 </div>
+
+<ng-template #exampleTemplate let-id>
+  @if (id === 'resize-popover') {
+    <app-resize-popover-example class="article-example" [id]="id" />
+  } @else if (id === 'resize-modal' || id === 'resize-modal-top-center') {
+    <app-resize-modal-example
+      class="article-example"
+      [id]="id"
+      [topCentered]="id === 'resize-modal-top-center'"
+    />
+  } @else if (articleExamples.get(id); as example) {
+    <app-resize-window-example
+      class="article-example"
+      [id]="id"
+      [label]="example.title"
+      [config]="example.config"
+    />
+  }
+</ng-template>
 
 <dialog
   #dialog
@@ -186,6 +206,46 @@
             <div class="limit-error" role="status">
               <kbq-markdown [markdownText]="limitError()" />
             </div>
+          }
+        </form>
+        <form
+          class="resize-settings snap-points"
+          aria-label="Точки привязки"
+          (ngSubmit)="applySnapPoints()"
+        >
+          <kbq-form-field>
+            <kbq-label>Точки ширины, px</kbq-label>
+            <input
+              kbqInput
+              name="widths"
+              placeholder="480, 640"
+              [ngModel]="draftSnapPoints().widths"
+              (ngModelChange)="updateSnapPoints('widths', $event)"
+            />
+          </kbq-form-field>
+          <kbq-form-field>
+            <kbq-label>Точки высоты, px</kbq-label>
+            <input
+              kbqInput
+              name="heights"
+              placeholder="240, 320"
+              [ngModel]="draftSnapPoints().heights"
+              (ngModelChange)="updateSnapPoints('heights', $event)"
+            />
+          </kbq-form-field>
+          <kbq-form-field>
+            <kbq-label>Размеры, ширина × высота</kbq-label>
+            <input
+              kbqInput
+              name="sizes"
+              placeholder="400×260, 640×360"
+              [ngModel]="draftSnapPoints().sizes"
+              (ngModelChange)="updateSnapPoints('sizes', $event)"
+            />
+          </kbq-form-field>
+          <button type="submit" kbq-button>Применить точки</button>
+          @if (snapPointError()) {
+            <div class="limit-error" role="status">{{ snapPointError() }}</div>
           }
         </form>
         @if (!modal) {

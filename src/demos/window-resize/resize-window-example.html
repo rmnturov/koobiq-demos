@@ -1,0 +1,86 @@
+<div class="example-viewer" role="group" [attr.aria-label]="label()">
+  <div class="example-viewer__example" #stage [class.show-hit-areas]="showHighlight()">
+    @if (open()) {
+      @for (id of [revision()]; track id) {
+        <app-resize-window
+          kind="nonmodal"
+          [title]="
+            config().windowTitle ?? (config().imageAspectRatio ? 'Фото заснеженных гор' : 'Окно')
+          "
+          [options]="options()"
+          [nonmodalDraggable]="!!config().movable"
+          [boundsElement]="stage"
+          [showSizeEditor]="false"
+          [showDimensions]="false"
+          [expandOnDoubleClick]="!!config().expandOnDoubleClick"
+          [boundsInset]="config().boundsInset"
+          [truncateTitle]="!!config().truncateTitle"
+          [frameless]="!!config().imageAspectRatio"
+          [aspectRatio]="config().imageAspectRatio"
+          [class.photo-window]="!!config().imageAspectRatio"
+          [cornerTemplate]="config().roundedGrip ? roundedGrip : undefined"
+          [style.--corner-art-size.px]="config().roundedGrip ? 20 : null"
+          [style.aspect-ratio]="config().imageAspectRatio"
+          [highlightScrollbars]="!!config().highlightScrollbars && !!showHighlight()"
+          [style.--example-window-width.px]="size().width"
+          [style.--example-window-height.px]="size().height"
+          (closed)="closeWindow()"
+        >
+          @let points = options().snapPoints;
+          @if (points.widths.length || points.heights.length || points.sizes.length) {
+            <div class="example-text example-text--snap-points kbq-text-normal">
+              @if (points.widths.length) {
+                <p>Ширина · {{ points.widths.join(', ') }} px</p>
+              }
+              @if (points.heights.length) {
+                <p>Высота · {{ points.heights.join(', ') }} px</p>
+              }
+              @for (size of points.sizes; track size) {
+                <p>Размер · {{ size.width }} × {{ size.height }} px</p>
+              }
+            </div>
+          } @else {
+            <div class="example-text kbq-text-normal">
+              <p>
+                Размер окна можно подстроить под содержимое. Пока окно открыто, остальная страница
+                доступна.
+              </p>
+              <p>
+                Если текст перестаёт помещаться, его можно прокрутить внутри окна. Заголовок
+                остаётся на месте.
+              </p>
+            </div>
+          }
+        </app-resize-window>
+      }
+    }
+  </div>
+  <div class="example-viewer__footer">
+    <div class="example-viewer__status">
+      @if (config().highlightToggle) {
+        <kbq-toggle [checked]="highlight()" (change)="highlight.set($event.checked)">
+          {{
+            config().highlightScrollbars
+              ? 'Подсветка зон захвата и полос прокрутки'
+              : 'Подсветка зон захвата'
+          }}
+        </kbq-toggle>
+      }
+      @if (window()?.dimensions(); as size) {
+        <span class="dimensions kbq-text-normal" [class.dimensions--snapped]="matchesSnapPoint()">
+          {{ size.width.toFixed(0) }} × {{ size.height.toFixed(0) }} px
+          @if (matchesSnapPoint()) {
+            <span class="snap-status">Точка привязки</span>
+          }
+        </span>
+      }
+    </div>
+    <button #resetButton type="button" kbq-button kbqStyle="transparent" (click)="resetWindow()">
+      {{ open() ? 'Сбросить' : 'Открыть окно' }}
+    </button>
+  </div>
+</div>
+
+<ng-template #roundedGrip>
+  <span class="rounded-grip" [class.rounded-grip--light]="config().roundedGrip === 'light'"></span>
+</ng-template>

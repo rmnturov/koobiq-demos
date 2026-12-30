@@ -1,0 +1,47 @@
+<kbq-scrollbar
+  #viewport
+  class="example-viewport"
+  kbqScrollbarMode="hover"
+  role="region"
+  aria-label="Пример изменения размера поповера"
+  tabindex="0"
+>
+  <div class="example-content">
+    <div class="anchor">
+      <button
+        #trigger
+        type="button"
+        kbq-button
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="open()"
+        (mousedown)="open() && $event.button === 0 && $event.preventDefault()"
+        (click)="toggle()"
+      >
+        Поповер
+      </button>
+      @if (open()) {
+        <app-resize-window
+          class="popover-window"
+          kind="popover"
+          title="Поповер"
+          [options]="options"
+          [boundsElement]="viewport.getNativeElement()"
+          [keepAnchor]="false"
+          [showSizeEditor]="false"
+          [showDimensions]="false"
+          [showCloseButton]="false"
+          (focusout)="onFocusOut($event)"
+          (closed)="closePopover()"
+        >
+          <div class="popover-content kbq-text-normal">
+            <p>Размер поповера можно подстроить под текст и доступное место рядом с кнопкой.</p>
+            <button #close type="button" kbq-button color="contrast" (click)="closePopover()">
+              Закрыть
+            </button>
+          </div>
+        </app-resize-window>
+      }
+    </div>
+    <kbq-markdown [markdownText]="text" />
+  </div>
+</kbq-scrollbar>

@@ -1,0 +1,28 @@
+<div class="example-frame">
+  <button #trigger type="button" kbq-button aria-haspopup="dialog" (click)="openModal(dialog)">
+    Открыть модалку
+  </button>
+</div>
+
+<dialog
+  #dialog
+  aria-label="Модальное окно"
+  [class.top-centered]="topCentered()"
+  (close)="modalClosed()"
+>
+  @if (open()) {
+    <app-resize-window
+      class="modal-window"
+      kind="modal"
+      title="Модальное окно"
+      [options]="options"
+      [modalDraggable]="!topCentered()"
+      [resizeAlignment]="topCentered() ? 'top-center' : undefined"
+      [showSizeEditor]="false"
+      [showDimensions]="false"
+      (closed)="dialog.close()"
+    >
+      <kbq-markdown [markdownText]="text()" />
+    </app-resize-window>
+  }
+</dialog>

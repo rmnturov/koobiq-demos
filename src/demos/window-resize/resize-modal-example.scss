@@ -1,0 +1,45 @@
+@use '@koobiq/components/core/styles/common/squircle' as corners;
+
+:host {
+  display: block;
+  margin-block-start: var(--kbq-size-l);
+}
+
+.example-frame {
+  @include corners.kbq-squircle(var(--kbq-size-m));
+  display: grid;
+  place-items: center;
+  block-size: 240px;
+  border: 1px solid var(--kbq-background-contrast-fade);
+}
+
+dialog {
+  position: fixed;
+  width: max-content;
+  height: max-content;
+  max-width: none;
+  max-height: none;
+  inset: 56px auto auto 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+
+  &.top-centered {
+    inset-block: 0;
+    inset-inline: 0;
+    margin: 32px 0 auto;
+    justify-self: unsafe center;
+  }
+
+  &::backdrop {
+    background: var(--kbq-background-overlay, rgb(0 0 0 / 48%));
+  }
+}
+
+@media (min-width: 600px) {
+  dialog:not(.top-centered) {
+    inset-inline-start: clamp(64px, 10vw, 128px);
+  }
+}

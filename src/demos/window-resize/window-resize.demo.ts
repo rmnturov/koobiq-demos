@@ -6,6 +6,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   Injector,
   signal,
@@ -22,21 +23,27 @@ import { KbqMarkdown } from '@koobiq/components/markdown';
 import { KbqSelectModule } from '@koobiq/components/select';
 import { KbqToggleModule } from '@koobiq/components/toggle';
 import { WindowBounds } from '../non-modal-window/window-bounds';
+import { MarkdownExampleSlots } from './markdown-example-slots';
+import { ResizeModalExample } from './resize-modal-example';
+import { ResizePopoverExample } from './resize-popover-example';
 import {
   resizeStep,
   type ResizeAxes,
   type ResizeLimits,
   type ResizeSide,
+  type ResizeSnapPoints,
   type ResizeZones,
 } from './resize-geometry';
 import {
+  articleExamples,
   articleText,
   modalIntroText,
   modalText,
   nonmodalText,
   popoverText,
 } from './window-resize-copy';
-import { type ResizeOptions, ResizeWindow } from './resize-window';
+import { ResizeWindowExample } from './resize-window-example';
+import { defaultCornerVisibility, type ResizeOptions, ResizeWindow } from './resize-window';
 
 @Component({
   selector: 'app-window-resize-demo',
@@ -50,14 +57,21 @@ import { type ResizeOptions, ResizeWindow } from './resize-window';
     KbqMarkdown,
     KbqSelectModule,
     KbqToggleModule,
+    MarkdownExampleSlots,
     NgTemplateOutlet,
+    ResizeModalExample,
+    ResizePopoverExample,
     ResizeWindow,
+    ResizeWindowExample,
     WindowBounds,
   ],
   templateUrl: './window-resize.demo.html',
   styleUrl: './window-resize.demo.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.show-hit-areas]': 'showHitAreas()' },
+  host: {
+    '[class.show-hit-areas]': 'showHitAreas()',
+    '(document:focusout)': 'onPopoverFocusOut($event)',
+  },
 })
 export class WindowResizeDemo {
   protected readonly zones = signal<ResizeZones | 'default'>('default');
@@ -80,6 +94,7 @@ export class WindowResizeDemo {
     this.popoverOpen() ? this.openPopoverSide() : this.popoverSide(),
   );
   protected readonly articleText = articleText;
+  protected readonly articleExamples = articleExamples;
   protected readonly modalText = modalText;
   protected readonly modalIntroText = modalIntroText;
   protected readonly nonmodalText = nonmodalText;
@@ -103,30 +118,31 @@ export class WindowResizeDemo {
     maxHeight: null,
   });
   protected readonly limitError = signal('');
+  protected readonly draftSnapPoints = signal({ widths: '', heights: '', sizes: '' });
+  protected readonly snapPointError = signal('');
+  private readonly snapPoints = signal<ResizeSnapPoints>({ widths: [], heights: [], sizes: [] });
   private readonly modalEditorSession = signal<{
     options: ResizeOptions;
     restore: () => void;
   } | null>(null);
   protected readonly floatingOptions = computed(
-    () => this.modalEditorSession()?.options ?? this.options('both', 'hover-or-focus'),
+    () => this.modalEditorSession()?.options ?? this.options('both'),
   );
-  protected readonly modalOptions = computed(() => this.options('corner', 'always'));
+  protected readonly modalOptions = computed(() => this.options('corner'));
 
   private readonly injector = inject(Injector);
   private readonly overlayContainer = inject(OverlayContainer);
   private readonly nonmodal = viewChild<ResizeWindow>('nonmodalWindow');
   private readonly modal = viewChild<ResizeWindow>('modalWindow');
   private readonly popover = viewChild<ResizeWindow>('popoverWindow');
+  private readonly popoverElement = viewChild('popoverWindow', { read: ElementRef<HTMLElement> });
   private restoreOverlays?: () => void;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.restoreOverlays?.());
   }
 
-  private options(
-    defaultZones: ResizeZones,
-    defaultVisibility: ResizeOptions['cornerVisibility'],
-  ): ResizeOptions {
+  private options(defaultZones: ResizeZones): ResizeOptions {
     const zones = this.zones();
     const visibility = this.visibility();
     return {
@@ -134,8 +150,8 @@ export class WindowResizeDemo {
       axes: this.axes(),
       limits: this.limits(),
       gridStep: this.grid() ? resizeStep : 0,
-      snapPoints: { widths: [], heights: [], sizes: [] },
-      cornerVisibility: visibility === 'default' ? defaultVisibility : visibility,
+      snapPoints: this.snapPoints(),
+      cornerVisibility: visibility === 'default' ? defaultCornerVisibility : visibility,
     };
   }
 
@@ -153,6 +169,31 @@ export class WindowResizeDemo {
 
   protected updateLimit(key: keyof ResizeLimits, value: number | null): void {
     this.draftLimits.update((limits) => ({ ...limits, [key]: value }));
+  }
+
+  protected updateSnapPoints(
+    key: keyof ReturnType<typeof this.draftSnapPoints>,
+    value: string,
+  ): void {
+    this.draftSnapPoints.update((points) => ({ ...points, [key]: value }));
+    this.snapPointError.set('');
+  }
+
+  protected applySnapPoints(): void {
+    const draft = this.draftSnapPoints();
+    const widths = parseSnapEntries(draft.widths, 1);
+    const heights = parseSnapEntries(draft.heights, 1);
+    const sizes = parseSnapEntries(draft.sizes, 2);
+    if (!widths || !heights || !sizes) {
+      this.snapPointError.set('Укажите целые размеры через запятую. Для пар используйте знак ×.');
+      return;
+    }
+    this.snapPointError.set('');
+    this.snapPoints.set({
+      widths: widths.map(([width]) => width),
+      heights: heights.map(([height]) => height),
+      sizes: sizes.map(([width, height]) => ({ width, height })),
+    });
   }
 
   protected applyLimits(): void {
@@ -224,6 +265,9 @@ export class WindowResizeDemo {
       capture(this.limits),
       capture(this.draftLimits),
       capture(this.limitError),
+      capture(this.snapPoints),
+      capture(this.draftSnapPoints),
+      capture(this.snapPointError),
     ];
     this.modalEditorSession.set({
       options: this.floatingOptions(),
@@ -236,12 +280,65 @@ export class WindowResizeDemo {
     this.modalEditorSession.set(null);
   }
 
-  protected togglePopover(): void {
-    this.popoverOpen.update((open) => !open);
-    if (!this.popoverOpen()) return;
+  protected togglePopover(event: MouseEvent): void {
+    if (this.popoverOpen()) {
+      this.popoverOpen.set(false);
+      (event.currentTarget as HTMLButtonElement).focus({ preventScroll: true });
+      return;
+    }
     this.openPopoverSide.set(this.popoverSide());
+    this.popoverOpen.set(true);
     afterNextRender(() => this.popover()?.focusInitial(), { injector: this.injector });
   }
+
+  protected onPopoverFocusOut(event: FocusEvent): void {
+    const popover = this.popoverElement()?.nativeElement;
+    const source = event.target as Node;
+    if (!this.popoverOpen() || !popover || !this.containsPopoverFocus(popover, source)) return;
+
+    const next = event.relatedTarget as Node | null;
+    if (next) {
+      if (!this.containsPopoverFocus(popover, next)) this.popoverOpen.set(false);
+      return;
+    }
+
+    // Removing a focused editor control can fire focusout before focus is restored inside.
+    setTimeout(() => {
+      if (
+        source.isConnected &&
+        popover.isConnected &&
+        !this.containsPopoverFocus(popover, popover.ownerDocument.activeElement)
+      ) {
+        this.popoverOpen.set(false);
+      }
+    }, 0);
+  }
+
+  private containsPopoverFocus(popover: HTMLElement, target: Node | null): boolean {
+    if (!target) return false;
+    if (popover.contains(target)) return true;
+
+    return Array.from(popover.querySelectorAll('kbq-select[aria-controls]')).some((select) => {
+      const panelId = select.getAttribute('aria-controls');
+      return panelId && popover.ownerDocument.getElementById(panelId)?.contains(target);
+    });
+  }
+}
+
+function parseSnapEntries(value: string, dimensions: 1 | 2): number[][] | undefined {
+  const entries = value
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const result = [];
+  for (const entry of entries) {
+    const parts = entry.split(/\s*[xх×]\s*/i);
+    if (parts.length !== dimensions || parts.some((part) => !/^\d+$/.test(part))) return;
+    const sizes = parts.map(Number);
+    if (sizes.some((size) => !Number.isSafeInteger(size) || size <= 0)) return;
+    result.push(sizes);
+  }
+  return result;
 }
 
 function capture<T>(state: WritableSignal<T>): () => void {

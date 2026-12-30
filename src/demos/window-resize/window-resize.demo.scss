@@ -1,13 +1,17 @@
 :host {
   display: block;
   color: var(--kbq-foreground-contrast);
+  --resize-zone-edge: color-mix(in srgb, var(--kbq-plt-blue-12) 36%, transparent);
+  --resize-zone-corner: color-mix(in srgb, var(--kbq-plt-purple-12) 36%, transparent);
+  --resize-zone-grip: color-mix(in srgb, var(--kbq-plt-orange-12) 36%, transparent);
+  --resize-zone-move: color-mix(in srgb, var(--kbq-plt-green-12) 36%, transparent);
 }
 
-:host(.show-hit-areas) {
-  --resize-hit-edge: color-mix(in srgb, var(--kbq-plt-blue-12) 36%, transparent);
-  --resize-hit-corner: color-mix(in srgb, var(--kbq-plt-purple-12) 36%, transparent);
-  --resize-hit-grip: color-mix(in srgb, var(--kbq-plt-orange-12) 36%, transparent);
-  --resize-hit-move: color-mix(in srgb, var(--kbq-plt-green-12) 36%, transparent);
+:host(.show-hit-areas) :is(.controls, .workspace > .window-layer, dialog) {
+  --resize-hit-edge: var(--resize-zone-edge);
+  --resize-hit-corner: var(--resize-zone-corner);
+  --resize-hit-grip: var(--resize-zone-grip);
+  --resize-hit-move: var(--resize-zone-move);
   --resize-hit-control-background: var(--kbq-background-card);
 }
 
@@ -172,8 +176,6 @@ dialog {
 }
 
 .article-copy {
-  --kbq-md-typography-md-h1-font-weight: 700;
-  --kbq-md-typography-md-h2-font-weight: 700;
   box-sizing: content-box;
   max-inline-size: 640px;
   margin-inline: auto;
@@ -181,9 +183,39 @@ dialog {
   padding: 0 var(--kbq-size-xxl) 128px;
 }
 
-.article-copy kbq-markdown {
-  --kbq-markdown-h1-size-margin-bottom: var(--kbq-size-m);
-  --kbq-markdown-h2-size-margin-top: var(--kbq-size-3xl);
+.article-example {
+  margin-block-end: var(--kbq-size-4xl);
+}
+
+:host ::ng-deep .article-contents {
+  --toc-item-gap: var(--kbq-size-s);
+  margin-block: var(--kbq-markdown-p-size-margin-top) var(--kbq-markdown-p-size-margin-bottom);
+
+  ol.kbq-markdown__ol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--toc-item-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    &::after {
+      content: none;
+    }
+
+    > li {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--toc-item-gap);
+      margin: 0;
+      padding: 0;
+    }
+  }
+
+  li > ol.kbq-markdown__ol {
+    padding-inline-start: var(--kbq-size-l);
+  }
 }
 
 .more-settings {
@@ -203,6 +235,10 @@ dialog {
   inline-size: min(118px, 100%);
 }
 
+.snap-points {
+  margin-block-start: var(--kbq-size-m);
+}
+
 .limit-error {
   width: 100%;
   color: var(--kbq-foreground-error, #ca2642);
@@ -219,12 +255,5 @@ dialog {
   .launchers {
     flex-direction: column;
     align-items: flex-start;
-  }
-
-  .nonmodal-window:not(.centered) {
-    top: auto;
-    bottom: 24px;
-    inset-inline-start: 16px;
-    translate: none;
   }
 }
