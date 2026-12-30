@@ -696,14 +696,7 @@ export class ResizeWindow {
     const start = this.readRect();
     const constraints = this.constraints();
     const grid = event.key !== 'Home' && event.key !== 'End' ? this.effective().gridStep : 0;
-    const delta = keyDelta(
-      event.key,
-      event.shiftKey,
-      start,
-      handle,
-      constraints,
-      Math.max(grid, resizeStep),
-    );
+    const delta = keyDelta(event.key, event.shiftKey, start, handle, constraints, grid);
     if (!delta) return;
     event.preventDefault();
     this.commit(resizeFrom(start, handle, ...delta, constraints, grid), start, handle);

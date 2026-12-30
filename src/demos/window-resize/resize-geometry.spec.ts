@@ -283,6 +283,8 @@ describe('resize shortcuts', () => {
       width: 328,
     });
     expect(keyDelta('ArrowRight', true, start, 'left', constraints)).toEqual([32, 0]);
+    expect(keyDelta('ArrowRight', false, start, 'left', constraints, 24)).toEqual([24, 0]);
+    expect(keyDelta('ArrowRight', true, start, 'left', constraints, 24)).toEqual([72, 0]);
     expect(keyDelta('PageUp', false, start, 'left', constraints)).toEqual([-32, 0]);
     expect(keyDelta('PageUp', false, start, 'bottom', constraints)).toEqual([0, -32]);
   });

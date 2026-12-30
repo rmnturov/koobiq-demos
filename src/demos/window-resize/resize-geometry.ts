@@ -330,10 +330,10 @@ export function keyDelta(
   start: ResizeRect,
   handle: ResizeHandle,
   constraints: ResizeConstraints,
-  minimumStep = resizeStep,
+  gridStep = 0,
 ): [number, number] | undefined {
   const [x, y] = directionFor(handle, constraints.axes);
-  const step = shift ? Math.max(minimumStep, resizeLargeStep) : minimumStep;
+  const step = gridStep ? gridStep * (shift ? 3 : 1) : shift ? resizeLargeStep : resizeStep;
   if (key === 'ArrowLeft' && x) return [-step, 0];
   if (key === 'ArrowRight' && x) return [step, 0];
   if (key === 'ArrowUp' && y) return [0, -step];
