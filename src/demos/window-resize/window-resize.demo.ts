@@ -23,6 +23,7 @@ import { KbqSelectModule } from '@koobiq/components/select';
 import { KbqToggleModule } from '@koobiq/components/toggle';
 import { WindowBounds } from '../non-modal-window/window-bounds';
 import {
+  resizeStep,
   type ResizeAxes,
   type ResizeLimits,
   type ResizeSide,
@@ -132,7 +133,8 @@ export class WindowResizeDemo {
       zones: zones === 'default' ? defaultZones : zones,
       axes: this.axes(),
       limits: this.limits(),
-      grid: this.grid(),
+      gridStep: this.grid() ? resizeStep : 0,
+      snapPoints: { widths: [], heights: [], sizes: [] },
       cornerVisibility: visibility === 'default' ? defaultVisibility : visibility,
     };
   }

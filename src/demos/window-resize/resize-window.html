@@ -6,9 +6,10 @@
   (cdkDragStarted)="startMove()"
   (cdkDragEnded)="endMove($event.source)"
   class="surface kbq-modal"
+  [class.centered-resize]="edgePlacement() === 'centered'"
   [class.popover]="kind() === 'popover'"
-  [class.has-body-scrollbar]="kind() !== 'nonmodal'"
   [class.rtl]="rtl()"
+  [class.frameless]="frameless()"
   [class.editing]="editor()"
   [class.positioned]="rect()"
   [class.dragging]="gesture()"
@@ -17,24 +18,32 @@
   [attr.data-corner-visibility]="effective().cornerVisibility"
   [attr.role]="kind() === 'modal' ? null : 'dialog'"
   [attr.aria-label]="kind() === 'modal' ? null : title()"
+  [attr.tabindex]="kind() === 'popover' ? -1 : null"
   [style.width.px]="rect()?.width"
   [style.height.px]="rect()?.height"
   [style.left.px]="rect()?.left"
   [style.top.px]="rect()?.top"
   (keydown.escape)="closeFromEscape($event)"
+  (pointerdown)="interruptExpansion()"
 >
   <div class="frame">
-    <header #header>
-      <div>
-        <h2 class="kbq-title">{{ title() }}</h2>
-        @if (dimensions(); as size) {
-          <span class="dimensions kbq-text-compact" aria-hidden="true">
-            {{ size.width.toFixed(0) }} × {{ size.height.toFixed(0) }} px
-          </span>
-        }
-      </div>
+    <header
+      #header
+      [class.truncated-title]="truncateTitle()"
+      [kbqOverflowShadowTop]="overflowShadow()"
+    >
+      @if (!frameless()) {
+        <div class="window-title">
+          <h2 class="kbq-title">{{ title() }}</h2>
+          @if (showDimensions() && dimensions(); as size) {
+            <span class="dimensions kbq-text-normal" aria-hidden="true">
+              {{ size.width.toFixed(0) }} × {{ size.height.toFixed(0) }} px
+            </span>
+          }
+        </div>
+      }
       <div class="actions">
-        @if (handles().length || editorSettings() || editor()) {
+        @if (showSizeEditor() && (handles().length || editorSettings() || editor())) {
           <button
             #sizeButton
             type="button"
@@ -48,29 +57,41 @@
             <i kbq-icon="kbq-gear_16"></i>
           </button>
         }
-        <button
-          #close
-          type="button"
-          kbq-button
-          kbqStyle="transparent"
-          aria-label="Закрыть"
-          (click)="closed.emit()"
-        >
-          <i kbq-icon="kbq-xmark_16"></i>
-        </button>
+        @if (showCloseButton()) {
+          <button
+            #close
+            type="button"
+            kbq-button
+            kbqStyle="transparent"
+            aria-label="Закрыть"
+            (click)="closed.emit()"
+          >
+            <i kbq-icon="kbq-xmark_16"></i>
+          </button>
+        }
       </div>
-      @if (movable()) {
+      @if (movable() && !frameless()) {
         <span cdkDragHandle class="window-move-area" aria-hidden="true"></span>
       }
     </header>
 
-    @if (kind() !== 'nonmodal') {
+    @if (movable() && frameless()) {
+      <span cdkDragHandle class="window-move-area" aria-hidden="true"></span>
+    }
+
+    @if (!frameless()) {
       <kbq-scrollbar
-        kbqScrollbarMode="hover"
+        kbqOverflowShadowContainer
+        [kbqScrollbarMode]="highlightScrollbars() ? 'always' : 'hover'"
         class="body-scroll"
+        [class.highlight-scrollbars]="highlightScrollbars()"
         role="region"
         [attr.aria-label]="
-          kind() === 'modal' ? 'Содержимое модального окна' : 'Содержимое поповера'
+          kind() === 'modal'
+            ? 'Содержимое модального окна'
+            : kind() === 'popover'
+              ? 'Содержимое поповера'
+              : 'Содержимое окна'
         "
         [attr.tabindex]="bodyScrollable() ? 0 : null"
       >
@@ -78,10 +99,6 @@
           <ng-container *ngTemplateOutlet="bodyContent" />
         </div>
       </kbq-scrollbar>
-    } @else {
-      <div class="body">
-        <ng-container *ngTemplateOutlet="bodyContent" />
-      </div>
     }
   </div>
 
@@ -168,6 +185,7 @@
       (pointercancel)="endResize($event, false)"
       (lostpointercapture)="endResize($event, false)"
       (click)="openEditor($event, handle)"
+      (dblclick)="expandResize($event, handle)"
     >
       @if (handle === corner() && effective().zones !== 'sides') {
         <span class="corner-art" aria-hidden="true">

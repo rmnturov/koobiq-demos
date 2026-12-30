@@ -2,6 +2,8 @@
 @use '@koobiq/components/core/styles/common/squircle' as *;
 
 :host {
+  --resize-expand-duration: var(--kbq-duration-s, 100ms);
+  --resize-expand-easing: var(--kbq-easing-normal, cubic-bezier(0.2, 0, 0.38, 0.9));
   --initial-width: min(352px, calc(100vw - 32px));
   --initial-height: min(216px, calc(100dvh - 32px));
   position: relative;
@@ -52,6 +54,11 @@
   outline-offset: -2px;
 }
 
+.surface.frameless:has(:focus-visible) {
+  outline: 2px solid var(--kbq-states-line-focus-theme);
+  outline-offset: 2px;
+}
+
 .window-transform {
   position: absolute;
   inset: 0;
@@ -95,11 +102,6 @@
     overflow: auto;
   }
 
-  .body {
-    flex: none;
-    overflow: visible;
-  }
-
   .body-scroll {
     flex: none;
     max-block-size: none;
@@ -107,8 +109,32 @@
   }
 }
 
+.surface.frameless {
+  .frame {
+    background: var(--window-image) center / cover no-repeat;
+  }
+
+  header {
+    position: absolute;
+    inset-block-start: var(--kbq-size-l);
+    inset-inline-end: var(--kbq-size-l);
+    padding: 0;
+  }
+
+  .actions {
+    @include kbq-squircle(var(--kbq-size-border-radius));
+    background-color: var(--kbq-background-overlay-inverse);
+  }
+
+  &:not(:hover, :focus-within, .dragging) .actions {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
 header {
   position: relative;
+  z-index: 1;
   display: flex;
   flex: none;
   align-items: flex-start;
@@ -121,6 +147,21 @@ header {
 h2 {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+header.truncated-title {
+  flex-wrap: nowrap;
+
+  .window-title {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 .dimensions {
@@ -160,6 +201,10 @@ header:has(.window-move-area) .actions button::before {
 
 .surface:not(.dragging, .editing) .window-move-area {
   background-color: var(--resize-hit-move, transparent);
+
+  &:hover {
+    background-color: rgb(from var(--resize-hit-move, transparent) r g b / calc(alpha * 1.35));
+  }
 }
 
 .surface.editing .window-move-area {
@@ -170,16 +215,20 @@ header:has(.window-move-area) .actions button::before {
   cursor: grabbing;
 }
 
-.body {
-  min-height: 0;
-  overflow: auto;
+.body-scroll {
+  min-block-size: 0;
   overscroll-behavior: contain;
-  margin: 0 var(--kbq-size-s) var(--kbq-size-l);
-  padding: 0 var(--kbq-size-l) var(--kbq-size-xs);
 }
 
-.body-scroll {
-  overscroll-behavior: contain;
+.highlight-scrollbars {
+  --kbq-scrollbar-track-background: rgb(244 136 33 / 28%);
+  --kbq-scrollbar-thumb-default-background: #b35311;
+  --kbq-scrollbar-thumb-hover-background: #95410b;
+  --kbq-scrollbar-thumb-active-background: #783406;
+}
+
+:host ::ng-deep .highlight-scrollbars .kbq-scrollbar-track__bar:hover {
+  --kbq-scrollbar-track-background: rgb(244 136 33 / 38%);
 }
 
 .scroll-content {
@@ -231,14 +280,14 @@ header:has(.window-move-area) .actions button::before {
 
 .handle--top,
 .handle--bottom {
-  inset-inline: 8px;
+  inset-inline: 0;
   height: 10px;
 }
 .handle--top {
-  top: 0;
+  bottom: 100%;
 }
 .handle--bottom {
-  bottom: 0;
+  top: 100%;
 }
 
 .handle--left,
@@ -247,86 +296,187 @@ header:has(.window-move-area) .actions button::before {
   width: 8px;
 }
 .handle--left {
-  left: 0;
+  right: 100%;
 }
 .handle--right {
-  right: 0;
-}
-
-.has-body-scrollbar:not(.rtl) .handle--right {
-  right: -6px;
-}
-
-.has-body-scrollbar.rtl .handle--left {
-  left: -6px;
+  left: 100%;
 }
 
 .handle--diagonal {
+  --corner-size: 18px;
+  --corner-outset: 12px;
+  --corner-inset: calc(var(--corner-size) - var(--corner-outset));
   z-index: 2;
-  width: 14px;
-  height: 14px;
+  width: var(--corner-size);
+  height: var(--corner-size);
 }
 
 .handle--corner {
+  --corner-size: 28px;
   z-index: 3;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--kbq-size-s);
   color: var(--kbq-icon-contrast-fade);
 }
 
 .handle:not(.handle--inactive) {
-  background-color: var(--resize-hit-edge, transparent);
+  --handle-highlight: var(--resize-hit-edge, transparent);
+  background-color: var(--handle-highlight);
 
   &.handle--diagonal {
-    background-color: var(--resize-hit-corner, transparent);
+    --handle-highlight: var(--resize-hit-corner, transparent);
   }
 
   &.handle--corner {
-    background-color: var(--resize-hit-grip, transparent);
+    --handle-highlight: var(--resize-hit-grip, transparent);
+  }
+
+  &:hover {
+    background-color: rgb(from var(--handle-highlight) r g b / calc(alpha * 1.35));
   }
 }
 
-.handle--bottom-left {
-  bottom: 0;
-  left: 0;
-}
+.handle--bottom-left,
 .handle--bottom-right {
-  bottom: 0;
-  right: 0;
+  bottom: calc(-1 * var(--corner-outset));
 }
-.handle--top-left {
-  top: 0;
-  left: 0;
-}
+
+.handle--top-left,
 .handle--top-right {
-  top: 0;
-  right: 0;
+  top: calc(-1 * var(--corner-outset));
+}
+
+.handle--top-left,
+.handle--bottom-left {
+  left: calc(-1 * var(--corner-outset));
+}
+
+.handle--top-right,
+.handle--bottom-right {
+  right: calc(-1 * var(--corner-outset));
+}
+
+// The two legs meet outside the window. The inner corner remains available to scrollbars.
+.handle--top-left {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% var(--corner-outset),
+    var(--corner-outset) var(--corner-outset),
+    var(--corner-outset) 100%,
+    0 100%
+  );
+}
+
+.handle--top-right {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    var(--corner-inset) 100%,
+    var(--corner-inset) var(--corner-outset),
+    0 var(--corner-outset)
+  );
+}
+
+.handle--bottom-left {
+  clip-path: polygon(
+    0 0,
+    var(--corner-outset) 0,
+    var(--corner-outset) var(--corner-inset),
+    100% var(--corner-inset),
+    100% 100%,
+    0 100%
+  );
+}
+
+.handle--bottom-right {
+  clip-path: polygon(
+    var(--corner-inset) 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 var(--corner-inset),
+    var(--corner-inset) var(--corner-inset)
+  );
+}
+
+.handle--diagonal.handle--corner {
+  clip-path: none;
+}
+
+.surface.centered-resize {
+  .handle--top {
+    translate: 0 50%;
+  }
+  .handle--bottom {
+    translate: 0 -50%;
+  }
+  .handle--left {
+    translate: 50% 0;
+  }
+  .handle--right {
+    translate: -50% 0;
+  }
+
+  .handle--diagonal {
+    --corner-outset: calc(var(--corner-size) / 2);
+    clip-path: none;
+  }
 }
 
 .corner-art {
   position: absolute;
-  // Match the 1px form-field border around the native textarea resizer.
-  inset: 1px;
+  right: var(--corner-outset);
+  bottom: var(--corner-outset);
+  width: var(--corner-art-size, 16px);
+  height: var(--corner-art-size, 16px);
   display: grid;
-  grid-template: var(--kbq-size-l) / var(--kbq-size-l);
-  place-content: end right;
   place-items: center;
   pointer-events: none;
 }
 
 .corner-strokes {
   display: block;
+  width: 100%;
+  height: 100%;
 }
 
+.handle--top-left .corner-art,
 .handle--bottom-left .corner-art {
+  right: auto;
+  left: var(--corner-outset);
   transform: scaleX(-1);
 }
+
+.handle--top-left .corner-art,
 .handle--top-right .corner-art {
+  top: var(--corner-outset);
+  bottom: auto;
   transform: scaleY(-1);
 }
 .handle--top-left .corner-art {
   transform: rotate(180deg);
+}
+
+// Keep the scrollbar on the window edge and stop its track before the corner grip.
+:host ::ng-deep {
+  .surface:not(.rtl):has(.handle--bottom-right.handle--corner:not(.handle--inactive)),
+  .surface.rtl:has(.handle--bottom-left.handle--corner:not(.handle--inactive)) {
+    .kbq-scrollbar-track__bar_vertical {
+      inset-block-end: 16px;
+    }
+  }
+
+  .surface:has(.handle--bottom-left.handle--corner:not(.handle--inactive)) {
+    .kbq-scrollbar-track__bar_horizontal {
+      left: 16px;
+    }
+  }
+
+  .surface:has(.handle--bottom-right.handle--corner:not(.handle--inactive)) {
+    .kbq-scrollbar-track__bar_horizontal {
+      right: 16px;
+    }
+  }
 }
 
 .handle--corner:is(:hover, :focus-visible) {
@@ -343,15 +493,13 @@ header:has(.window-move-area) .actions button::before {
   opacity: 0;
 }
 
-@media (hover: hover) {
-  .surface:is(
-      [data-corner-visibility='hover'],
-      [data-corner-visibility='hover-or-focus']:not(:focus-within)
-    ):not(:hover, .dragging)
-    .handle--corner:not(:focus-visible)
-    .corner-art {
-    opacity: 0;
-  }
+.surface:is(
+    [data-corner-visibility='hover'],
+    [data-corner-visibility='hover-or-focus']:not(:focus-within)
+  ):not(:hover, .dragging)
+  .handle--corner:not(:focus-visible)
+  .corner-art {
+  opacity: 0;
 }
 
 .handle--corner.handle--active[style*='not-allowed'] {
