@@ -1,0 +1,24 @@
+{
+  "task": "devextreme-source-resize-check",
+  "evidence": [
+    {
+      "id": "popup-followup-002",
+      "source": "DevExtreme npm registry tarball",
+      "component": "dxPopup; dxPopover",
+      "checked": "2026-12-22",
+      "version": "26.2.3",
+      "docs": "https://registry.npmjs.org/devextreme/latest",
+      "api": "Popup.resizeEnabled; Popover._getDefaultOptions",
+      "code": [
+        "https://unpkg.com/devextreme@26.2.3/esm/__internal/ui/popup/popup.js (source lines observed around 181, 903-907, 1175-1178)",
+        "https://unpkg.com/devextreme@26.2.3/esm/__internal/ui/popover/popover.js (source lines observed around 83-106)"
+      ],
+      "scenario": "Runtime resize affordance and anchored popover inheritance",
+      "finding": "Published package version is 26.2.3. Popup defaults resizeEnabled:false. Its _renderResize creates Resizable with handles='all' when enabled and handles='none' otherwise, so all-edge/corner handles are configured, not a single bottom-right handle. Popover extends Popup and explicitly sets resizeEnabled:false in its own _getDefaultOptions; Popup resize implementation remains inherited and can be enabled by option unless later logic blocks it. Thus dxPopover is anchored and resizable via inherited dxPopup behavior when resizeEnabled=true, with all handles. The false default is explicitly restated by Popover.",
+      "method": "Read-only inspection of ESM source files directly from published npm tarball using tar -xzO; no package installation",
+      "limitations": "These are package source files, not user-facing demo evidence. Gesture details for touch/pointer are not established by the inspected lines."
+    }
+  ],
+  "gaps": [],
+  "next": []
+}

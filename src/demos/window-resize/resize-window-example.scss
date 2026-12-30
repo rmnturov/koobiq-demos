@@ -1,0 +1,102 @@
+@use '@koobiq/components/core/styles/common/squircle' as corners;
+
+:host {
+  display: block;
+  margin-block-start: var(--kbq-size-l);
+}
+
+.example-viewer {
+  @include corners.kbq-squircle(var(--kbq-size-m));
+  overflow: clip;
+  border: 1px solid var(--kbq-background-contrast-fade);
+}
+
+.example-viewer__example {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  block-size: 368px;
+}
+
+.example-viewer__example.show-hit-areas {
+  --resize-hit-edge: var(--resize-zone-edge);
+  --resize-hit-corner: var(--resize-zone-corner);
+  --resize-hit-grip: var(--resize-zone-grip);
+  --resize-hit-move: var(--resize-zone-move);
+  --resize-hit-control-background: var(--kbq-background-card);
+}
+
+app-resize-window {
+  --initial-width: min(var(--example-window-width), calc(100% - 24px));
+  --initial-height: var(--example-window-height);
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+  translate: -50% -50%;
+}
+
+app-resize-window.photo-window {
+  // Photo by Paul Kapischka, https://unsplash.com/photos/DkKE_E5r9i4
+  --window-image: url('./snow-mountains.webp');
+  --initial-height: auto;
+}
+
+.rounded-grip {
+  display: block;
+  inline-size: 20px;
+  block-size: 20px;
+  background: url('./rounded-resize-grip.svg') center no-repeat;
+}
+
+.rounded-grip--light {
+  background-image: url('./light-resize-grip.svg');
+}
+
+.example-viewer__footer,
+.example-viewer__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kbq-size-xs) var(--kbq-size-l);
+}
+
+.example-viewer__footer {
+  justify-content: space-between;
+  padding: var(--kbq-size-xxs) 8px;
+  padding-inline-start: 16px;
+  border-top: 1px solid var(--kbq-background-contrast-fade);
+}
+
+.example-viewer__status {
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.dimensions {
+  color: var(--kbq-foreground-contrast-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dimensions--snapped {
+  color: var(--kbq-foreground-theme);
+}
+
+.snap-status {
+  margin-inline-start: var(--kbq-size-xs);
+}
+
+.example-text {
+  min-inline-size: 248px;
+}
+
+.example-text--snap-points {
+  min-inline-size: 0;
+}
+
+.example-text p {
+  margin: 0;
+}
+
+.example-text p + p {
+  margin-block-start: var(--kbq-size-s);
+}

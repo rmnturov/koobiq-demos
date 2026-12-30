@@ -1,0 +1,39 @@
+{
+  "task": "Исследовать мышиное изменение размера края/угла немодального окна, модального диалога и поповера, отмену/Escape, прокрутку якоря, RTL и touch.",
+  "evidence": [
+    {
+      "id": "task-001",
+      "source": "demos-gh",
+      "component": "Window resize demo",
+      "checked": "2026-12-22",
+      "version": "4671d6268c2c7a4036f15203f98f2124cbd9c872",
+      "docs": "docs/superpowers/specs/2026-12-22-window-resize-design.md",
+      "api": null,
+      "code": ["src/demos/window-resize/window-resize.demo.html", "src/demos/window-resize/window-resize.demo.ts", "src/demos/window-resize/resize-window.html", "src/demos/window-resize/resize-window.ts", "src/demos/window-resize/resize-geometry.ts"],
+      "scenario": "Начальное состояние: demo запускается с режимом corner, все окна закрыты. Открыть каждую поверхность, начать pointerdown первичным левым указателем на ручке и переместить pointer; окно пересчитывается относительно начального rect. Нажатие закрытия возвращает фокус триггеру для немодального окна/поповера; модальное закрывается через dialog.close().",
+      "finding": "Статический анализ подтверждает pointer capture, первичный левый pointer, стартовую геометрию, ручку corner либо четыре side. Resize предварительный: rect меняется на pointermove; pointerup обработчика нет, lostpointercapture очищает gesture без отката. Escape на поверхности вызывает закрытие для nonmodal/popover; во время resize Escape не отменяет жест и не откатывает размеры. Модальный Escape оставлен нативному dialog. Popover обновляет anchor offsets на move и содержит текстовую подсказку прокрутить страницу.",
+      "method": "Прочитаны исходники и сопоставлены с R10 и handoff. Dev server запущен через npm start, но браузерная проверка не выполнена: CUA сообщает Browsers: The browser access host is unavailable. Статические выводы не выдаются за наблюдавшееся поведение.",
+      "limitations": "Не наблюдались мышь, отпускание вне ручки, Escape, прокрутка якоря, RTL или touch. В разметке нет pointercancel; lostpointercapture заканчивает жест без rollback. Touch формально попадает в pointer events, но поведение CSS touch-action не установлено данным анализом. RTL-проверка невозможна по статике, поскольку геометрия использует физические left/right координаты."
+    },
+    {
+      "id": "task-002",
+      "source": "demos-gh",
+      "component": "Window resize demo",
+      "checked": "2026-12-22",
+      "version": "4671d6268c2c7a4036f15203f98f2124cbd9c872",
+      "docs": null,
+      "api": null,
+      "code": ["src/demos/window-resize/resize-window.html", "src/demos/window-resize/resize-window.ts"],
+      "scenario": "Открыть поповер и изменить его размер, затем прокрутить страницу; открыть модальный и немодальный варианты и повторить resize.",
+      "finding": "Текущая реализация в ходе resize сохраняет смещение поверхности относительно anchor, но доступный исходник не подтверждает перепозиционирование/коллизионный пересчёт поповера после drag или при scroll. Обработчик завершения только очищает gesture на lostpointercapture. Это расходится с handoff, где описаны заморозка placement во время drag и повторный collision расчёт после подтверждения.",
+      "method": "Статическое сопоставление локального кода с research/window-resize/2026-12-22/handoff.md; живого наблюдения нет.",
+      "limitations": "Pointerup и механизм позиционера здесь не обнаружены; проверка связанных overlay-слоёв/библиотек не проводилась."
+    }
+  ],
+  "transitions": [
+    {"before": "Окно открыто, исходный rect", "action": "pointerdown + pointermove на ручке", "after": "rect обновлён по resizeFrom от стартовой геометрии", "focus": "не меняется кодом", "value": "preview rect", "events": ["pointerdown", "pointermove"]},
+    {"before": "resize gesture активен", "action": "Escape", "after": "для nonmodal/popover запрос закрытия; откат resize отсутствует", "focus": "не гарантирован при Escape", "value": "последний preview rect", "events": ["keydown.escape", "closed"]}
+  ],
+  "gaps": ["Браузерный UI host недоступен, поэтому сценарии не были воспроизведены.", "Неясна семантика pointerup/pointercancel и фиксации размера.", "Не проверены scroll anchoring, RTL, touch и выход pointer за viewport."],
+  "next": ["В браузере проверить pointerdown/move/up на corner и sides для трёх поверхностей; зафиксировать rect и focus.", "Проверить Escape и pointercancel во время жеста и после него, включая возврат к начальному размеру.", "Для popover прокрутить страницу и viewport во время/после resize и проверить anchor/placement.", "Повторить в RTL и на touch-эмуляции; уточнить touch-action и ожидаемую клавиатурную альтернативу."]
+}

@@ -1,0 +1,47 @@
+{
+  "task": "window resize follow-up: jQuery UI source and Ext JS 7.9 Window API/demo availability",
+  "evidence": [
+    {
+      "id": "window-followup-001",
+      "source": "jQuery UI",
+      "component": "Dialog Widget",
+      "checked": "2026-12-22",
+      "version": "1.14.2",
+      "docs": ["https://api.jqueryui.com/dialog/#option-resizable", "https://jqueryui.com/dialog/"],
+      "api": "Dialog resizable option defaults true; a string value is passed as handles; callbacks resizeStart, resize, resizeStop are exposed.",
+      "code": "https://raw.githubusercontent.com/jquery/jquery-ui/1.14.2/ui/widgets/dialog.js#L541-L595 (_makeResizable)",
+      "scenario": "Dialog initializes jQuery UI Resizable using the dialog wrapper and forwards the lifecycle callbacks.",
+      "finding": "_makeResizable chooses options.resizable when it is a string; otherwise handles are n,e,s,w,se,sw,ne,nw. Resizable is configured with containment='document', cancel='.ui-dialog-content', and alsoResize=this.element. The Resizable start callback adds ui-dialog-resizing, blocks iframes, then triggers Dialog resizeStart with filtered UI data; resize forwards resize; stop stores height, width and position, removes the class/unblocks iframes, then triggers resizeStop. This is source behavior, not a claim about a browser-observed visual handle.",
+      "method": "Read raw version-tagged source at the exact _makeResizable implementation; cross-checked surrounding option defaults.",
+      "limitations": "No live pointer interaction or rendered handle inspection performed; handle CSS appearance is not established by this source excerpt."
+    },
+    {
+      "id": "window-followup-002",
+      "source": "Sencha Ext JS API documentation",
+      "component": "Ext.window.Window (Classic)",
+      "checked": "2026-12-22",
+      "version": "7.9.0",
+      "docs": "https://docs.sencha.com/extjs/7.9.0/classic/Ext.window.Window.html#cfg-resizable ; https://docs.sencha.com/extjs/7.9.0/classic/Ext.window.Window.html#cfg-resizeHandles",
+      "api": "resizable Boolean/Object defaults true and allows resizing at each edge and corner; resizeHandles is a string config valid for Ext.resizer.Resizer handles, only applies when resizable=true, and defaults to 'all'.",
+      "code": null,
+      "scenario": "Read the versioned Classic API member descriptions; do not infer rendered geometry from the config name alone.",
+      "finding": "The official API specifies all edges and corners for resizable=true and the resizeHandles default 'all'. It says an object may configure Ext.resizer.Resizer. These are docs-level contract claims, not browser observations.",
+      "method": "Read the official Ext JS 7.9.0 Classic Ext.window.Window API page and its resizable and resizeHandles member text.",
+      "limitations": "The docs text does not enumerate individual tokens represented by 'all' or establish visual styling."
+    },
+    {
+      "id": "window-followup-003",
+      "source": "Sencha Ext JS API documentation / browser demo",
+      "component": "Ext.window.Window (Classic)",
+      "checked": "2026-12-22",
+      "version": "7.9.0",
+      "docs": "https://docs.sencha.com/extjs/7.9.0/classic/Ext.window.Window.html",
+      "api": null,
+      "code": null,
+      "scenario": "Looked for a runnable live demo tied to this Window page and its resizable configuration.",
+      "finding": "The official Window API page was inspected, but no dedicated runnable Window resize demo was identified in the page content or search results during this pass. The API docs substantiate the config contract; there is no browser-observed resize behavior to report here.",
+      "method": "Inspected the official versioned page text and searched Sencha 7.9.0 docs for a Window resize demo.",
+      "limitations": "This is a bounded search result, not proof that Sencha has no live example elsewhere. Do not represent a docs code snippet or the API page itself as a browser demo."
+    }
+  ]
+}

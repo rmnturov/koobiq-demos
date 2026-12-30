@@ -1,0 +1,37 @@
+{
+  "task": "resize-api",
+  "evidence": [
+    {
+      "id": "resize-api-001",
+      "source": "telerik",
+      "component": "Kendo Angular Window",
+      "checked": "2026-12-22",
+      "version": "27.0.0 (per prior evidence; live docs unversioned)",
+      "docs": ["https://www.telerik.com/kendo-angular-ui/components/dialogs/api/windowcomponent", "https://www.telerik.com/kendo-angular-ui/components/dialogs/window/events"],
+      "api": "WindowComponent: widthChange, heightChange, resizeStart, resizeEnd",
+      "code": null,
+      "scenario": "Controlled application state during user resize",
+      "finding": "The continuous dimension outputs are widthChange and heightChange; resizeStart/resizeEnd are gesture boundary notifications. Thus R01 should distinguish per-update state synchronization from start/end lifecycle events. Public docs say widthChange/heightChange fire as resizing occurs; do not imply resizeEnd is the only commit signal.",
+      "method": "Checked current public API and events pages.",
+      "limitations": "No pinned documentation revision or source types verified in this pass; event ordering beyond this distinction is unspecified.",
+      "contract": {"member": "widthChange; heightChange; resizeStart; resizeEnd", "type": "dimension change outputs and resize lifecycle events", "default": null, "events": "dimension outputs during gesture; start/end at boundaries", "stability": "documented public API", "constraints": "Exact payload types should be confirmed against package declarations."}
+    },
+    {
+      "id": "resize-api-002",
+      "source": "floating-ui",
+      "component": "Floating UI positioning middleware",
+      "checked": "2026-12-22",
+      "version": "current online docs (unpinned)",
+      "docs": ["https://floating-ui.com/docs/size", "https://floating-ui.com/docs/flip", "https://floating-ui.com/docs/shift", "https://floating-ui.com/docs/arrow", "https://floating-ui.com/docs/usefloating"],
+      "api": "@floating-ui/dom size(), flip(), shift(), arrow(); @floating-ui/react useFloating()",
+      "code": null,
+      "scenario": "A floating surface is resized while anchored to a reference element",
+      "finding": "These APIs address anchored placement and available content size, not pointer-driven window resizing. size() exposes availableWidth/availableHeight and an apply callback; flip() changes placement to a fallback; shift() adjusts coordinates to avoid overflow; arrow() returns coordinates for a child arrow. Middleware run during computePosition, and size may cause a reset/recompute. Their positioning can therefore change while resize measurements update, but they do not define a resize gesture, controlled dimensions, or a fixed anchor-edge contract. R04/R08 should treat this as an analogy/integration layer, not a resize API.",
+      "method": "Checked official middleware and React useFloating docs.",
+      "limitations": "Docs are not pinned to a package version; exact exported TS signatures vary by package/version. No implementation type declarations checked.",
+      "contract": {"member": "size / flip / shift / arrow", "type": "middleware functions; size apply receives available dimensions", "default": "middleware optional; useFloating default placement bottom", "events": null, "stability": "documented public API", "constraints": "positioning/fit logic only; no resize lifecycle or controlled size state"}
+    }
+  ],
+  "gaps": ["createResize could not be tied to a public package/API from supplied context; identify package and source URL before asserting its contract.", "Need package declaration/source revision for Kendo payload types and exact controlled binding behavior.", "Need define whether resize gesture preserves opposite edge as anchor or keeps a fixed external reference; Floating UI does not specify that interaction."],
+  "next": ["Resolve createResize package and inspect exported declaration plus event callback types.", "Clarify R04/R08 whether Floating UI is responsible only for post-resize positioning or participates during pointer movement."]
+}

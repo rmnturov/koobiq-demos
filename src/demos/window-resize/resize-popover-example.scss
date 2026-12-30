@@ -1,0 +1,37 @@
+@use '@koobiq/components/core/styles/common/squircle' as corners;
+
+:host {
+  display: block;
+  margin-block-start: var(--kbq-size-l);
+}
+
+.example-viewport {
+  @include corners.kbq-squircle(var(--kbq-size-m));
+  block-size: 360px;
+  border: 1px solid var(--kbq-background-contrast-fade);
+  overscroll-behavior: contain;
+}
+
+.example-content {
+  padding: var(--kbq-size-xl);
+  padding-block-end: 64px;
+}
+
+.anchor {
+  position: relative;
+  margin-block-end: var(--kbq-size-l);
+}
+
+.popover-window {
+  --initial-width: min(304px, 100%);
+  --initial-height: 192px;
+
+  position: absolute;
+  inset-block-start: calc(100% + var(--kbq-size-s));
+  inset-inline-start: 0;
+  z-index: 2;
+}
+
+.popover-content p {
+  margin: 0 0 var(--kbq-size-l);
+}

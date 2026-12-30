@@ -12,6 +12,12 @@ export const DEMOS: readonly DemoEntry[] = [
         loadComponent: () => import('./tree-drag-reorder/tree-drag-reorder.demo').then((m) => m.TreeDragReorderDemo)
     },
     {
+        slug: 'window-resize',
+        title: 'Ресайз окон',
+        description: 'Изменение размера за уголок или любую сторону окна',
+        loadComponent: () => import('./window-resize/window-resize.demo').then((m) => m.WindowResizeDemo)
+    },
+    {
         slug: 'non-modal-window',
         title: 'Немодальное окно',
         description: 'Перетаскивание окон, переключение между ними и работа со страницей',

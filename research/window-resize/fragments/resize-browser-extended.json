@@ -1,0 +1,11 @@
+{
+  "task":"resize-interaction-native",
+  "checked":"2026-12-22",
+  "version":"working tree served by ng serve localhost:4300",
+  "evidence":[
+    {"id":"resize-browser-extended-001","source":"workspace","component":"nonmodal ResizeWindow","checked":"2026-12-22","version":"working tree","docs":null,"api":"left handle resize","code":"src/demos/window-resize/resize-window.ts:47-82","scenario":"Chromium 1200x800; select side mode; drag left edge left 40px and down 25px","finding":"Surface changed x=504,y=292,w=352,h=216 to x=464,y=292,w=392,h=216. Right edge stayed fixed at x=856; height stayed 216 despite +25px vertical pointer travel.","method":"Playwright mouse drag in served app","limitations":"One side tested (left), not top."},
+    {"id":"resize-browser-extended-002","source":"workspace","component":"modal ResizeWindow","checked":"2026-12-22","version":"working tree","docs":null,"api":"corner resize and Escape","code":"src/demos/window-resize/resize-window.ts:47-82,90-92","scenario":"Open modal; corner drag +45,+35; press Escape","finding":"Rect changed from x=424,y=292,w=352,h=216 to x=424,y=292,w=397,h=251. Escape left dialog closed (dialog.open=false).","method":"Playwright in served app","limitations":"Escape was pressed after mouseup; pre-mouseup Escape not tested."},
+    {"id":"resize-browser-extended-003","source":"workspace","component":"popover ResizeWindow","checked":"2026-12-22","version":"working tree","docs":null,"api":"popover anchor and corner resize","code":"src/demos/window-resize/window-resize.demo.html:34-44; resize-window.ts:47-82","scenario":"Open popover; corner drag +50,+25; request scrollTo(0,200)","finding":"Rect changed from x=346.406,y=341,w=320,h=184 to x=346.406,y=341,w=370,h=209. After scroll request, rect remained same and scrollY=0, so no page scrolling occurred; anchor persistence under actual scroll remains unverified.","method":"Playwright in served app","limitations":"Page had no scroll range at this viewport/state; this does not demonstrate anchor behavior during scrolling."}
+  ],
+  "gaps":["Top edge not separately exercised.","Actual page scrolling with open popover was unavailable (scrollY remained 0).","Escape during active pointer capture was not tested."]
+}

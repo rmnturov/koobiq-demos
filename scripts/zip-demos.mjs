@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { zipSync } from 'fflate';
 
 const sharedSources = {
+    'window-resize': [join('non-modal-window', 'window-bounds.ts')],
     'list-drilldown': [
         join('drilldown-menu', 'menu', 'drilldown-menu-transition.ts'),
         join('grid-auto-refresh', 'incident-model.ts')
