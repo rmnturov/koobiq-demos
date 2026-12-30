@@ -47,6 +47,8 @@
 
 .surface.positioned {
   position: absolute;
+  max-width: none;
+  max-height: none;
 }
 
 .surface:has(.window-transform:focus-visible) {
