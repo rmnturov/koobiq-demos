@@ -56,7 +56,7 @@ export function resizeRange(
   axis: 'width' | 'height',
   direction: Direction,
   constraints: ResizeConstraints,
-  preserveOutside = true,
+  preserveStart = true,
 ): { min: number; max: number } {
   const horizontal = axis === 'width';
   const position = horizontal ? 'left' : 'top';
@@ -76,9 +76,11 @@ export function resizeRange(
       : far - startEdge;
   const maxSize = horizontal ? constraints.maxWidth : constraints.maxHeight;
   const minSize = horizontal ? constraints.minWidth : constraints.minHeight;
-  // A scrolling anchor may already be partly outside. Preserve its current size on pickup.
-  const space = preserveOutside ? Math.max(size, available) : available;
-  return wholePixelRange(minSize, Math.min(space, maxSize ?? Infinity));
+  // After scrolling, a popup can extend past the viewport or still be smaller than its minimum.
+  // Allow it to grow from the displayed size without letting it shrink further.
+  const min = preserveStart ? Math.min(size, minSize) : minSize;
+  const space = preserveStart ? Math.max(size, available) : available;
+  return wholePixelRange(min, Math.min(space, maxSize ?? Infinity));
 }
 
 export function resizeFrom(

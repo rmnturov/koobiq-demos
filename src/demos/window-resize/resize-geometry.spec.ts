@@ -172,6 +172,18 @@ describe('resizeFrom', () => {
     expect(resizeFrom(partiallyVisible, 'left', 0, 0, constraints)).toEqual(partiallyVisible);
   });
 
+  it('lets a previously constrained window grow from its actual size without shrinking further', () => {
+    const small = { ...start, width: 180, height: 100 };
+    expect(resizeFrom(small, 'bottom', 0, -1, constraints)).toEqual(small);
+    expect(resizeFrom(small, 'bottom', 0, 1, constraints)).toEqual({ ...small, height: 101 });
+    expect(resizeFrom(small, 'left', -1, 0, constraints)).toEqual({
+      ...small,
+      left: 99,
+      width: 181,
+    });
+    expect(resizeFrom(small, 'left', 1, 0, constraints)).toEqual(small);
+  });
+
   it('snaps only changed dimensions and keeps the opposite edge fixed', () => {
     const offGrid = { ...start, height: 237 };
     expect(resizeFrom(offGrid, 'bottom-left', -33, 0, constraints, 8)).toEqual({

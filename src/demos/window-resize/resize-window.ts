@@ -87,10 +87,13 @@ type SizeEditor = {
   layout: LayoutSnapshot;
 };
 
+type LayoutFit = { limits: ResizeLimits; viewport: number };
+
 type LayoutSnapshot = {
   rect: ResizeRect | null;
   anchorWidth: number | null;
   anchorHeight: number | null;
+  lastFit?: LayoutFit;
 };
 
 const labels: Record<ResizeHandle, string> = {
@@ -228,7 +231,7 @@ export class ResizeWindow {
   private lastPointerTarget?: HTMLElement;
   private lastHandle?: ResizeHandle;
   private cursorCleanup?: () => void;
-  private lastFit?: { limits: ResizeLimits; viewport: number };
+  private lastFit?: LayoutFit;
   private moveBounds?: ResizeRect;
   private expansion?: Animation;
 
@@ -499,10 +502,13 @@ export class ResizeWindow {
       rect: this.rect(),
       anchorWidth: this.anchorWidth(),
       anchorHeight: this.anchorHeight(),
+      lastFit: this.lastFit,
     };
   }
 
   private restore(layout: LayoutSnapshot): void {
+    // Refit only if the viewport or limits changed since this layout was captured.
+    this.lastFit = layout.lastFit;
     this.rect.set(layout.rect);
     this.anchorHeight.set(layout.anchorHeight);
     this.anchorWidth.set(layout.anchorWidth);
@@ -672,11 +678,12 @@ export class ResizeWindow {
     if (gesture.target.hasPointerCapture(gesture.pointerId))
       gesture.target.releasePointerCapture(gesture.pointerId);
 
-    if (!this.suppressClick) return;
     if (!commit) {
+      this.suppressClick = true;
       this.restore(gesture.layout);
       return;
     }
+    if (!this.suppressClick) return;
     const { rect: next } = this.resizeFromPointer(gesture, gesture.lastX, gesture.lastY);
     if (sameRect(gesture.start, next)) this.restore(gesture.layout);
     else this.commit(next, gesture.start, gesture.handle);
@@ -822,6 +829,7 @@ export class ResizeWindow {
       axis,
       axis === 'width' ? editor.x : editor.y,
       this.constraints({ ...options, limits }),
+      this.kind() === 'popover',
     );
   }
 
@@ -861,7 +869,6 @@ export class ResizeWindow {
 
   protected resetEditor(): void {
     this.editorSettingsActions()?.reset();
-    this.lastFit = undefined;
     this.restore({ rect: null, anchorHeight: null, anchorWidth: null });
     this.lastHandle = undefined;
     this.finishEditor('apply');
@@ -879,10 +886,7 @@ export class ResizeWindow {
   ): void {
     const editor = this.editor();
     if (!editor) return;
-    if (restore) {
-      this.lastFit = undefined;
-      this.restore(editor.layout);
-    }
+    if (restore) this.restore(editor.layout);
     this.editor.set(null);
     this.editorClosed.emit(result);
     const target = focusOverride ?? editor.trigger;
