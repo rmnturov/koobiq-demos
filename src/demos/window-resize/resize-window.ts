@@ -420,9 +420,13 @@ export class ResizeWindow {
       if (!sameRect(current, next)) this.setRect(next, current);
       return;
     }
-    const [x, y] = directionFor(this.lastHandle ?? this.corner(), 'both');
     // Keep an anchored popup's position relative to its trigger, even when it scrolls out of view.
     const anchored = this.kind() === 'popover';
+    const [lastX, lastY] = directionFor(this.lastHandle ?? this.corner(), 'both');
+    const [placementX, placementY] =
+      anchored && this.keepAnchor() ? directionFor(this.popoverSide(), 'both') : [0, 0];
+    const x = placementX || lastX;
+    const y = placementY || lastY;
     const nearX = x < 0 ? current.left + current.width : current.left;
     const nearY = y < 0 ? current.top + current.height : current.top;
     const horizontalSpace =
