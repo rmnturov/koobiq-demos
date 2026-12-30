@@ -872,7 +872,11 @@ export class ResizeWindow {
     const target = focusOverride ?? editor.trigger;
     afterNextRender(
       () => {
-        (target.isConnected ? target : this.sizeButton()?.nativeElement)?.focus({
+        const focusTarget =
+          target.isConnected && target.getAttribute('aria-hidden') !== 'true'
+            ? target
+            : (this.sizeButton() ?? this.closeButton())?.nativeElement;
+        focusTarget?.focus({
           preventScroll: true,
         });
       },

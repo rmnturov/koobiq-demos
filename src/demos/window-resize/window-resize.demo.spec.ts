@@ -65,4 +65,25 @@ describe('window resize demo focus', () => {
     expect(popover.querySelector('input, kbq-select')).toBeNull();
     expect(document.activeElement).toBe(gear);
   });
+
+  it('returns focus to the size button when an edge opened the editor', async () => {
+    const fixture = TestBed.createComponent(WindowResizeDemo);
+    const root: HTMLElement = fixture.nativeElement;
+    await fixture.whenStable();
+
+    root.querySelector<HTMLButtonElement>('.launchers > button')!.click();
+    await fixture.whenStable();
+
+    const window = root.querySelector('app-resize-window.nonmodal-window')!;
+    window.querySelector<HTMLButtonElement>('.handle--right')!.click();
+    await fixture.whenStable();
+
+    const cancel = Array.from(
+      window.querySelectorAll<HTMLButtonElement>('.size-editor button'),
+    ).find((button) => button.textContent.trim() === 'Отмена')!;
+    cancel.click();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(window.querySelector('button[aria-label="Размер"]'));
+  });
 });
