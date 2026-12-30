@@ -58,18 +58,6 @@ export class ResizeWindowExample {
     () => !!this.config().highlightToggle && this.highlight(),
   );
   protected readonly window = viewChild(ResizeWindow);
-  protected readonly matchesSnapPoint = computed(() => {
-    const window = this.window();
-    const size = window?.dimensions();
-    const { gridStep, snapPoints } = this.options();
-    if (!window?.isResizing() || !size || gridStep) return false;
-
-    return (
-      snapPoints.widths.includes(size.width) ||
-      snapPoints.heights.includes(size.height) ||
-      snapPoints.sizes.some(({ width, height }) => size.width === width && size.height === height)
-    );
-  });
   private readonly resetButton = viewChild.required('resetButton', {
     read: ElementRef<HTMLButtonElement>,
   });

@@ -36,6 +36,7 @@ import {
   resizeLargeStep,
   resizeRange,
   resizeStep,
+  resolveResize,
   type Direction,
   type ResizeAlignment,
   type ResizeAxes,
@@ -190,7 +191,8 @@ export class ResizeWindow {
   protected readonly modalAutoHeight = signal<number | null>(null);
   protected readonly viewportChanged = signal(0);
   protected readonly gesture = signal<Gesture | null>(null);
-  readonly isResizing = computed(() => this.gesture() !== null);
+  private readonly snapActive = signal(false);
+  readonly snapped = this.snapActive.asReadonly();
   protected readonly effective = computed(() => this.gesture()?.options ?? this.options());
   protected readonly editor = signal<SizeEditor | null>(null);
   protected readonly announcement = signal('');
@@ -577,7 +579,8 @@ export class ResizeWindow {
     const dy = event.clientY - gesture.originY;
     if (!dx && !dy && !this.suppressClick) return;
     this.suppressClick = true;
-    const next = this.resizeFromPointer(gesture, event.clientX, event.clientY);
+    const { rect: next, snapped } = this.resizeFromPointer(gesture, event.clientX, event.clientY);
+    this.snapActive.set(snapped);
     this.setRect(next, gesture.start);
     const cursor = cursorFor(next, gesture.handle, gesture.constraints);
     gesture.lastX = event.clientX;
@@ -652,6 +655,7 @@ export class ResizeWindow {
     const gesture = this.gesture();
     if (!gesture) return;
     this.gesture.set(null);
+    this.snapActive.set(false);
     this.cursorCleanup?.();
     this.cursorCleanup = undefined;
     if (gesture.target.hasPointerCapture(gesture.pointerId))
@@ -662,15 +666,15 @@ export class ResizeWindow {
       this.restore(gesture.layout);
       return;
     }
-    const next = this.resizeFromPointer(gesture, gesture.lastX, gesture.lastY);
+    const { rect: next } = this.resizeFromPointer(gesture, gesture.lastX, gesture.lastY);
     if (sameRect(gesture.start, next)) this.restore(gesture.layout);
     else this.commit(next, gesture.start, gesture.handle);
   }
 
-  private resizeFromPointer(gesture: Gesture, x: number, y: number): ResizeRect {
+  private resizeFromPointer(gesture: Gesture, x: number, y: number) {
     const { alignment } = gesture.constraints;
     // Both sides of a centered axis move, so the grabbed side follows the pointer.
-    return resizeFrom(
+    return resolveResize(
       gesture.start,
       gesture.handle,
       (x - gesture.originX) * (alignment ? 2 : 1),

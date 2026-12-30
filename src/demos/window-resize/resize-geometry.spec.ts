@@ -5,6 +5,7 @@ import {
   fitAlignedResize,
   keyDelta,
   resizeFrom,
+  resolveResize,
   type ResizeConstraints,
 } from './resize-geometry';
 
@@ -233,6 +234,27 @@ describe('resizeFrom', () => {
       width: 397,
       height: 260,
     });
+  });
+
+  it('uses the unchanged axis to match a preset when dragging a corner', () => {
+    const points = { widths: [], heights: [], sizes: [{ width: 360, height: 240 }] };
+    expect(resolveResize(start, 'bottom-right', 38, 0, constraints, 0, points)).toEqual({
+      rect: { ...start, width: 360 },
+      snapped: true,
+    });
+    expect(resolveResize(start, 'right', 38, 0, constraints, 0, points)).toEqual({
+      rect: { ...start, width: 358 },
+      snapped: false,
+    });
+  });
+
+  it('reports an axis snap only when the gesture changes that axis', () => {
+    const points = { widths: [], heights: [240, 280], sizes: [] };
+    expect(resolveResize(start, 'right', 30, 0, constraints, 0, points).snapped).toBe(false);
+    expect(resolveResize(start, 'bottom', 0, 38, constraints, 0, points).snapped).toBe(true);
+    expect(
+      resolveResize(start, 'bottom', 0, 100, { ...constraints, maxHeight: 280 }, 0, points).snapped,
+    ).toBe(false);
   });
 
   it('points inward at the maximum size and restores both directions away from limits', () => {

@@ -90,10 +90,22 @@ export function resizeFrom(
   gridStep = 0,
   points?: ResizeSnapPoints,
 ): ResizeRect {
+  return resolveResize(start, handle, dx, dy, constraints, gridStep, points).rect;
+}
+
+export function resolveResize(
+  start: ResizeRect,
+  handle: ResizeHandle,
+  dx: number,
+  dy: number,
+  constraints: ResizeConstraints,
+  gridStep = 0,
+  points?: ResizeSnapPoints,
+): { rect: ResizeRect; snapped: boolean } {
   const [x, y] = directionFor(handle, constraints.axes);
   const ratio = constraints.aspectRatio;
   if (ratio) {
-    if (!(x * dx || y * dy)) return start;
+    if (!(x * dx || y * dy)) return { rect: start, snapped: false };
     // Project the pointer movement onto the handle's proportional resize direction.
     const horizontal = x;
     const vertical = y / ratio;
@@ -104,10 +116,13 @@ export function resizeFrom(
     );
     const height = width / ratio;
     return {
-      left: start.left + ((start.width - width) * (1 - x)) / 2,
-      top: start.top + ((start.height - height) * (1 - y)) / 2,
-      width,
-      height,
+      rect: {
+        left: start.left + ((start.width - width) * (1 - x)) / 2,
+        top: start.top + ((start.height - height) * (1 - y)) / 2,
+        width,
+        height,
+      },
+      snapped: false,
     };
   }
   const widthRange = dx && x ? resizeRange(start, 'width', x, constraints) : undefined;
@@ -116,6 +131,7 @@ export function resizeFrom(
   const rawHeight = start.height + y * dy;
   let width = widthRange ? boundedSize(rawWidth, widthRange, gridStep) : start.width;
   let height = heightRange ? boundedSize(rawHeight, heightRange, gridStep) : start.height;
+  let snapped = false;
 
   if (points && !gridStep) {
     const radius = points.radius ?? 12;
@@ -123,11 +139,13 @@ export function resizeFrom(
     if (heightRange) height = snapToAxis(rawHeight, height, heightRange, points.heights, radius);
     let preset;
     let strength = 0;
-    if (widthRange && heightRange) {
+    if (x && y && (dx || dy) && points.sizes.length) {
+      const presetWidthRange = widthRange ?? resizeRange(start, 'width', x, constraints);
+      const presetHeightRange = heightRange ?? resizeRange(start, 'height', y, constraints);
       for (const size of points.sizes) {
         const attraction = Math.min(
-          snapAttraction(rawWidth, size.width, widthRange, radius),
-          snapAttraction(rawHeight, size.height, heightRange, radius),
+          snapAttraction(rawWidth, size.width, presetWidthRange, radius),
+          snapAttraction(rawHeight, size.height, presetHeightRange, radius),
         );
         if (attraction > strength) {
           preset = size;
@@ -139,15 +157,26 @@ export function resizeFrom(
       width = blendSize(width, preset.width, strength);
       height = blendSize(height, preset.height, strength);
     }
+    snapped =
+      (!!widthRange &&
+        points.widths.includes(width) &&
+        snapAttraction(rawWidth, width, widthRange, radius) > 0) ||
+      (!!heightRange &&
+        points.heights.includes(height) &&
+        snapAttraction(rawHeight, height, heightRange, radius) > 0) ||
+      (!!preset && width === preset.width && height === preset.height);
   }
   return {
-    left: start.left + (start.width - width) * (constraints.alignment ? 0.5 : Number(x < 0)),
-    top:
-      start.top +
-      (start.height - height) *
-        (constraints.alignment === 'center' ? 0.5 : Number(y < 0 && !constraints.alignment)),
-    width,
-    height,
+    rect: {
+      left: start.left + (start.width - width) * (constraints.alignment ? 0.5 : Number(x < 0)),
+      top:
+        start.top +
+        (start.height - height) *
+          (constraints.alignment === 'center' ? 0.5 : Number(y < 0 && !constraints.alignment)),
+      width,
+      height,
+    },
+    snapped,
   };
 }
 

@@ -67,9 +67,9 @@
         </kbq-toggle>
       }
       @if (window()?.dimensions(); as size) {
-        <span class="dimensions kbq-text-normal" [class.dimensions--snapped]="matchesSnapPoint()">
+        <span class="dimensions kbq-text-normal" [class.dimensions--snapped]="window()?.snapped()">
           {{ size.width.toFixed(0) }} × {{ size.height.toFixed(0) }} px
-          @if (matchesSnapPoint()) {
+          @if (window()?.snapped()) {
             <span class="snap-status">Точка привязки</span>
           }
         </span>
