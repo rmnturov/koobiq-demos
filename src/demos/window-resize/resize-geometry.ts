@@ -10,6 +10,7 @@ export type ResizeSnapPoints = {
   sizes: readonly Pick<ResizeRect, 'width' | 'height'>[];
   radius?: number;
 };
+export type ResizeResult = { rect: ResizeRect; snapped: ResizeAxes | null };
 export type ResizeLimits = {
   minWidth: number;
   minHeight: number;
@@ -116,8 +117,8 @@ export function resolveResize(
   constraints: ResizeConstraints,
   gridStep = 0,
   points?: ResizeSnapPoints,
-  previousSnap?: ResizeRect,
-): { rect: ResizeRect; snapped: ResizeAxes | null } {
+  previous?: ResizeResult,
+): ResizeResult {
   const [x, y] = directionFor(handle, constraints.axes);
   const ratio = constraints.aspectRatio;
   if (ratio) {
@@ -142,8 +143,19 @@ export function resolveResize(
       snapped: null,
     };
   }
-  const widthRange = dx && x ? resizeRange(start, 'width', x, constraints) : undefined;
-  const heightRange = dy && y ? resizeRange(start, 'height', y, constraints) : undefined;
+  // Returning to the pickup point must not release an axis that's still in range.
+  const heldWidth =
+    previous?.snapped === 'width' || previous?.snapped === 'both' ? previous.rect.width : undefined;
+  const heldHeight =
+    previous?.snapped === 'height' || previous?.snapped === 'both'
+      ? previous.rect.height
+      : undefined;
+  const widthRange =
+    x && (dx || heldWidth !== undefined) ? resizeRange(start, 'width', x, constraints) : undefined;
+  const heightRange =
+    y && (dy || heldHeight !== undefined)
+      ? resizeRange(start, 'height', y, constraints)
+      : undefined;
   const rawWidth = start.width + x * dx;
   const rawHeight = start.height + y * dy;
   let width = widthRange ? boundedSize(rawWidth, widthRange, gridStep) : start.width;
@@ -153,10 +165,9 @@ export function resolveResize(
   if (points && !gridStep) {
     const radius = points.radius ?? 12;
     const snapWidth =
-      widthRange && nearestPoint(rawWidth, widthRange, points.widths, radius, previousSnap?.width);
+      widthRange && nearestPoint(rawWidth, widthRange, points.widths, radius, heldWidth);
     const snapHeight =
-      heightRange &&
-      nearestPoint(rawHeight, heightRange, points.heights, radius, previousSnap?.height);
+      heightRange && nearestPoint(rawHeight, heightRange, points.heights, radius, heldHeight);
     if (snapWidth !== undefined) {
       width = snapWidth;
       snapped = 'width';
@@ -165,18 +176,16 @@ export function resolveResize(
       height = snapHeight;
       snapped = snapped ? 'both' : 'height';
     }
-    if (x && y && (dx || dy) && points.sizes.length) {
+    if (x && y && (dx || dy || previous?.snapped === 'both') && points.sizes.length) {
       const w = widthRange ?? resizeRange(start, 'width', x, constraints);
       const h = heightRange ?? resizeRange(start, 'height', y, constraints);
       let nearest = Infinity;
       for (const size of points.sizes) {
-        if (size.width < w.min || size.width > w.max || size.height < h.min || size.height > h.max)
-          continue;
         const distance = Math.max(
-          Math.abs(rawWidth - size.width),
-          Math.abs(rawHeight - size.height),
+          snapDistance(rawWidth, size.width, w),
+          snapDistance(rawHeight, size.height, h),
         );
-        const held = previousSnap?.width === size.width && previousSnap.height === size.height;
+        const held = heldWidth === size.width && heldHeight === size.height;
         if (distance <= snapRadius(radius, held) && distance < nearest) {
           nearest = distance;
           width = size.width;
@@ -235,6 +244,17 @@ function proportionalWidthRange(
   );
 }
 
+// A nearby snap point must never prevent reaching a size limit.
+function snapDistance(
+  raw: number,
+  point: number,
+  { min, max }: { min: number; max: number },
+): number {
+  if (point < min || point > max) return Infinity;
+  if ((raw <= min && point !== min) || (raw >= max && point !== max)) return Infinity;
+  return Math.abs(raw - point);
+}
+
 // Release farther from the target so small pointer movements don't toggle the snap.
 function snapRadius(radius: number, held: boolean): number {
   return held ? radius * 1.5 : radius;
@@ -242,15 +262,14 @@ function snapRadius(radius: number, held: boolean): number {
 
 function nearestPoint(
   raw: number,
-  { min, max }: { min: number; max: number },
+  range: { min: number; max: number },
   points: readonly number[],
   radius: number,
   held?: number,
 ): number | undefined {
   let nearest: number | undefined;
   for (const point of points) {
-    if (point < min || point > max) continue;
-    const distance = Math.abs(raw - point);
+    const distance = snapDistance(raw, point, range);
     if (
       distance <= snapRadius(radius, point === held) &&
       (nearest === undefined || distance < Math.abs(raw - nearest))

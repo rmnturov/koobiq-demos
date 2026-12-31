@@ -25,7 +25,6 @@
   [style.left.px]="rect()?.left"
   [style.top.px]="rect()?.top"
   (keydown.escape)="closeFromEscape($event)"
-  (pointerdown)="interruptExpansion()"
 >
   <div class="frame">
     <header #header [kbqOverflowShadowTop]="overflowShadow()">

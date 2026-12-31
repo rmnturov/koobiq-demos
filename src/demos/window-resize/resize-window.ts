@@ -46,6 +46,7 @@ import {
   type ResizeHandle,
   type ResizeLimits,
   type ResizeRect,
+  type ResizeResult,
   type ResizeSide,
   type ResizeSnapPoints,
   type ResizeZones,
@@ -53,6 +54,7 @@ import {
 
 export type ResizeOptions = {
   zones: ResizeZones;
+  diagonalHandles?: boolean;
   axes: ResizeAxes;
   limits: ResizeLimits;
   gridStep: number;
@@ -61,6 +63,8 @@ export type ResizeOptions = {
 };
 
 export const defaultCornerVisibility = 'hover-or-focus';
+
+type Expansion = { before: ResizeRect; targets: Set<ResizeHandle | ResizeAxes> };
 
 type Gesture = {
   pointerId: number;
@@ -71,6 +75,7 @@ type Gesture = {
   originY: number;
   lastX: number;
   lastY: number;
+  previous?: ResizeResult;
   constraints: ResizeConstraints;
   options: ResizeOptions;
   handles: ResizeHandle[];
@@ -235,7 +240,7 @@ export class ResizeWindow {
   private lastFit?: LayoutFit;
   private moveBounds?: ResizeRect;
   private expansion?: Animation;
-  private expanded?: { key: ResizeHandle | ResizeAxes; before: ResizeRect };
+  private expanded?: Expansion;
   private pickupX = 0;
   private moveSize?: ResizeRect;
 
@@ -259,7 +264,7 @@ export class ResizeWindow {
     const available: readonly ResizeHandle[] =
       zones === 'corner'
         ? [corner]
-        : zones === 'sides'
+        : zones === 'sides' && this.effective().diagonalHandles === false
           ? sides
           : [...sides, ...corners.filter((handle) => handle !== corner), corner];
     return available.filter(
@@ -339,6 +344,7 @@ export class ResizeWindow {
   }
 
   protected recordPickup(event: PointerEvent): void {
+    this.cancelExpansion();
     this.pickupX = event.clientX - this.surface().nativeElement.getBoundingClientRect().left;
   }
 
@@ -436,12 +442,8 @@ export class ResizeWindow {
     }
     const constraints = this.constraints();
     const { bounds } = constraints;
-    if (
-      this.expanded?.key === 'both' ||
-      this.expanded?.key === 'width' ||
-      this.expanded?.key === 'height'
-    ) {
-      const next = expandToBounds(fitToBounds(current, bounds), this.expanded.key, bounds);
+    if (this.expanded) {
+      const next = this.expandedRect(this.expanded, bounds);
       if (!sameRect(current, next)) this.setRect(next, current);
       return;
     }
@@ -654,12 +656,15 @@ export class ResizeWindow {
         ? {
             ...constraints,
             aspectRatio: constraints.aspectRatio ?? start.width / start.height,
-            alignment: altKey && handle.includes('-') ? 'center' : constraints.alignment,
+            alignment:
+              altKey && handle.includes('-') && !constraints.fixedSide && !constraints.alignment
+                ? 'center'
+                : constraints.alignment,
           }
         : constraints;
     const { alignment } = effective;
     // Both sides of a centered axis move, so the grabbed side follows the pointer.
-    const { rect: next, snapped } = resolveResize(
+    gesture.previous = resolveResize(
       start,
       handle,
       (lastX - originX) * (alignment ? 2 : 1),
@@ -667,8 +672,9 @@ export class ResizeWindow {
       effective,
       options.gridStep,
       options.snapPoints,
-      this.snapped() ? (this.rect() ?? undefined) : undefined,
+      gesture.previous,
     );
+    const { rect: next, snapped } = gesture.previous;
     this.snapActive.set(snapped);
     this.setRect(next, start);
     const cursor = cursorFor(next, handle, effective);
@@ -695,38 +701,40 @@ export class ResizeWindow {
     else this.toggleExpansion(handle === 'left' || handle === 'right' ? 'width' : 'height');
   }
 
+  private expandedRect({ before, targets }: Expansion, bounds: ResizeRect): ResizeRect {
+    let rect = fitToBounds(before, bounds);
+    for (const target of targets) rect = expandToBounds(rect, target, bounds);
+    return rect;
+  }
+
   private toggleExpansion(key: ResizeHandle | ResizeAxes): void {
     const start = this.readRect();
     const { bounds } = this.constraints();
-    const previous = this.expanded;
-    let next: ResizeRect;
-    if (previous?.key === key) {
-      next = fitToBounds(previous.before, bounds);
-      this.expanded = undefined;
-    } else if (key === 'width' || key === 'height') {
-      // The two axes toggle independently, in either order.
-      const other = key === 'width' ? 'height' : 'width';
-      if (previous?.key === 'both') {
-        next = expandToBounds(fitToBounds(previous.before, bounds), other, bounds);
-        this.expanded = { key: other, before: previous.before };
-      } else {
-        next = expandToBounds(start, key, bounds);
-        this.expanded =
-          previous?.key === other
-            ? { key: 'both', before: previous.before }
-            : { key, before: start };
-      }
+    // Replay the active expansions from a single compact rectangle, in any order.
+    const before = this.expanded?.before ?? start;
+    const targets = new Set(this.expanded?.targets);
+    if (key === 'both' && targets.has('width') && targets.has('height')) {
+      targets.delete('width');
+      targets.delete('height');
+    } else if ((key === 'width' || key === 'height') && targets.has('both')) {
+      targets.delete('both');
+      targets.add(key === 'width' ? 'height' : 'width');
+    } else if (targets.has(key)) {
+      targets.delete(key);
     } else {
-      next = expandToBounds(start, key, bounds);
-      if (sameRect(start, next)) return;
-      this.expanded = { key, before: start };
+      // A click on a side already covered by an expanded corner must not pin it.
+      if (sameRect(start, expandToBounds(start, key, bounds))) return;
+      targets.add(key);
     }
+    const next = this.expandedRect({ before, targets }, bounds);
+    this.expanded = targets.size ? { before, targets } : undefined;
+    if (sameRect(start, next)) return;
     this.setRect(next, start);
     this.announce(next);
     this.animateExpansion(start, next);
   }
 
-  protected interruptExpansion(): void {
+  private interruptExpansion(): void {
     if (!this.expansion) return;
     const current = this.readRect();
     this.setRect(current, current);
@@ -824,7 +832,7 @@ export class ResizeWindow {
     if (canMove && direction && !event.altKey) {
       event.preventDefault();
       const [x, y] = direction;
-      if (this.expanded?.key === 'both') return;
+      if (this.expanded?.targets.has('both')) return;
       this.expanded = undefined;
       const step = event.shiftKey ? resizeLargeStep : resizeStep;
       const start = this.readRect();
@@ -863,7 +871,7 @@ export class ResizeWindow {
     this.setRect(next, start);
     this.expanded =
       this.maximizeOnDoubleClick() && sameRect(next, this.constraints().bounds)
-        ? { key: 'both', before: start }
+        ? { targets: new Set(['both']), before: start }
         : undefined;
     this.lastHandle = handle;
     this.announce(next);

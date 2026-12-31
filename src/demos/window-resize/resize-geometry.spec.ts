@@ -7,6 +7,7 @@ import {
   resizeFrom,
   resolveResize,
   type ResizeConstraints,
+  type ResizeResult,
 } from './resize-geometry';
 
 const start = { left: 100, top: 100, width: 320, height: 240 };
@@ -262,7 +263,7 @@ describe('resizeFrom', () => {
 
   it('catches the nearest width, holds it past the entry threshold and releases it', () => {
     const points = { widths: [380, 360], heights: [], sizes: [], radius: 16 };
-    const drag = (dx: number, previous?: typeof start) =>
+    const drag = (dx: number, previous?: ResizeResult) =>
       resolveResize(start, 'bottom-left', -dx, 20, constraints, 0, points, previous);
     expect(drag(23).snapped).toBeNull();
     const caught = drag(24);
@@ -270,9 +271,45 @@ describe('resizeFrom', () => {
       rect: { ...start, left: 60, width: 360, height: 260 },
       snapped: 'width',
     });
-    expect(drag(16, caught.rect)).toEqual(caught);
-    expect(drag(15, caught.rect).snapped).toBeNull();
+    expect(drag(16, caught)).toEqual(caught);
+    expect(drag(15, caught).snapped).toBeNull();
     expect(drag(48).rect.width).toBe(360);
+  });
+
+  it('keeps only the snapped axis when the pointer returns to the pickup point', () => {
+    const initial = { ...start, width: 380 };
+    const points = { widths: [400], heights: [240], sizes: [], radius: 16 };
+    const caught = resolveResize(initial, 'bottom-right', 4, 0, constraints, 0, points);
+    expect(caught).toEqual({ rect: { ...initial, width: 400 }, snapped: 'width' });
+    expect(resolveResize(initial, 'bottom-right', 0, 0, constraints, 0, points, caught)).toEqual(
+      caught,
+    );
+    expect(
+      resolveResize(initial, 'bottom-right', -5, 0, constraints, 0, points, caught).snapped,
+    ).toBeNull();
+  });
+
+  it('keeps a size preset at zero delta but releases it at the resize limit', () => {
+    const points = { widths: [], heights: [], sizes: [{ width: 330, height: 250 }] };
+    const limits = { ...constraints, maxWidth: 331 };
+    const caught = resolveResize(start, 'bottom-right', 5, 5, limits, 0, points);
+    expect(caught.snapped).toBe('both');
+    expect(resolveResize(start, 'bottom-right', 0, 0, limits, 0, points, caught)).toEqual(caught);
+    expect(resolveResize(start, 'bottom-right', 11, 5, limits, 0, points, caught)).toEqual({
+      rect: { ...start, width: 331, height: 245 },
+      snapped: null,
+    });
+  });
+
+  it('reaches either limit even with a nearby active snap point', () => {
+    const points = { widths: [400], heights: [164], sizes: [] };
+    const limits = { ...constraints, maxWidth: 401 };
+    const caught = resolveResize(start, 'bottom-right', 80, -76, limits, 0, points);
+    expect(caught.snapped).toBe('both');
+    expect(resolveResize(start, 'bottom-right', 81, -80, limits, 0, points, caught)).toEqual({
+      rect: { ...start, width: 401, height: 160 },
+      snapped: null,
+    });
   });
 
   it('attracts to a preset when both dimensions are close', () => {

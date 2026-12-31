@@ -134,6 +134,95 @@ describe('nonmodal resize gestures', () => {
     expect(rect()).toEqual(original);
   });
 
+  it('restores independent edge expansions in either order', async () => {
+    const { doubleClick, rect } = await openWindow();
+    const original = rect()!;
+    for (const [first, second] of [
+      ['bottom', 'right'],
+      ['right', 'bottom'],
+    ]) {
+      await doubleClick('.handle--right');
+      await doubleClick('.handle--bottom');
+      expect(rect()).toEqual({ ...original, width: 700, height: 480 });
+      await doubleClick('.handle--' + first);
+      expect(rect()).toEqual(
+        first === 'bottom' ? { ...original, width: 700 } : { ...original, height: 480 },
+      );
+      await doubleClick('.handle--' + second);
+      expect(rect()).toEqual(original);
+    }
+  });
+
+  it('ignores a redundant edge expansion when restoring a corner', async () => {
+    const { doubleClick, rect } = await openWindow();
+    const original = rect();
+    await doubleClick('.handle--bottom-right');
+    await doubleClick('.handle--right');
+    await doubleClick('.handle--bottom-right');
+    expect(rect()).toEqual(original);
+  });
+
+  it('keeps maximizing when the user presses the window body', async () => {
+    const { doubleClick, surface, rect } = await openWindow();
+    const cancel = vi.fn();
+    surface.style.setProperty('--resize-expand-duration', '200ms');
+    Object.defineProperty(surface, 'animate', {
+      value: vi.fn(() => ({ cancel, finished: new Promise(() => {}) })),
+    });
+    vi.stubGlobal('matchMedia', () => new EventTarget());
+    try {
+      await doubleClick('.window-move-area');
+      expect(surface.animate).toHaveBeenCalledOnce();
+      surface
+        .querySelector('.body-scroll')!
+        .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      expect(cancel).not.toHaveBeenCalled();
+      expect(rect()).toEqual({ left: -100, top: -120, width: 800, height: 600 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps diagonal hit areas without a visible grip in the playground sides mode', async () => {
+    const { fixture, surface } = await openWindow();
+    fixture.componentRef.setInput('options', {
+      ...fixture.componentInstance.options(),
+      zones: 'sides',
+    });
+    await fixture.whenStable();
+    expect(surface.querySelectorAll('.handle--diagonal')).toHaveLength(4);
+    expect(surface.querySelector('.corner-art')).toBeNull();
+  });
+
+  it.each(['popover', 'modal'])(
+    'preserves the fixed top of a %s during Alt+Shift resizing',
+    async (kind) => {
+      const { fixture, surface, rect } = await openWindow();
+      fixture.componentRef.setInput('kind', kind);
+      if (kind === 'modal') fixture.componentRef.setInput('resizeAlignment', 'top-center');
+      await fixture.whenStable();
+      const corner = surface.querySelector<HTMLButtonElement>('.handle--bottom-right')!;
+      corner.setPointerCapture = vi.fn();
+      corner.hasPointerCapture = () => false;
+      const pointer = {
+        pointerId: 1,
+        isPrimary: true,
+        bubbles: true,
+        shiftKey: true,
+        altKey: true,
+      };
+      corner.dispatchEvent(new PointerEvent('pointerdown', pointer));
+      corner.dispatchEvent(
+        new PointerEvent('pointermove', { ...pointer, clientX: 20, clientY: 15 }),
+      );
+      corner.dispatchEvent(new PointerEvent('pointerup', pointer));
+      expect(rect()!.width).toBeGreaterThan(320);
+      expect(rect()!.top).toBe(0);
+      expect(rect()!.width / rect()!.height).toBeCloseTo(4 / 3);
+      if (kind === 'modal') expect(rect()!.left + rect()!.width / 2).toBe(160);
+    },
+  );
+
   it('restores a custom rectangle after maximizing and toggles the two axes independently with Alt', async () => {
     const { doubleClick, rect } = await openWindow();
     const original = rect()!;
