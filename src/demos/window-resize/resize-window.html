@@ -13,6 +13,7 @@
   [class.editing]="editor()"
   [class.positioned]="rect()"
   [class.dragging]="gesture()"
+  [attr.data-snap]="snapped()"
   [class.auto-height]="kind() === 'modal' && !rect()"
   [class.compact]="compact()"
   [attr.data-corner-visibility]="effective().cornerVisibility"
@@ -24,14 +25,9 @@
   [style.left.px]="rect()?.left"
   [style.top.px]="rect()?.top"
   (keydown.escape)="closeFromEscape($event)"
-  (pointerdown)="interruptExpansion()"
 >
   <div class="frame">
-    <header
-      #header
-      [class.truncated-title]="truncateTitle()"
-      [kbqOverflowShadowTop]="overflowShadow()"
-    >
+    <header #header [kbqOverflowShadowTop]="overflowShadow()">
       @if (!frameless()) {
         <div class="window-title">
           <h2 #heading class="kbq-title" [attr.title]="titleClipped() ? title() : null">
@@ -73,7 +69,13 @@
         }
       </div>
       @if (movable() && !frameless()) {
-        <span cdkDragHandle class="window-move-area" aria-hidden="true"></span>
+        <span
+          cdkDragHandle
+          class="window-move-area"
+          aria-hidden="true"
+          (pointerdown)="recordPickup($event)"
+          (dblclick)="toggleMaximize($event)"
+        ></span>
       }
     </header>
 

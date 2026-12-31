@@ -23,9 +23,10 @@ export type ResizeExampleConfig = {
   imageAspectRatio?: number;
   roundedGrip?: 'dark' | 'light';
   expandOnDoubleClick?: boolean;
+  maximizeOnDoubleClick?: boolean;
   boundsInset?: number;
   windowTitle?: string;
-  truncateTitle?: boolean;
+  horizontalOverflow?: boolean;
 };
 
 const baseOptions: ResizeOptions = {

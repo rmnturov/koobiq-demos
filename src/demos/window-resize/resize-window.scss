@@ -2,7 +2,7 @@
 @use '@koobiq/components/core/styles/common/squircle' as *;
 
 :host {
-  --resize-expand-duration: var(--kbq-duration-s, 100ms);
+  --resize-expand-duration: var(--kbq-duration-xl, 200ms);
   --resize-expand-easing: var(--kbq-easing-normal, cubic-bezier(0.2, 0, 0.38, 0.9));
   --initial-width: min(352px, calc(100vw - 32px));
   --initial-height: min(216px, calc(100dvh - 32px));
@@ -141,29 +141,20 @@ header {
   flex: none;
   align-items: flex-start;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: var(--kbq-size-xs);
   padding: var(--kbq-size-l) var(--kbq-size-l) var(--kbq-size-s) var(--kbq-size-xxl);
 }
 
-h2 {
-  margin: 0;
-  overflow-wrap: anywhere;
+.window-title {
+  flex: 1;
+  min-inline-size: 0;
 }
 
-header.truncated-title {
-  flex-wrap: nowrap;
-
-  .window-title {
-    flex: 1;
-    min-inline-size: 0;
-  }
-
-  h2 {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+h2 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dimensions {
@@ -173,8 +164,8 @@ header.truncated-title {
 
 .actions {
   display: flex;
+  flex: none;
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--kbq-size-xxs);
 }
 
@@ -513,4 +504,23 @@ header:has(.window-move-area) .actions button::before {
 
 ::ng-deep [data-window-resize-active] * {
   cursor: var(--window-resize-active-cursor) !important;
+}
+
+.surface[data-snap] {
+  @media (prefers-reduced-motion: no-preference) {
+    transition-duration: var(--kbq-duration-s, 100ms);
+    transition-timing-function: var(--kbq-easing-enter);
+
+    &[data-snap='width'] {
+      transition-property: left, width;
+    }
+
+    &[data-snap='height'] {
+      transition-property: top, height;
+    }
+
+    &[data-snap='both'] {
+      transition-property: left, width, top, height;
+    }
+  }
 }
