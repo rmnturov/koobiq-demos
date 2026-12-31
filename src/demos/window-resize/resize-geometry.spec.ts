@@ -20,9 +20,9 @@ const constraints: ResizeConstraints = {
 describe('expanding to window boundaries', () => {
   const bounds = { left: 0, top: 0, width: 800, height: 600 };
 
-  it('moves only the selected edges without a modifier', () => {
-    expect(expandToBounds(start, 'right', bounds, false)).toEqual({ ...start, width: 700 });
-    expect(expandToBounds(start, 'top-left', bounds, false)).toEqual({
+  it('moves only the selected edges', () => {
+    expect(expandToBounds(start, 'right', bounds)).toEqual({ ...start, width: 700 });
+    expect(expandToBounds(start, 'top-left', bounds)).toEqual({
       left: 0,
       top: 0,
       width: 420,
@@ -30,13 +30,13 @@ describe('expanding to window boundaries', () => {
     });
   });
 
-  it('expands both edges of each selected axis with the modifier', () => {
-    expect(expandToBounds(start, 'bottom', bounds, true)).toEqual({
+  it('expands both edges of each selected axis', () => {
+    expect(expandToBounds(start, 'height', bounds)).toEqual({
       ...start,
       top: 0,
       height: 600,
     });
-    expect(expandToBounds(start, 'bottom-right', bounds, true)).toEqual(bounds);
+    expect(expandToBounds(start, 'both', bounds)).toEqual(bounds);
   });
 });
 
@@ -65,6 +65,32 @@ describe('resizeFrom', () => {
     const limited = resizeFrom(initial, 'right', 500, 0, { ...proportional, maxHeight: 260 });
     expect(limited.width).toBe(390);
     expect(cursorFor(limited, 'right', { ...proportional, maxHeight: 260 })).toBe('w-resize');
+  });
+
+  it('keeps the fixed edge or center when resizing proportionally', () => {
+    const proportional = { ...constraints, aspectRatio: 4 / 3 };
+    expect(resizeFrom(start, 'right', 40, 0, { ...proportional, alignment: 'top-center' })).toEqual(
+      {
+        ...start,
+        left: 80,
+        width: 360,
+        height: 270,
+      },
+    );
+    expect(resizeFrom(start, 'right', 40, 0, { ...proportional, fixedSide: 'bottom' })).toEqual({
+      ...start,
+      top: 70,
+      width: 360,
+      height: 270,
+    });
+    expect(
+      resizeFrom(start, 'bottom-left', -40, 30, { ...proportional, alignment: 'center' }),
+    ).toEqual({
+      left: 80,
+      top: 85,
+      width: 360,
+      height: 270,
+    });
   });
 
   it('changes both dimensions at the bottom right corner', () => {
@@ -234,6 +260,21 @@ describe('resizeFrom', () => {
     ).toBe(352);
   });
 
+  it('catches the nearest width, holds it past the entry threshold and releases it', () => {
+    const points = { widths: [380, 360], heights: [], sizes: [], radius: 16 };
+    const drag = (dx: number, previous?: typeof start) =>
+      resolveResize(start, 'bottom-left', -dx, 20, constraints, 0, points, previous);
+    expect(drag(23).snapped).toBeNull();
+    const caught = drag(24);
+    expect(caught).toEqual({
+      rect: { ...start, left: 60, width: 360, height: 260 },
+      snapped: 'width',
+    });
+    expect(drag(16, caught.rect)).toEqual(caught);
+    expect(drag(15, caught.rect).snapped).toBeNull();
+    expect(drag(48).rect.width).toBe(360);
+  });
+
   it('attracts to a preset when both dimensions are close', () => {
     const points = { widths: [], heights: [], sizes: [{ width: 400, height: 300 }] };
     expect(resizeFrom(start, 'bottom-right', 77, 58, constraints, 0, points)).toEqual({
@@ -252,21 +293,21 @@ describe('resizeFrom', () => {
     const points = { widths: [], heights: [], sizes: [{ width: 360, height: 240 }] };
     expect(resolveResize(start, 'bottom-right', 38, 0, constraints, 0, points)).toEqual({
       rect: { ...start, width: 360 },
-      snapped: true,
+      snapped: 'both',
     });
     expect(resolveResize(start, 'right', 38, 0, constraints, 0, points)).toEqual({
       rect: { ...start, width: 358 },
-      snapped: false,
+      snapped: null,
     });
   });
 
   it('reports an axis snap only when the gesture changes that axis', () => {
     const points = { widths: [], heights: [240, 280], sizes: [] };
-    expect(resolveResize(start, 'right', 30, 0, constraints, 0, points).snapped).toBe(false);
-    expect(resolveResize(start, 'bottom', 0, 38, constraints, 0, points).snapped).toBe(true);
+    expect(resolveResize(start, 'right', 30, 0, constraints, 0, points).snapped).toBeNull();
+    expect(resolveResize(start, 'bottom', 0, 38, constraints, 0, points).snapped).toBe('height');
     expect(
       resolveResize(start, 'bottom', 0, 100, { ...constraints, maxHeight: 280 }, 0, points).snapped,
-    ).toBe(false);
+    ).toBeNull();
   });
 
   it('points inward at the maximum size and restores both directions away from limits', () => {

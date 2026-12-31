@@ -21,6 +21,7 @@ export type ResizeConstraints = ResizeLimits & {
   axes: ResizeAxes;
   bounds: ResizeRect;
   alignment?: ResizeAlignment;
+  fixedSide?: ResizeSide;
   aspectRatio?: number;
 };
 export type Direction = -1 | 0 | 1;
@@ -37,18 +38,30 @@ export function directionFor(handle: ResizeHandle, axes: ResizeAxes): [Direction
 
 export function expandToBounds(
   rect: ResizeRect,
-  handle: ResizeHandle,
+  target: ResizeHandle | ResizeAxes,
   bounds: ResizeRect,
-  bothSides: boolean,
 ): ResizeRect {
-  const [x, y] = directionFor(handle, 'both');
-  const left = x < 0 || (bothSides && x !== 0) ? bounds.left : rect.left;
-  const right =
-    x > 0 || (bothSides && x !== 0) ? bounds.left + bounds.width : rect.left + rect.width;
-  const top = y < 0 || (bothSides && y !== 0) ? bounds.top : rect.top;
-  const bottom =
-    y > 0 || (bothSides && y !== 0) ? bounds.top + bounds.height : rect.top + rect.height;
+  if (target === 'both') return bounds;
+  if (target === 'width') return { ...rect, left: bounds.left, width: bounds.width };
+  if (target === 'height') return { ...rect, top: bounds.top, height: bounds.height };
+
+  const [x, y] = directionFor(target, 'both');
+  const left = x < 0 ? bounds.left : rect.left;
+  const right = x > 0 ? bounds.left + bounds.width : rect.left + rect.width;
+  const top = y < 0 ? bounds.top : rect.top;
+  const bottom = y > 0 ? bounds.top + bounds.height : rect.top + rect.height;
   return { left, top, width: right - left, height: bottom - top };
+}
+
+export function fitToBounds(rect: ResizeRect, bounds: ResizeRect): ResizeRect {
+  const width = Math.min(rect.width, bounds.width);
+  const height = Math.min(rect.height, bounds.height);
+  return {
+    left: clamp(rect.left, bounds.left, bounds.left + bounds.width - width),
+    top: clamp(rect.top, bounds.top, bounds.top + bounds.height - height),
+    width,
+    height,
+  };
 }
 
 export function resizeRange(
@@ -103,28 +116,30 @@ export function resolveResize(
   constraints: ResizeConstraints,
   gridStep = 0,
   points?: ResizeSnapPoints,
-): { rect: ResizeRect; snapped: boolean } {
+  previousSnap?: ResizeRect,
+): { rect: ResizeRect; snapped: ResizeAxes | null } {
   const [x, y] = directionFor(handle, constraints.axes);
   const ratio = constraints.aspectRatio;
   if (ratio) {
-    if (!(x * dx || y * dy)) return { rect: start, snapped: false };
+    if (!(x * dx || y * dy)) return { rect: start, snapped: null };
     // Project the pointer movement onto the handle's proportional resize direction.
     const horizontal = x;
     const vertical = y / ratio;
     const widthDelta = (dx * horizontal + dy * vertical) / (horizontal ** 2 + vertical ** 2);
+    const [anchorX, anchorY] = proportionalDirection(x, y, constraints);
     const width = boundedSize(
       start.width + widthDelta,
-      proportionalWidthRange(start, x, y, constraints, ratio),
+      proportionalWidthRange(start, anchorX, anchorY, constraints, ratio),
     );
     const height = width / ratio;
     return {
       rect: {
-        left: start.left + ((start.width - width) * (1 - x)) / 2,
-        top: start.top + ((start.height - height) * (1 - y)) / 2,
+        left: start.left + ((start.width - width) * (1 - anchorX)) / 2,
+        top: start.top + ((start.height - height) * (1 - anchorY)) / 2,
         width,
         height,
       },
-      snapped: false,
+      snapped: null,
     };
   }
   const widthRange = dx && x ? resizeRange(start, 'width', x, constraints) : undefined;
@@ -133,40 +148,43 @@ export function resolveResize(
   const rawHeight = start.height + y * dy;
   let width = widthRange ? boundedSize(rawWidth, widthRange, gridStep) : start.width;
   let height = heightRange ? boundedSize(rawHeight, heightRange, gridStep) : start.height;
-  let snapped = false;
+  let snapped: ResizeAxes | null = null;
 
   if (points && !gridStep) {
     const radius = points.radius ?? 12;
-    if (widthRange) width = snapToAxis(rawWidth, width, widthRange, points.widths, radius);
-    if (heightRange) height = snapToAxis(rawHeight, height, heightRange, points.heights, radius);
-    let preset;
-    let strength = 0;
+    const snapWidth =
+      widthRange && nearestPoint(rawWidth, widthRange, points.widths, radius, previousSnap?.width);
+    const snapHeight =
+      heightRange &&
+      nearestPoint(rawHeight, heightRange, points.heights, radius, previousSnap?.height);
+    if (snapWidth !== undefined) {
+      width = snapWidth;
+      snapped = 'width';
+    }
+    if (snapHeight !== undefined) {
+      height = snapHeight;
+      snapped = snapped ? 'both' : 'height';
+    }
     if (x && y && (dx || dy) && points.sizes.length) {
-      const presetWidthRange = widthRange ?? resizeRange(start, 'width', x, constraints);
-      const presetHeightRange = heightRange ?? resizeRange(start, 'height', y, constraints);
+      const w = widthRange ?? resizeRange(start, 'width', x, constraints);
+      const h = heightRange ?? resizeRange(start, 'height', y, constraints);
+      let nearest = Infinity;
       for (const size of points.sizes) {
-        const attraction = Math.min(
-          snapAttraction(rawWidth, size.width, presetWidthRange, radius),
-          snapAttraction(rawHeight, size.height, presetHeightRange, radius),
+        if (size.width < w.min || size.width > w.max || size.height < h.min || size.height > h.max)
+          continue;
+        const distance = Math.max(
+          Math.abs(rawWidth - size.width),
+          Math.abs(rawHeight - size.height),
         );
-        if (attraction > strength) {
-          preset = size;
-          strength = attraction;
+        const held = previousSnap?.width === size.width && previousSnap.height === size.height;
+        if (distance <= snapRadius(radius, held) && distance < nearest) {
+          nearest = distance;
+          width = size.width;
+          height = size.height;
+          snapped = 'both';
         }
       }
     }
-    if (preset) {
-      width = blendSize(width, preset.width, strength);
-      height = blendSize(height, preset.height, strength);
-    }
-    snapped =
-      (!!widthRange &&
-        points.widths.includes(width) &&
-        snapAttraction(rawWidth, width, widthRange, radius) > 0) ||
-      (!!heightRange &&
-        points.heights.includes(height) &&
-        snapAttraction(rawHeight, height, heightRange, radius) > 0) ||
-      (!!preset && width === preset.width && height === preset.height);
   }
   return {
     rect: {
@@ -180,6 +198,25 @@ export function resolveResize(
     },
     snapped,
   };
+}
+
+// A side drag normally grows the other axis around its center. Respect fixed popup
+// edges and the modal's alignment even when Shift temporarily locks the ratio.
+function proportionalDirection(
+  x: Direction,
+  y: Direction,
+  { alignment, fixedSide }: ResizeConstraints,
+): [Direction, Direction] {
+  return [
+    alignment ? 0 : fixedSide === 'left' ? 1 : fixedSide === 'right' ? -1 : x,
+    alignment === 'center'
+      ? 0
+      : alignment === 'top-center' || fixedSide === 'top'
+        ? 1
+        : fixedSide === 'bottom'
+          ? -1
+          : y,
+  ];
 }
 
 function proportionalWidthRange(
@@ -198,38 +235,29 @@ function proportionalWidthRange(
   );
 }
 
-function snapAttraction(
-  value: number,
-  point: number,
-  { min, max }: { min: number; max: number },
-  maxRadius: number,
-) {
-  if (point < min || point > max) return 0;
-  const radius = Math.min(maxRadius, point - min || maxRadius, max - point || maxRadius);
-  return clamp((radius - Math.abs(value - point)) / (radius * (2 / 3)), 0, 1);
+// Release farther from the target so small pointer movements don't toggle the snap.
+function snapRadius(radius: number, held: boolean): number {
+  return held ? radius * 1.5 : radius;
 }
 
-function blendSize(size: number, point: number, strength: number): number {
-  return Math.round(size + (point - size) * strength);
-}
-
-function snapToAxis(
+function nearestPoint(
   raw: number,
-  size: number,
-  range: { min: number; max: number },
+  { min, max }: { min: number; max: number },
   points: readonly number[],
   radius: number,
-): number {
-  let target = size;
-  let strength = 0;
+  held?: number,
+): number | undefined {
+  let nearest: number | undefined;
   for (const point of points) {
-    const attraction = snapAttraction(raw, point, range, radius);
-    if (attraction > strength) {
-      target = point;
-      strength = attraction;
-    }
+    if (point < min || point > max) continue;
+    const distance = Math.abs(raw - point);
+    if (
+      distance <= snapRadius(radius, point === held) &&
+      (nearest === undefined || distance < Math.abs(raw - nearest))
+    )
+      nearest = point;
   }
-  return blendSize(size, target, strength);
+  return nearest;
 }
 
 export function fitAlignedResize(
@@ -295,7 +323,7 @@ export function cursorFor(
   const [x, y] = directionFor(handle, constraints.axes);
   const ratio = constraints.aspectRatio;
   const width = ratio
-    ? proportionalWidthRange(rect, x, y, constraints, ratio)
+    ? proportionalWidthRange(rect, ...proportionalDirection(x, y, constraints), constraints, ratio)
     : resizeRange(rect, 'width', x, constraints);
   const height = ratio
     ? { min: width.min / ratio, max: width.max / ratio }

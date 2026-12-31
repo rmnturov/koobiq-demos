@@ -80,3 +80,127 @@ describe('popover resize', () => {
     expect(surface.querySelector('.size-editor')).not.toBeNull();
   });
 });
+
+describe('nonmodal resize gestures', () => {
+  async function openWindow() {
+    const fixture = TestBed.createComponent(ResizeWindow);
+    const host: HTMLElement = fixture.nativeElement;
+    const surface = host.querySelector<HTMLElement>('.surface')!;
+    const bounds = document.createElement('div');
+    bounds.getBoundingClientRect = () => new DOMRect(0, 0, 800, 600);
+    host.getBoundingClientRect = () => new DOMRect(100, 120, 320, 240);
+    surface.getBoundingClientRect = () =>
+      new DOMRect(
+        100 + (parseFloat(surface.style.left) || 0),
+        120 + (parseFloat(surface.style.top) || 0),
+        parseFloat(surface.style.width) || 320,
+        parseFloat(surface.style.height) || 240,
+      );
+    fixture.componentRef.setInput('title', 'Окно');
+    fixture.componentRef.setInput('kind', 'nonmodal');
+    fixture.componentRef.setInput('boundsElement', bounds);
+    fixture.componentRef.setInput('boundsInset', 0);
+    fixture.componentRef.setInput('maximizeOnDoubleClick', true);
+    fixture.componentRef.setInput('expandOnDoubleClick', true);
+    fixture.componentRef.setInput('showSizeEditor', false);
+    fixture.componentRef.setInput('options', {
+      zones: 'both',
+      axes: 'both',
+      limits: { minWidth: 176, minHeight: 128 },
+      gridStep: 0,
+      snapPoints: { widths: [], heights: [], sizes: [] },
+      cornerVisibility: 'always',
+    } satisfies ResizeOptions);
+    await fixture.whenStable();
+    const doubleClick = async (target: string, altKey = false) => {
+      surface
+        .querySelector(target)!
+        .dispatchEvent(new MouseEvent('dblclick', { bubbles: true, altKey }));
+      await fixture.whenStable();
+    };
+    return { fixture, surface, doubleClick, rect: () => fixture.componentInstance.dimensions() };
+  }
+
+  it('moves only the clicked edge without Alt and restores it on repeat', async () => {
+    const { doubleClick, rect } = await openWindow();
+    const original = rect()!;
+    await doubleClick('.handle--right');
+    expect(rect()).toEqual({ ...original, width: 700 });
+    await doubleClick('.handle--right');
+    expect(rect()).toEqual(original);
+    await doubleClick('.handle--top');
+    expect(rect()).toEqual({ ...original, top: -120, height: 360 });
+    await doubleClick('.handle--top');
+    expect(rect()).toEqual(original);
+  });
+
+  it('restores a custom rectangle after maximizing and toggles the two axes independently with Alt', async () => {
+    const { doubleClick, rect } = await openWindow();
+    const original = rect()!;
+    const full = { left: -100, top: -120, width: 800, height: 600 };
+    await doubleClick('.window-move-area');
+    expect(rect()).toEqual(full);
+    await doubleClick('.window-move-area');
+    expect(rect()).toEqual(original);
+    await doubleClick('.handle--right', true);
+    expect(rect()).toEqual({ ...original, left: -100, width: 800 });
+    await doubleClick('.handle--top', true);
+    expect(rect()).toEqual(full);
+    await doubleClick('.handle--left', true);
+    expect(rect()).toEqual({ ...original, top: -120, height: 600 });
+    await doubleClick('.handle--bottom', true);
+    expect(rect()).toEqual(original);
+  });
+
+  it.each([
+    ['top-left', -20, -15],
+    ['top-right', 20, -15],
+    ['bottom-left', -20, 15],
+    ['bottom-right', 20, 15],
+  ] as const)(
+    'resizes around the center with Alt+Shift on %s',
+    async (handle, clientX, clientY) => {
+      const { surface, rect } = await openWindow();
+      const corner = surface.querySelector<HTMLButtonElement>('.handle--' + handle)!;
+      corner.setPointerCapture = vi.fn();
+      corner.hasPointerCapture = () => false;
+      const pointer = {
+        pointerId: 1,
+        isPrimary: true,
+        bubbles: true,
+        shiftKey: true,
+        altKey: true,
+      };
+      corner.dispatchEvent(new PointerEvent('pointerdown', pointer));
+      corner.dispatchEvent(new PointerEvent('pointermove', { ...pointer, clientX, clientY }));
+      const centered = { left: -20, top: -15, width: 360, height: 270 };
+      expect(rect()).toEqual(centered);
+      document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt', shiftKey: true }));
+      expect(rect()?.width).toBe(340);
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Alt', shiftKey: true, altKey: true }),
+      );
+      expect(rect()).toEqual(centered);
+      corner.dispatchEvent(new PointerEvent('pointerup', pointer));
+      expect(rect()).toEqual(centered);
+    },
+  );
+
+  it('applies and releases Shift during a drag even without another pointer move', async () => {
+    const { fixture, surface, rect } = await openWindow();
+    const edge = surface.querySelector<HTMLButtonElement>('.handle--right')!;
+    edge.setPointerCapture = vi.fn();
+    edge.hasPointerCapture = () => false;
+    const pointer = { pointerId: 1, isPrimary: true, bubbles: true };
+    edge.dispatchEvent(new PointerEvent('pointerdown', pointer));
+    edge.dispatchEvent(new PointerEvent('pointermove', { ...pointer, clientX: 40 }));
+    expect(rect()?.height).toBe(240);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true }));
+    expect(rect()).toEqual({ left: 0, top: -15, width: 360, height: 270 });
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' }));
+    expect(rect()?.height).toBe(240);
+    edge.dispatchEvent(new PointerEvent('pointerup', pointer));
+    await fixture.whenStable();
+    expect(rect()?.width).toBe(360);
+  });
+});
