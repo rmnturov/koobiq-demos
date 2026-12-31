@@ -1,13 +1,46 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { unzipSync } from 'fflate';
-import { archive, project, readCatalog, retainRecentBuilds, root } from './projects.mjs';
+import { archive, copyBuild, project, readCatalog, retainRecentBuilds, root, runNpm } from './projects.mjs';
 
 const demos = readCatalog();
+
+test('npm runs via Node even without npm on PATH and with spaces in the CLI path', async (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'demo npm '));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const cli = join(dir, 'npm-cli.cjs');
+    writeFileSync(cli, "require('node:fs').writeFileSync('args.json', JSON.stringify(process.argv.slice(2)))");
+    const { npm_execpath, PATH } = process.env;
+    try {
+        process.env.npm_execpath = cli;
+        process.env.PATH = '';
+        await runNpm(['ci', '--include=dev'], dir);
+        assert.deepEqual(JSON.parse(readFileSync(join(dir, 'args.json'))), ['ci', '--include=dev']);
+    } finally {
+        if (npm_execpath === undefined) delete process.env.npm_execpath;
+        else process.env.npm_execpath = npm_execpath;
+        if (PATH === undefined) delete process.env.PATH;
+        else process.env.PATH = PATH;
+    }
+});
+
+test('build output keeps Angular licenses when present and supports development without them', (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'demo-output-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const dist = join(dir, 'dist');
+    mkdirSync(join(dist, 'browser'), { recursive: true });
+    writeFileSync(join(dist, 'browser/index.html'), 'app');
+    copyBuild(dist, join(dir, 'development'));
+    assert.deepEqual(readdirSync(join(dir, 'development')), ['index.html']);
+    writeFileSync(join(dist, '3rdpartylicenses.txt'), 'license text');
+    copyBuild(dist, join(dir, 'production'));
+    assert.equal(readFileSync(join(dir, 'production/3rdpartylicenses.txt'), 'utf8'), 'license text');
+    assert.equal(readFileSync(join(dir, 'production/index.html'), 'utf8'), 'app');
+});
 
 test('every demo, including hidden ones, has a unique catalog entry', () => {
     const folders = readdirSync(join(root, 'src/demos'), { withFileTypes: true })

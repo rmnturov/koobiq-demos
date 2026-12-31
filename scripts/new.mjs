@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { readCatalog, registry, root, run, slugPattern } from './projects.mjs';
+import { readCatalog, registry, root, runNpm, slugPattern } from './projects.mjs';
 
 const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -37,7 +37,7 @@ try {
         '@koobiq/icons': values.icons,
     });
     writeFileSync(join(tmp, 'package.json'), json(pkg));
-    await run('npm', ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'], tmp);
+    await runNpm(['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'], tmp);
     const lock = JSON.parse(readFileSync(join(tmp, 'package-lock.json')));
     for (const name of Object.keys(pkg.dependencies)) {
         const version = lock.packages['node_modules/' + name].version;

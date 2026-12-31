@@ -5,11 +5,33 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { project, readCatalog, root } from './projects.mjs';
-import { testSelection } from './test-selection.mjs';
+import { takeTestBatch, testSelection } from './test-selection.mjs';
+import { projectChanges } from './watch-projects.mjs';
 
 const catalog = project();
 const markdown = project(readCatalog().find(({ slug }) => slug === 'markdown-playground'));
 const grid = project(readCatalog().find(({ slug }) => slug === 'grid-cell-edit'));
+
+test('watch keeps demo edits until the same catalog is restored and consumes them once', (t) => {
+    t.mock.method(console, 'error', () => {});
+    let json = '[{"slug":"hello"},{"slug":"other"}]';
+    const original = json;
+    const load = () => JSON.parse(json);
+    const pending = new Set();
+    const change = projectChanges((slug) => pending.add(slug), load);
+    const registry = join('src', 'demos', 'catalog.json');
+    json = '{';
+    change('catalog', registry);
+    change('src/demos', join('hello', 'hello.spec.ts'));
+    assert.throws(() => takeTestBatch(pending, load), SyntaxError);
+    json = original;
+    change('catalog', registry);
+    const batch = takeTestBatch(pending, load);
+    assert.deepEqual(batch.changed, new Set(['', 'hello']));
+    change('src/demos', join('other', 'other.spec.ts'));
+    assert.deepEqual(takeTestBatch(pending, load).changed, new Set(['other']));
+    assert.equal(pending.size, 0);
+});
 
 test('a repository spec path selects only its demo and maps to the workspace', () => {
     const { forProject } = testSelection([

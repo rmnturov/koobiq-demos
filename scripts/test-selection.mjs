@@ -1,6 +1,14 @@
 import { globSync } from 'node:fs';
 import { isAbsolute, join, matchesGlob, parse, relative, resolve } from 'node:path';
-import { root } from './projects.mjs';
+import { readCatalog, root } from './projects.mjs';
+
+// Only consume edits once the registry is readable. Later saves go into the next batch.
+export function takeTestBatch(pending, load = readCatalog) {
+    const demos = load();
+    const changed = new Set(pending);
+    pending.clear();
+    return { demos, changed };
+}
 
 function normalize(value) {
     const path = isAbsolute(value) ? relative(root, value) : value;

@@ -1,11 +1,11 @@
 import { compile, project, readCatalog } from './projects.mjs';
-import { testSelection } from './test-selection.mjs';
+import { takeTestBatch, testSelection } from './test-selection.mjs';
 import { watchProjects } from './watch-projects.mjs';
 
 const tests = testSelection(process.argv.slice(2));
 
-async function run(changed) {
-    const queue = [undefined, ...readCatalog()].filter((demo) => !changed || changed.has(demo?.slug ?? ''));
+async function run(demos, changed) {
+    const queue = [undefined, ...demos].filter((demo) => !changed || changed.has(demo?.slug ?? ''));
     let tested = false;
     async function worker() {
         while (queue.length) {
@@ -30,17 +30,28 @@ async function run(changed) {
 }
 
 if (!tests.watch) {
-    await run();
+    await run(readCatalog());
 } else {
     // Angular sees a temporary snapshot. Watch the repository instead and
     // rebuild only the affected snapshots, including edits made during a run.
     const pending = new Set();
+    let initial = true;
     let running = false;
     let timer;
-    async function rerun(changed) {
+    async function rerun() {
+        let batch;
+        try {
+            batch = takeTestBatch(pending);
+        } catch (error) {
+            // Wait for a new file event instead of retrying the invalid catalog in a loop.
+            console.error(error.message);
+            return;
+        }
         running = true;
         try {
-            await run(changed);
+            const changed = initial ? undefined : batch.changed;
+            initial = false;
+            await run(batch.demos, changed);
         } catch (error) {
             console.error(error.message);
         } finally {
@@ -51,11 +62,7 @@ if (!tests.watch) {
     }
     function schedule() {
         clearTimeout(timer);
-        timer = setTimeout(() => {
-            const changed = new Set(pending);
-            pending.clear();
-            rerun(changed);
-        }, 150);
+        timer = setTimeout(rerun, 150);
     }
     watchProjects((slug) => {
         pending.add(slug);

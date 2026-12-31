@@ -80,7 +80,7 @@ export function archive({ slug, files }) {
     return zipSync(Object.fromEntries(entries), { mtime: new Date(2000, 0, 1) });
 }
 
-export function run(command, args, cwd) {
+function run(command, args, cwd) {
     return new Promise((resolve, reject) => {
         const child = spawn(command, args, {
             cwd,
@@ -92,6 +92,17 @@ export function run(command, args, cwd) {
             code === 0 ? resolve() : reject(new Error(`${command} failed in ${cwd} (${code})`)),
         );
     });
+}
+
+export function runNpm(args, cwd) {
+    // npm.cmd cannot be spawned directly on Windows. Reuse the CLI that started this script.
+    const cli = process.env.npm_execpath;
+    if (cli) return run(process.execPath, [cli, ...args], cwd);
+    if (process.platform === 'win32') {
+        const bundled = join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
+        return run(process.execPath, [bundled, ...args], cwd);
+    }
+    return run('npm', args, cwd);
 }
 
 function digest(files, names, options) {
@@ -121,7 +132,7 @@ async function install(files) {
         if (!installing.has(path)) {
             const tmp = mkdtempSync(join(cache, 'install-'));
             writeFiles(tmp, files, manifests);
-            const task = run('npm', ['ci', '--include=dev', '--no-audit', '--no-fund'], tmp)
+            const task = runNpm(['ci', '--include=dev', '--no-audit', '--no-fund'], tmp)
                 .then(() => {
                     if (!existsSync(path)) renameSync(tmp, path);
                 })
@@ -152,11 +163,18 @@ export function retainRecentBuilds(output) {
     for (const { path } of others.slice(1)) rmSync(path, { recursive: true, force: true });
 }
 
+// Angular writes third-party notices alongside browser/, outside the web root.
+export function copyBuild(dist, destination) {
+    cpSync(join(dist, 'browser'), destination, { recursive: true });
+    const licenses = '3rdpartylicenses.txt';
+    if (existsSync(join(dist, licenses))) cpSync(join(dist, licenses), join(destination, licenses));
+}
+
 export async function compile({ slug, files }, mode = 'production', extra = []) {
     const names = Object.keys(files).sort();
     const prefix = slug ? '/demo/' + slug + '/' : '/';
     const builds = join(cache, mode, slug ? 'demo-' + slug : 'catalog');
-    const output = join(builds, digest(files, names, [mode, prefix]));
+    const output = join(builds, digest(files, names, [mode, prefix, 'with-licenses']));
     const test = mode === 'test';
     if (!test && existsSync(join(output, 'index.html'))) {
         retainRecentBuilds(output);
@@ -179,7 +197,7 @@ export async function compile({ slug, files }, mode = 'production', extra = []) 
             // The system temp directory and the build cache can be on different volumes.
             const staging = mkdtempSync(join(cache, 'output-'));
             try {
-                cpSync(join(tmp, 'dist/browser'), staging, { recursive: true });
+                copyBuild(join(tmp, 'dist'), staging);
                 if (!existsSync(output)) renameSync(staging, output);
             } finally {
                 rmSync(staging, { recursive: true, force: true });
