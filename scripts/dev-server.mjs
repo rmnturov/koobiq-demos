@@ -1,0 +1,109 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import express from 'express';
+import { archive, compile, project, readCatalog, slugPattern } from './projects.mjs';
+
+const find = (slug) => readCatalog().find((item) => item.slug === slug);
+
+export function createDevServer(build = (demo) => compile(project(demo), 'development')) {
+    const app = express();
+    const outputs = new Map();
+    const pending = new Map();
+    const clients = new Map();
+    const versions = new Map();
+    const timers = new Map();
+    let revision = 0;
+
+    // The empty key covers the catalog and any shared template changes.
+    const versionFor = (slug) => Math.max(versions.get('') ?? 0, versions.get(slug) ?? 0);
+
+    function invalidate(slug = '') {
+        versions.set(slug, ++revision);
+        clearTimeout(timers.get(slug));
+        timers.set(
+            slug,
+            setTimeout(() => {
+                timers.delete(slug);
+                for (const [res, client] of clients) {
+                    if (slug && slug !== client.slug) continue;
+                    if (client.version !== versionFor(client.slug)) res.end('data: reload\n\n');
+                }
+            }, 150),
+        );
+    }
+
+    app.get('/events', (req, res) => {
+        const { slug, version } = req.query;
+        res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+        res.flushHeaders();
+        // A save between sending the HTML and connecting EventSource must also trigger a reload.
+        if (Number(version) !== versionFor(slug)) return res.end('data: reload\n\n');
+        clients.set(res, { slug, version: Number(version) });
+        res.on('close', () => clients.delete(res));
+    });
+
+    async function buildLatest(slug) {
+        while (true) {
+            const version = versionFor(slug);
+            try {
+                const demo = slug ? find(slug) : undefined;
+                if (slug && !demo) return { missing: true };
+                const output = await build(demo);
+                if (version !== versionFor(slug)) continue;
+                outputs.set(slug, output);
+                return { output, version };
+            } catch (error) {
+                if (version !== versionFor(slug)) continue;
+                console.error(error);
+                return { version };
+            }
+        }
+    }
+
+    function outputFor(slug) {
+        if (!pending.has(slug)) {
+            pending.set(
+                slug,
+                buildLatest(slug).finally(() => pending.delete(slug)),
+            );
+        }
+        return pending.get(slug);
+    }
+
+    async function render(res, slug = '') {
+        if (slug && !slugPattern.test(slug)) return res.redirect('/');
+        const { output, version, missing } = await outputFor(slug);
+        if (missing) return res.redirect('/');
+        const reload = `<script>new EventSource("/events?slug=${slug}&version=${version}").onmessage = () => location.reload()</script>`;
+        res.set('Cache-Control', 'no-store');
+        if (!output) {
+            return res.status(500).send(`<!doctype html><html lang="ru"><meta charset="utf-8">
+                <title>Ошибка сборки</title><h1>Не удалось собрать страницу</h1>
+                <p>Подробности в терминале. Исправьте ошибку и сохраните файл. Страница обновится автоматически.</p>
+                ${reload}</html>`);
+        }
+        const html = readFileSync(join(output, 'index.html'), 'utf8');
+        res.send(html.replace('</body>', reload + '</body>'));
+    }
+
+    app.get('/', (_, res) => render(res));
+    app.get('/demo/:slug', (req, res) => render(res, req.params.slug));
+    app.get('/example/non-modal-window', (_, res) => render(res, 'non-modal-window'));
+    app.get('/downloads/:slug.zip', (req, res) => {
+        const demo = find(req.params.slug);
+        if (!demo) return res.sendStatus(404);
+        res.attachment(demo.slug + '.zip').send(Buffer.from(archive(project(demo))));
+    });
+    app.use('/demo/:slug', (req, res, next) => {
+        const dir = outputs.get(req.params.slug);
+        if (!dir) return res.sendStatus(404);
+        express.static(dir)(req, res, next);
+    });
+    app.use((req, res, next) => {
+        const dir = outputs.get('') ?? outputs.values().next().value;
+        if (!dir) return res.sendStatus(404);
+        express.static(dir)(req, res, next);
+    });
+
+    return { app, invalidate, outputFor };
+}

@@ -2,7 +2,9 @@
     <kbq-top-bar [withShadow]="pageScrolled()">
         <div class="header__start" kbqTopBarContainer placement="start">
             <nav class="header__trail" kbq-breadcrumbs size="big" wrapMode="wrap">
-                <kbq-breadcrumb-item text="Демки" routerLink="/" />
+                @if (!demo()?.standalone) {
+                    <kbq-breadcrumb-item text="Демки" routerLink="/" />
+                }
                 @if (demo(); as demo) {
                     <kbq-breadcrumb-item [text]="demo.title" />
                 }
@@ -23,19 +25,21 @@
                     >
                         <i kbq-icon="kbq-github_16"></i>
                     </a>
-                    <a
-                        aria-label="Скачать ZIP"
-                        download
-                        kbq-button
-                        kbqTooltip="Скачать ZIP"
-                        [color]="KbqComponentColors.Contrast"
-                        [href]="zipPath()"
-                        [kbqPlacement]="PopUpPlacements.Bottom"
-                        [kbqStyle]="KbqButtonStyles.Transparent"
-                        [kbqTooltipArrow]="false"
-                    >
-                        <i kbq-icon="kbq-arrow-down-to-bracket_16"></i>
-                    </a>
+                    @if (!demo()?.standalone) {
+                        <a
+                            aria-label="Скачать ZIP"
+                            download
+                            kbq-button
+                            kbqTooltip="Скачать ZIP"
+                            [color]="KbqComponentColors.Contrast"
+                            [href]="zipPath()"
+                            [kbqPlacement]="PopUpPlacements.Bottom"
+                            [kbqStyle]="KbqButtonStyles.Transparent"
+                            [kbqTooltipArrow]="false"
+                        >
+                            <i kbq-icon="kbq-arrow-down-to-bracket_16"></i>
+                        </a>
+                    }
                 </div>
             }
         </div>

@@ -36,6 +36,9 @@ for (const demo of demos) {
         const app = project(demo);
         const zip = unzipSync(archive(app));
         const get = (name) => Buffer.from(zip[demo.slug + '/' + name]);
+        assert.deepEqual(JSON.parse(get('src/demos/metadata.json')), { ...demo, standalone: true });
+        // The build uses the same app object immediately after packaging.
+        assert.deepEqual(JSON.parse(app.files['src/demos/metadata.json']), demo);
         const pkg = JSON.parse(get('package.json'));
         const lock = JSON.parse(get('package-lock.json'));
         for (const [name, version] of Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })) {

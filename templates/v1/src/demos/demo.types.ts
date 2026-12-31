@@ -10,6 +10,8 @@ export interface DemoInfo {
      * и другие демки, и прямой адрес должен открываться.
      */
     hidden?: boolean;
+    /** Set only on the copy of the metadata packaged in a downloaded ZIP. */
+    standalone?: boolean;
 }
 
 export interface DemoEntry extends DemoInfo {

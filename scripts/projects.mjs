@@ -66,7 +66,14 @@ export function project(demo) {
 }
 
 export function archive({ slug, files }) {
-    const entries = Object.entries(files).map(([name, data]) => [slug + '/' + name, data]);
+    const metadata = 'src/demos/metadata.json';
+    const standalone = Buffer.from(
+        JSON.stringify({ ...JSON.parse(files[metadata]), standalone: true }, null, 2),
+    );
+    const entries = Object.entries({ ...files, [metadata]: standalone }).map(([name, data]) => [
+        slug + '/' + name,
+        data,
+    ]);
     return zipSync(Object.fromEntries(entries), { mtime: new Date(2000, 0, 1) });
 }
 

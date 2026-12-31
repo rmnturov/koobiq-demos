@@ -51,6 +51,7 @@ import {
   RowClassRules,
   PostSortRowsParams,
 } from 'ag-grid-community';
+import { demoLink } from '../demos.registry';
 import { AutoRefreshController } from './auto-refresh-controller';
 import { FILTER_TEMPLATES, IncidentFilters, filterFromQuery } from './incident-filters';
 import { IncidentGridContext, IncidentIdCell, IncidentSeverityCell } from './incident-grid-cells';
@@ -114,7 +115,7 @@ export class GridAutoRefreshDemo {
 
 Паттерн подходит для таблиц с любыми данными. Он помогает следить за новыми записями и сохраняет строки на месте, пока человек работает со списком.
 
-Тот же паттерн можно применять и в List. [Демо автообновления списка](/demo/list-auto-refresh).
+Тот же паттерн можно применять и в List. ${demoLink('Демо автообновления списка', 'list-auto-refresh')}.
 
 ## Проверка, вставка и обновление
 
@@ -223,7 +224,7 @@ export class GridAutoRefreshDemo {
 
 Таблица сначала загружает 50 строк; следующие появляются по мере прокрутки вниз. При прокрутке вправо флажки и ID остаются видимыми.
 
-Для этого примера выбран период проверки **5 секунд**, чтобы быстрее увидеть новые записи. Кнопка **Каждые 5 с** в верхней панели позволяет выбрать другой период или выключить автообновление. Настройка периода показана в [демо меню параметров таблицы](/demo/drilldown-menu).
+Для этого примера выбран период проверки **5 секунд**, чтобы быстрее увидеть новые записи. Кнопка **Каждые 5 с** в верхней панели позволяет выбрать другой период или выключить автообновление. Настройка периода показана в ${demoLink('демо меню параметров таблицы', 'drilldown-menu')}.
 
 ### Варианты оформления и поведения — только для демо
 
