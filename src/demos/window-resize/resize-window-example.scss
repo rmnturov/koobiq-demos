@@ -86,11 +86,11 @@ app-resize-window.photo-window {
 }
 
 .example-text {
-  min-inline-size: 248px;
+  overflow-wrap: anywhere;
 }
 
-.example-text--snap-points {
-  min-inline-size: 0;
+.example-text--overflow {
+  min-inline-size: 248px;
 }
 
 .example-text p {

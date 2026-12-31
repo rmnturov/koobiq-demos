@@ -1,4 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { ResizeWindow } from './resize-window';
+import { ResizeWindowExample } from './resize-window-example';
 import { WindowResizeDemo } from './window-resize.demo';
 
 describe('window resize demo focus', () => {
@@ -85,5 +88,29 @@ describe('window resize demo focus', () => {
     await fixture.whenStable();
 
     expect(document.activeElement).toBe(window.querySelector('button[aria-label="Размер"]'));
+  });
+});
+
+describe('window resize article examples', () => {
+  it('only exposes the gestures demonstrated by each example', async () => {
+    const fixture = TestBed.createComponent(WindowResizeDemo);
+    await fixture.whenStable();
+    const examples = fixture.debugElement.queryAll(By.directive(ResizeWindowExample));
+    const withFeature = (enabled: (window: ResizeWindow) => boolean) =>
+      examples
+        .filter((example) => enabled(example.query(By.directive(ResizeWindow)).componentInstance))
+        .map((example) => example.nativeElement.id);
+
+    expect(withFeature((window) => window.nonmodalDraggable())).toEqual([
+      'resize-maximize',
+      'resize-move',
+    ]);
+    expect(withFeature((window) => window.maximizeOnDoubleClick())).toEqual(['resize-maximize']);
+    expect(withFeature((window) => window.expandOnDoubleClick())).toEqual(['resize-double-click']);
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('#resize-move .handle, #resize-maximize .handle')).toBeNull();
+    expect(root.querySelectorAll('#resize-edges .handle')).toHaveLength(4);
+    expect(root.querySelectorAll('#resize-corner .handle')).toHaveLength(1);
+    expect(root.querySelectorAll('#resize-custom-grip .handle')).toHaveLength(1);
   });
 });

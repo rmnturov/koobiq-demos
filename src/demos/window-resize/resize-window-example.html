@@ -14,7 +14,7 @@
           [showDimensions]="false"
           [expandOnDoubleClick]="!!config().expandOnDoubleClick"
           [boundsInset]="config().boundsInset"
-          [truncateTitle]="!!config().truncateTitle"
+          [maximizeOnDoubleClick]="!!config().maximizeOnDoubleClick"
           [frameless]="!!config().imageAspectRatio"
           [aspectRatio]="config().imageAspectRatio"
           [class.photo-window]="!!config().imageAspectRatio"
@@ -28,7 +28,7 @@
         >
           @let points = options().snapPoints;
           @if (points.widths.length || points.heights.length || points.sizes.length) {
-            <div class="example-text example-text--snap-points kbq-text-normal">
+            <div class="example-text kbq-text-normal">
               @if (points.widths.length) {
                 <p>Ширина · {{ points.widths.join(', ') }} px</p>
               }
@@ -39,8 +39,20 @@
                 <p>Размер · {{ size.width }} × {{ size.height }} px</p>
               }
             </div>
-          } @else {
+          } @else if (options().zones === 'off') {
             <div class="example-text kbq-text-normal">
+              @if (config().maximizeOnDoubleClick) {
+                <p>Дважды кликните по шапке, чтобы развернуть окно или вернуть прежний размер.</p>
+                <p>Потяните шапку развёрнутого окна вниз, чтобы переместить его.</p>
+              } @else {
+                <p>Потяните за шапку, чтобы переместить окно в пределах рамки.</p>
+              }
+            </div>
+          } @else {
+            <div
+              class="example-text kbq-text-normal"
+              [class.example-text--overflow]="config().horizontalOverflow"
+            >
               <p>
                 Размер окна можно подстроить под содержимое. Пока окно открыто, остальная страница
                 доступна.
