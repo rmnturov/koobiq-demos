@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { WebSocket } from 'ws';
 import { createDevServer } from './dev-server.mjs';
+import { projectChanges } from './watch-projects.mjs';
 
 async function fixture(t, build) {
     const dir = mkdtempSync(join(tmpdir(), 'demo-server-'));
@@ -79,7 +80,7 @@ test('a change in another demo does not invalidate this build', async (t) => {
 test('a save before WebSocket connects is replayed to the stale page', async (t) => {
     const { get, invalidate, subscribe } = await fixture(t);
     const html = await (await get('/demo/hello')).text();
-    invalidate();
+    invalidate('hello');
     await expectReload(subscribe(html));
 });
 
@@ -99,4 +100,38 @@ test('the 500 page stays subscribed and the next save restores the demo', async 
     const recovered = await get('/demo/hello');
     assert.equal(recovered.status, 200);
     assert.match(await recovered.text(), /latest/);
+});
+
+test('catalog changes preserve other open demos, including on registry additions', async (t) => {
+    const { get, subscribe, invalidate } = await fixture(t);
+    const paths = ['/', '/demo/hello', '/demo/timepicker'];
+    const html = await Promise.all(paths.map(async (path) => (await get(path)).text()));
+    const sockets = html.map(subscribe);
+    await Promise.all(sockets.map((socket) => once(socket, 'open')));
+    const reloaded = [];
+    sockets.forEach((socket, i) => socket.on('message', () => reloaded.push(paths[i])));
+    let demos = [{ slug: 'hello' }, { slug: 'timepicker' }];
+    const changed = projectChanges(invalidate, () => demos);
+    demos = [...demos, { slug: 'new-demo' }];
+    changed('catalog', join('src', 'demos', 'catalog.json'));
+    await expectReload(sockets[0]);
+    demos = [{ slug: 'hello', title: 'Updated' }, ...demos.slice(1)];
+    changed('catalog', join('src', 'demos', 'catalog.json'));
+    await Promise.all(sockets.slice(0, 2).map(expectReload));
+    assert.deepEqual(reloaded.sort(), ['/', '/', '/demo/hello']);
+});
+
+test('catalog source edits and template version edits only affect their own projects', () => {
+    const changes = [];
+    const changed = projectChanges(
+        (slug) => changes.push(slug),
+        () => [{ slug: 'hello' }, { slug: 'timepicker' }],
+        (slug, version) => (slug === 'hello' ? 'v2' : 'v1') === version,
+    );
+    changed('catalog', join('src', 'app', 'app.routes.ts'));
+    assert.deepEqual(changes.splice(0), ['']);
+    changed('templates', join('v2', 'src', 'styles.scss'));
+    assert.deepEqual(changes.splice(0), ['hello']);
+    changed('templates', join('v1', 'src', 'styles.scss'));
+    assert.deepEqual(changes.splice(0), ['', 'timepicker']);
 });

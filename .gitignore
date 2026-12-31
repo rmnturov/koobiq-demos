@@ -5,3 +5,4 @@ dist
 .new-demo-*
 .claude/settings.local.json
 .superpowers
+/test-results/

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
 import test from 'node:test';
 import { project, readCatalog, root } from './projects.mjs';
 import { testSelection } from './test-selection.mjs';
@@ -32,14 +33,56 @@ test('repeated includes can select demo globs and catalog tests together', () =>
     assert.equal(forProject(grid), undefined);
     const files = Object.keys(markdown.files).filter((file) => file.endsWith('.spec.ts'));
     assert.ok(files.length > 1);
-    assert.deepEqual(forProject(markdown), files.map((name) => '--include=' + name));
+    assert.deepEqual(
+        forProject(markdown),
+        files.map((name) => '--include=' + name),
+    );
 });
 
 test('a filter without matches fails the command', () => {
-    const result = spawnSync(process.execPath, ['scripts/build.mjs', 'test', '--include=missing.spec.ts'], {
+    const result = spawnSync(process.execPath, ['scripts/test.mjs', '--include=missing.spec.ts'], {
         cwd: root,
         encoding: 'utf8',
     });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /No tests found matching: missing.spec.ts/);
+});
+
+test('source paths select the companion spec and exclusions apply to original paths', () => {
+    const source = 'src/demos/markdown-playground/article-grid.component.ts';
+    assert.deepEqual(testSelection(['--include', source]).forProject(markdown), [
+        '--include=src/demos/example/article-grid.component.spec.ts',
+    ]);
+    const { forProject } = testSelection([
+        '--include=src/demos/markdown-playground/**/*.spec.ts',
+        '--exclude',
+        source.replace('.ts', '.spec.ts'),
+    ]);
+    assert.deepEqual(forProject(markdown), ['--include=src/demos/example/markdown-playground.demo.spec.ts']);
+    const excluded = testSelection(['--exclude=src/demos/markdown-playground', '--exclude=catalog/**']);
+    assert.equal(excluded.forProject(markdown), undefined);
+    assert.equal(excluded.forProject(catalog), undefined);
+    assert.ok(excluded.forProject(grid).length);
+});
+
+test('watch mode stays in the repository and reports use persistent project directories', () => {
+    const selection = testSelection(['--watch', '--reporters=junit', '--output-file', 'results.xml']);
+    assert.equal(selection.watch, true);
+    for (const [app, dir] of [
+        [catalog, 'catalog'],
+        [markdown, 'demo-markdown-playground'],
+    ]) {
+        assert.deepEqual(selection.forProject(app), [
+            '--reporters=junit',
+            '--output-file=' + join(root, 'test-results', dir, 'results.xml'),
+        ]);
+    }
+    assert.deepEqual(testSelection(['--output-file=./results.xml']).forProject(catalog), [
+        '--output-file=' + join(root, 'test-results/catalog/results.xml'),
+    ]);
+    const custom = testSelection(['--watch=false', '--output-file=artifacts/test.json']);
+    assert.equal(custom.watch, false);
+    assert.deepEqual(custom.forProject(grid), [
+        '--output-file=' + join(root, 'artifacts/demo-grid-cell-edit/test.json'),
+    ]);
 });

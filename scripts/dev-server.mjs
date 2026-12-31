@@ -16,21 +16,17 @@ export function createDevServer(build = (demo) => compile(project(demo), 'develo
     const clients = new Map();
     const versions = new Map();
     const timers = new Map();
-    let revision = 0;
+    const versionFor = (slug) => versions.get(slug) ?? 0;
 
-    // The empty key covers the catalog and any shared template changes.
-    const versionFor = (slug) => Math.max(versions.get('') ?? 0, versions.get(slug) ?? 0);
-
-    function invalidate(slug = '') {
-        versions.set(slug, ++revision);
+    function invalidate(slug) {
+        versions.set(slug, versionFor(slug) + 1);
         clearTimeout(timers.get(slug));
         timers.set(
             slug,
             setTimeout(() => {
                 timers.delete(slug);
                 for (const [socket, client] of clients) {
-                    if (slug && slug !== client.slug) continue;
-                    if (client.version !== versionFor(client.slug)) socket.send('reload');
+                    if (slug === client.slug && client.version !== versionFor(slug)) socket.send('reload');
                 }
             }, 150),
         );
