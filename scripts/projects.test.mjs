@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { unzipSync } from 'fflate';
-import { archive, project, readCatalog, root } from './projects.mjs';
+import { archive, project, readCatalog, retainRecentBuilds, root } from './projects.mjs';
 
 const demos = readCatalog();
 
@@ -13,6 +15,36 @@ test('every demo, including hidden ones, has a unique catalog entry', () => {
         .map((entry) => entry.name);
     assert.deepEqual(demos.map((demo) => demo.slug).sort(), folders.sort());
     assert.ok(demos.find((demo) => demo.slug === 'time-input')?.hidden);
+});
+
+test('the generator rejects the Git-ignored dist directory before installing dependencies', () => {
+    const result = spawnSync(process.execPath, ['scripts/new.mjs', 'dist'], {
+        cwd: root,
+        encoding: 'utf8',
+        env: { ...process.env, PATH: '' },
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Reserved demo slug: dist/);
+    assert.throws(() => project({ slug: 'dist' }), /Invalid slug/);
+});
+
+test('cache eviction keeps the current and most recently used build of this project only', (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'demo-cache-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const builds = join(dir, 'demo-hello');
+    const names = ['a', 'b', 'c', 'd'].map((char) => char.repeat(64));
+    for (const [i, name] of names.entries()) {
+        mkdirSync(join(dir, 'catalog', name), { recursive: true });
+        const output = join(builds, name);
+        mkdirSync(output, { recursive: true });
+        utimesSync(output, i + 1, i + 1);
+    }
+    retainRecentBuilds(join(builds, names[0]));
+    assert.deepEqual(readdirSync(builds).sort(), [names[0], names[3]]);
+    assert.deepEqual(readdirSync(join(dir, 'catalog')).sort(), names);
+    mkdirSync(join(builds, names[1]));
+    retainRecentBuilds(join(builds, names[1]));
+    assert.deepEqual(readdirSync(builds).sort(), [names[0], names[1]]);
 });
 
 test('catalog compilation does not include demo code', () => {

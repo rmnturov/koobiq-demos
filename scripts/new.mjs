@@ -14,6 +14,7 @@ const { values, positionals } = parseArgs({
     },
 });
 const [slug] = positionals;
+if (slug === 'dist') throw new Error('Reserved demo slug: dist (ignored by Git)');
 if (positionals.length !== 1 || !slugPattern.test(slug)) throw new Error('Expected one kebab-case slug');
 
 const dest = join(root, 'src/demos', slug);

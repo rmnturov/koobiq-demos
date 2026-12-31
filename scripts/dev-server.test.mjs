@@ -4,16 +4,17 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { WebSocket } from 'ws';
 import { createDevServer } from './dev-server.mjs';
 
 async function fixture(t, build) {
     const dir = mkdtempSync(join(tmpdir(), 'demo-server-'));
     writeFileSync(join(dir, 'index.html'), '<body>latest</body>');
-    const { app, invalidate } = createDevServer(async (demo) => {
+    const { server, invalidate } = createDevServer(async (demo) => {
         await build?.(demo);
         return dir;
     });
-    const server = app.listen(0, '127.0.0.1');
+    server.listen(0, '127.0.0.1');
     t.after(() => {
         server.close();
         server.closeAllConnections();
@@ -22,14 +23,30 @@ async function fixture(t, build) {
     await once(server, 'listening');
     const get = (path) =>
         fetch('http://127.0.0.1:' + server.address().port + path, { signal: AbortSignal.timeout(5000) });
-    return { get, invalidate };
+    function subscribe(html) {
+        const match = html.match(/new WebSocket\("([^"]+)"\)/);
+        assert.ok(match, 'page subscribes to live reload');
+        const socket = new WebSocket('ws://127.0.0.1:' + server.address().port + match[1]);
+        t.after(() => socket.terminate());
+        return socket;
+    }
+    return { get, invalidate, subscribe };
 }
 
-function eventPath(html) {
-    const match = html.match(/new EventSource\("([^"]+)"\)/);
-    assert.ok(match, 'page subscribes to live reload');
-    return match[1];
+async function expectReload(socket) {
+    const [data] = await once(socket, 'message', { signal: AbortSignal.timeout(5000) });
+    assert.equal(data.toString(), 'reload');
 }
+
+test('multiple tabs can subscribe and still load the next page', async (t) => {
+    const { get, invalidate, subscribe } = await fixture(t);
+    const html = await (await get('/demo/hello')).text();
+    const sockets = Array.from({ length: 8 }, () => subscribe(html));
+    await Promise.all(sockets.map((socket) => once(socket, 'open')));
+    assert.equal((await get('/demo/timepicker')).status, 200);
+    invalidate('hello');
+    await Promise.all(sockets.map(expectReload));
+});
 
 test('saves during compilation discard the old output and coalesce into one rebuild', async (t) => {
     const started = Promise.withResolvers();
@@ -59,28 +76,26 @@ test('a change in another demo does not invalidate this build', async (t) => {
     assert.equal(builds, 1);
 });
 
-test('a save before EventSource connects is replayed to the stale page', async (t) => {
-    const { get, invalidate } = await fixture(t);
-    const path = eventPath(await (await get('/demo/hello')).text());
+test('a save before WebSocket connects is replayed to the stale page', async (t) => {
+    const { get, invalidate, subscribe } = await fixture(t);
+    const html = await (await get('/demo/hello')).text();
     invalidate();
-    const events = await get(path);
-    assert.equal(await events.text(), 'data: reload\n\n');
+    await expectReload(subscribe(html));
 });
 
 test('the 500 page stays subscribed and the next save restores the demo', async (t) => {
     t.mock.method(console, 'error', () => {});
     let broken = true;
-    const { get, invalidate } = await fixture(t, () => {
+    const { get, invalidate, subscribe } = await fixture(t, () => {
         if (broken) throw new Error('compiler failed');
     });
     const response = await get('/demo/hello');
     assert.equal(response.status, 500);
-    const events = await get(eventPath(await response.text()));
+    const socket = subscribe(await response.text());
+    await once(socket, 'open');
     broken = false;
     invalidate('hello');
-    const reader = events.body.getReader();
-    assert.equal(new TextDecoder().decode((await reader.read()).value), 'data: reload\n\n');
-    await reader.cancel();
+    await expectReload(socket);
     const recovered = await get('/demo/hello');
     assert.equal(recovered.status, 200);
     assert.match(await recovered.text(), /latest/);

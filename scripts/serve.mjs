@@ -11,7 +11,7 @@ const { positionals, values } = parseArgs({
 const [selected] = positionals;
 if (process.env.npm_lifecycle_event === 'demo:start' && !selected) throw new Error('Expected demo slug');
 
-const { app, invalidate, outputFor } = createDevServer();
+const { server, invalidate, outputFor } = createDevServer();
 
 for (const dir of ['src/demos', 'templates', 'catalog']) {
     watch(join(root, dir), { recursive: true }, (_, name) => {
@@ -22,6 +22,6 @@ for (const dir of ['src/demos', 'templates', 'catalog']) {
 
 if (selected && (await outputFor(selected)).missing) throw new Error('Unknown demo: ' + selected);
 
-app.listen(Number(values.port), values.host, () => {
+server.listen(Number(values.port), values.host, () => {
     console.log(`http://${values.host}:${values.port}/${selected ? 'demo/' + selected : ''}`);
 });

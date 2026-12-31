@@ -9,7 +9,9 @@ import {
     readFileSync,
     renameSync,
     rmSync,
+    statSync,
     symlinkSync,
+    utimesSync,
     writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -28,7 +30,8 @@ export function readCatalog() {
     }
     return demos;
 }
-export const slugPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+// Git ignores every directory named dist, including src/demos/dist.
+export const slugPattern = /^(?!dist$)[a-z0-9]+(-[a-z0-9]+)*$/;
 const cache = join(root, 'node_modules/.cache/koobiq-demos');
 const manifests = ['package.json', 'package-lock.json'];
 const ignored = new Set(['node_modules', 'dist']);
@@ -133,12 +136,30 @@ async function install(files) {
     return join(path, 'node_modules');
 }
 
+// Only completed builds for one project and mode live in this directory.
+// Keep the current build and the last one used, including after reverting an edit.
+export function retainRecentBuilds(output) {
+    const dir = dirname(output);
+    const now = new Date();
+    utimesSync(output, now, now);
+    const others = readdirSync(dir)
+        .filter((name) => /^[a-f0-9]{64}$/.test(name))
+        .map((name) => join(dir, name))
+        .filter((path) => path !== output)
+        .map((path) => ({ path, time: statSync(path, { throwIfNoEntry: false })?.mtimeMs }))
+        .filter(({ time }) => time !== undefined)
+        .sort((a, b) => b.time - a.time);
+    for (const { path } of others.slice(1)) rmSync(path, { recursive: true, force: true });
+}
+
 export async function compile({ slug, files }, mode = 'production', extra = []) {
     const names = Object.keys(files).sort();
     const prefix = slug ? '/demo/' + slug + '/' : '/';
-    const output = join(cache, digest(files, names, [mode, prefix]));
+    const builds = join(cache, mode, slug ? 'demo-' + slug : 'catalog');
+    const output = join(builds, digest(files, names, [mode, prefix]));
     const test = mode === 'test';
     if (!test && existsSync(join(output, 'index.html'))) {
+        retainRecentBuilds(output);
         console.log('cached', prefix);
         return output;
     }
@@ -154,6 +175,7 @@ export async function compile({ slug, files }, mode = 'production', extra = []) 
             : ['build', '--configuration', mode, '--deploy-url', prefix, '--output-path', 'dist'];
         await run(process.execPath, [join(modules, '@angular/cli/bin/ng.js'), ...args], tmp);
         if (!test && !existsSync(output)) {
+            mkdirSync(builds, { recursive: true });
             // The system temp directory and the build cache can be on different volumes.
             const staging = mkdtempSync(join(cache, 'output-'));
             try {
@@ -163,6 +185,7 @@ export async function compile({ slug, files }, mode = 'production', extra = []) 
                 rmSync(staging, { recursive: true, force: true });
             }
         }
+        if (!test) retainRecentBuilds(output);
         return output;
     } finally {
         rmSync(tmp, { recursive: true, force: true });

@@ -1,12 +1,16 @@
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { join } from 'node:path';
 import express from 'express';
+import { WebSocketServer } from 'ws';
 import { archive, compile, project, readCatalog, slugPattern } from './projects.mjs';
 
 const find = (slug) => readCatalog().find((item) => item.slug === slug);
 
 export function createDevServer(build = (demo) => compile(project(demo), 'development')) {
     const app = express();
+    const server = createServer(app);
+    const events = new WebSocketServer({ server, path: '/events', clientTracking: false });
     const outputs = new Map();
     const pending = new Map();
     const clients = new Map();
@@ -24,22 +28,24 @@ export function createDevServer(build = (demo) => compile(project(demo), 'develo
             slug,
             setTimeout(() => {
                 timers.delete(slug);
-                for (const [res, client] of clients) {
+                for (const [socket, client] of clients) {
                     if (slug && slug !== client.slug) continue;
-                    if (client.version !== versionFor(client.slug)) res.end('data: reload\n\n');
+                    if (client.version !== versionFor(client.slug)) socket.send('reload');
                 }
             }, 150),
         );
     }
 
-    app.get('/events', (req, res) => {
-        const { slug, version } = req.query;
-        res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
-        res.flushHeaders();
-        // A save between sending the HTML and connecting EventSource must also trigger a reload.
-        if (Number(version) !== versionFor(slug)) return res.end('data: reload\n\n');
-        clients.set(res, { slug, version: Number(version) });
-        res.on('close', () => clients.delete(res));
+    // WebSocket upgrades leave the browser's HTTP connection pool free for other tabs.
+    events.on('connection', (socket, req) => {
+        const { searchParams } = new URL(req.url, 'http://localhost');
+        const slug = searchParams.get('slug');
+        const version = Number(searchParams.get('version'));
+        socket.on('error', () => socket.terminate());
+        socket.on('close', () => clients.delete(socket));
+        // A save between sending the HTML and opening the socket must also trigger a reload.
+        if (version !== versionFor(slug)) return socket.send('reload');
+        clients.set(socket, { slug, version });
     });
 
     async function buildLatest(slug) {
@@ -74,7 +80,17 @@ export function createDevServer(build = (demo) => compile(project(demo), 'develo
         if (slug && !slugPattern.test(slug)) return res.redirect('/');
         const { output, version, missing } = await outputFor(slug);
         if (missing) return res.redirect('/');
-        const reload = `<script>new EventSource("/events?slug=${slug}&version=${version}").onmessage = () => location.reload()</script>`;
+        const reload = `<script>
+            (function connect() {
+                const socket = new WebSocket("/events?slug=${slug}&version=${version}");
+                socket.onclose = () => setTimeout(connect, 1000);
+                socket.onmessage = () => {
+                    socket.onclose = null;
+                    socket.close();
+                    location.reload();
+                };
+            })();
+        </script>`;
         res.set('Cache-Control', 'no-store');
         if (!output) {
             return res.status(500).send(`<!doctype html><html lang="ru"><meta charset="utf-8">
@@ -105,5 +121,5 @@ export function createDevServer(build = (demo) => compile(project(demo), 'develo
         express.static(dir)(req, res, next);
     });
 
-    return { app, invalidate, outputFor };
+    return { server, invalidate, outputFor };
 }
