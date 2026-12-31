@@ -1,4 +1,5 @@
-import { isAbsolute, matchesGlob, parse, relative, resolve } from 'node:path';
+import { globSync } from 'node:fs';
+import { isAbsolute, join, matchesGlob, parse, relative, resolve } from 'node:path';
 import { root } from './projects.mjs';
 
 function normalize(value) {
@@ -17,6 +18,7 @@ export function testSelection(args) {
     const extra = [];
     let watch = false;
     let output;
+    const reportPaths = new Set();
     for (let i = 0; i < args.length; i++) {
         const arg = args[i];
         if (arg === '--no-watch' || arg === '--watch' || arg.startsWith('--watch=')) {
@@ -43,13 +45,18 @@ export function testSelection(args) {
         else exclude.push(normalize(value));
     }
 
-    function forProject({ slug, files }) {
-        const specs = Object.keys(files).filter((name) => name.endsWith('.spec.ts'));
+    // Discover specs without reading any package.json or assembling a workspace.
+    function forProject({ slug } = {}) {
+        const specs = globSync('**/*.spec.ts', {
+            cwd: slug ? join(root, 'src/demos', slug) : join(root, 'catalog'),
+            exclude: ['**/node_modules/**', '**/dist/**'],
+        });
         if (!specs.length) return;
         const options = [...extra];
         if (include.length || exclude.length) {
-            for (const name of specs) {
-                const path = slug ? name.replace('src/demos/example/', 'src/demos/' + slug + '/') : name;
+            for (const spec of specs) {
+                const name = spec.replaceAll('\\', '/');
+                const path = slug ? 'src/demos/' + slug + '/' + name : name;
                 const paths = [path, path.replace(/^src\//, '')];
                 if (!slug) paths.push('catalog/' + path);
                 if (exclude.some((pattern) => matches(paths, pattern))) continue;
@@ -58,16 +65,22 @@ export function testSelection(args) {
                     matches(paths, pattern) ||
                     paths.some((file) => file.replace(/\.spec\.ts$/, '.ts') === pattern);
                 if (include.length && !include.some(included)) continue;
-                options.push('--include=' + name);
+                options.push('--include=' + (slug ? 'src/demos/example/' : '') + name);
             }
             if (options.length === extra.length) return;
         }
         if (output) {
             const project = slug ? 'demo-' + slug : 'catalog';
-            options.push('--output-file=' + resolve(output.dir, project, output.base));
+            const directory = join(output.dir, project);
+            const report = join(directory, output.base);
+            // Creating report directories can also generate file system events.
+            reportPaths.add(output.dir);
+            reportPaths.add(directory);
+            reportPaths.add(report);
+            options.push('--output-file=' + report);
         }
         return options;
     }
 
-    return { include, exclude, watch, forProject };
+    return { include, exclude, watch, forProject, isReport: (path) => reportPaths.has(path) };
 }

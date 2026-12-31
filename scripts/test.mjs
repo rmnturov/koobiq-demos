@@ -11,11 +11,10 @@ async function run(changed) {
         while (queue.length) {
             const demo = queue.shift();
             try {
-                const app = project(demo);
-                const options = tests.forProject(app);
+                const options = tests.forProject(demo);
                 if (!options) continue;
                 tested = true;
-                await compile(app, 'test', options);
+                await compile(project(demo), 'test', options);
             } catch (error) {
                 if (!tests.watch) throw error;
                 console.error(demo?.slug ?? 'catalog', error.message);
@@ -61,6 +60,6 @@ if (!tests.watch) {
     watchProjects((slug) => {
         pending.add(slug);
         if (!running) schedule();
-    });
+    }, tests.isReport);
     await rerun();
 }

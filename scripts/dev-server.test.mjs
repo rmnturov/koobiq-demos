@@ -8,13 +8,13 @@ import { WebSocket } from 'ws';
 import { createDevServer } from './dev-server.mjs';
 import { projectChanges } from './watch-projects.mjs';
 
-async function fixture(t, build) {
+async function fixture(t, build, load) {
     const dir = mkdtempSync(join(tmpdir(), 'demo-server-'));
     writeFileSync(join(dir, 'index.html'), '<body>latest</body>');
     const { server, invalidate } = createDevServer(async (demo) => {
         await build?.(demo);
         return dir;
-    });
+    }, load);
     server.listen(0, '127.0.0.1');
     t.after(() => {
         server.close();
@@ -134,4 +134,48 @@ test('catalog source edits and template version edits only affect their own proj
     assert.deepEqual(changes.splice(0), ['hello']);
     changed('templates', join('v1', 'src', 'styles.scss'));
     assert.deepEqual(changes.splice(0), ['', 'timepicker']);
+});
+
+test('repairing the registry reloads the failed page but leaves healthy tabs alone', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    let broken = false;
+    const load = () => {
+        if (broken) throw new SyntaxError('invalid registry');
+        return [{ slug: 'hello' }];
+    };
+    const { get, subscribe, invalidate } = await fixture(t, undefined, load);
+    const changed = projectChanges(invalidate, load);
+    const registry = join('src', 'demos', 'catalog.json');
+    const healthy = subscribe(await (await get('/demo/hello')).text());
+    await once(healthy, 'open');
+    const reload = t.mock.fn();
+    healthy.on('message', reload);
+
+    broken = true;
+    changed('catalog', registry);
+    const response = await get('/demo/hello');
+    assert.equal(response.status, 500);
+    const failed = subscribe(await response.text());
+    await once(failed, 'open');
+    broken = false;
+    changed('catalog', registry);
+    await expectReload(failed);
+    assert.equal((await get('/demo/hello')).status, 200);
+    assert.equal(reload.mock.callCount(), 0);
+});
+
+test('a malformed catalog at startup does not prevent watching for its repair', (t) => {
+    t.mock.method(console, 'error', () => {});
+    let broken = true;
+    const changes = [];
+    const changed = projectChanges(
+        (slug) => changes.push(slug),
+        () => {
+            if (broken) throw new SyntaxError('invalid registry');
+            return [{ slug: 'hello' }];
+        },
+    );
+    broken = false;
+    changed('catalog', join('src', 'demos', 'catalog.json'));
+    assert.deepEqual(changes, ['', 'hello']);
 });

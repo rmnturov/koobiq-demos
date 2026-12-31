@@ -16,8 +16,15 @@ function usesTemplate(slug, version) {
 // The empty slug represents the catalog. A registry edit also changes the
 // input of any demo whose own metadata was added, removed or modified.
 export function projectChanges(notify, load = readCatalog, uses = usesTemplate) {
-    const entries = () => new Map(load().map((demo) => [demo.slug, demo]));
-    let previous = entries();
+    function entries() {
+        try {
+            return new Map(load().map((demo) => [demo.slug, demo]));
+        } catch (error) {
+            // Keep watching even when the catalog is invalid at startup.
+            console.error(error.message);
+        }
+    }
+    let previous = entries() ?? new Map();
 
     return (dir, filename) => {
         const parts = filename?.split(sep) ?? [];
@@ -33,14 +40,8 @@ export function projectChanges(notify, load = readCatalog, uses = usesTemplate) 
         } else {
             notify('');
             if (filename && filename !== join('src', 'demos', 'catalog.json')) return;
-            let current;
-            try {
-                current = entries();
-            } catch (error) {
-                // Keep the last valid snapshot if the editor is replacing the file.
-                console.error(error.message);
-                return;
-            }
+            const current = entries();
+            if (!current) return;
             for (const slug of new Set([...previous.keys(), ...current.keys()])) {
                 if (!isDeepStrictEqual(previous.get(slug), current.get(slug))) notify(slug);
             }
@@ -49,9 +50,12 @@ export function projectChanges(notify, load = readCatalog, uses = usesTemplate) 
     };
 }
 
-export function watchProjects(notify) {
+export function watchProjects(notify, ignore) {
     const changed = projectChanges(notify);
     for (const dir of ['src/demos', 'templates', 'catalog']) {
-        watch(join(root, dir), { recursive: true }, (_, name) => changed(dir, name));
+        watch(join(root, dir), { recursive: true }, (_, name) => {
+            if (name && ignore?.(join(root, dir, name))) return;
+            changed(dir, name);
+        });
     }
 }

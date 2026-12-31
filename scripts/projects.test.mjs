@@ -28,6 +28,24 @@ test('the generator rejects the Git-ignored dist directory before installing dep
     assert.throws(() => project({ slug: 'dist' }), /Invalid slug/);
 });
 
+test('the generator rejects empty or whitespace-only metadata before running npm', () => {
+    for (const option of ['title', 'description']) {
+        for (const value of ['', '  \t ']) {
+            const result = spawnSync(
+                process.execPath,
+                ['scripts/new.mjs', 'empty-metadata', '--' + option + '=' + value],
+                {
+                    cwd: root,
+                    encoding: 'utf8',
+                    env: { ...process.env, PATH: '' },
+                },
+            );
+            assert.equal(result.status, 1);
+            assert.match(result.stderr, new RegExp('Expected non-empty --' + option));
+        }
+    }
+});
+
 test('cache eviction keeps the current and most recently used build of this project only', (t) => {
     const dir = mkdtempSync(join(tmpdir(), 'demo-cache-'));
     t.after(() => rmSync(dir, { recursive: true, force: true }));

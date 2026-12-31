@@ -5,9 +5,8 @@ import express from 'express';
 import { WebSocketServer } from 'ws';
 import { archive, compile, project, readCatalog, slugPattern } from './projects.mjs';
 
-const find = (slug) => readCatalog().find((item) => item.slug === slug);
-
-export function createDevServer(build = (demo) => compile(project(demo), 'development')) {
+export function createDevServer(build = (demo) => compile(project(demo), 'development'), load = readCatalog) {
+    const find = (slug) => load().find((item) => item.slug === slug);
     const app = express();
     const server = createServer(app);
     const events = new WebSocketServer({ server, path: '/events', clientTracking: false });
@@ -47,9 +46,17 @@ export function createDevServer(build = (demo) => compile(project(demo), 'develo
     async function buildLatest(slug) {
         while (true) {
             const version = versionFor(slug);
+            let demo;
             try {
-                const demo = slug ? find(slug) : undefined;
-                if (slug && !demo) return { missing: true };
+                if (slug) demo = find(slug);
+            } catch (error) {
+                // Only this error page needs a reload on the next catalog save,
+                // even if the demo metadata is identical to the last valid entry.
+                console.error(error);
+                return { reloadSlug: '', version: versionFor('') };
+            }
+            if (slug && !demo) return { missing: true };
+            try {
                 const output = await build(demo);
                 if (version !== versionFor(slug)) continue;
                 outputs.set(slug, output);
@@ -74,11 +81,11 @@ export function createDevServer(build = (demo) => compile(project(demo), 'develo
 
     async function render(res, slug = '') {
         if (slug && !slugPattern.test(slug)) return res.redirect('/');
-        const { output, version, missing } = await outputFor(slug);
+        const { output, version, missing, reloadSlug = slug } = await outputFor(slug);
         if (missing) return res.redirect('/');
         const reload = `<script>
             (function connect() {
-                const socket = new WebSocket("/events?slug=${slug}&version=${version}");
+                const socket = new WebSocket("/events?slug=${reloadSlug}&version=${version}");
                 socket.onclose = () => setTimeout(connect, 1000);
                 socket.onmessage = () => {
                     socket.onclose = null;

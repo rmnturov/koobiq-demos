@@ -17,6 +17,11 @@ const [slug] = positionals;
 if (slug === 'dist') throw new Error('Reserved demo slug: dist (ignored by Git)');
 if (positionals.length !== 1 || !slugPattern.test(slug)) throw new Error('Expected one kebab-case slug');
 
+const title = (values.title ?? slug).trim();
+const description = (values.description ?? slug).trim();
+if (!title) throw new Error('Expected non-empty --title');
+if (!description) throw new Error('Expected non-empty --description');
+
 const dest = join(root, 'src/demos', slug);
 if (existsSync(dest) || readCatalog().some((demo) => demo.slug === slug))
     throw new Error('Already exists: ' + slug);
@@ -62,7 +67,7 @@ export class Demo {}
 `,
     );
     const demos = readCatalog();
-    demos.unshift({ slug, title: values.title ?? slug, description: values.description ?? slug });
+    demos.unshift({ slug, title, description });
     renameSync(tmp, dest);
     writeFileSync(registry, json(demos));
     console.log(

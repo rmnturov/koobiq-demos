@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { project, readCatalog, root } from './projects.mjs';
@@ -85,4 +87,39 @@ test('watch mode stays in the repository and reports use persistent project dire
     assert.deepEqual(custom.forProject(grid), [
         '--output-file=' + join(root, 'artifacts/demo-grid-cell-edit/test.json'),
     ]);
+});
+
+test('an unselected demo with a broken manifest cannot block test discovery', (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'demo-selection-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    cpSync(join(root, 'scripts'), join(dir, 'scripts'), { recursive: true });
+    symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'junction');
+    mkdirSync(join(dir, 'catalog/src/demos'), { recursive: true });
+    writeFileSync(join(dir, 'catalog/src/demos/catalog.json'), '[{"slug":"broken"},{"slug":"selected"}]');
+    for (const slug of ['broken', 'selected']) {
+        const folder = join(dir, 'src/demos', slug);
+        mkdirSync(folder, { recursive: true });
+        writeFileSync(join(folder, 'demo.spec.ts'), '');
+        writeFileSync(join(folder, 'package.json'), slug === 'broken' ? '{' : '{"demoTemplate":"v1"}');
+    }
+    const result = spawnSync(process.execPath, ['scripts/test.mjs', '--include=src/demos/selected'], {
+        cwd: dir,
+        encoding: 'utf8',
+    });
+    // The fixture omits the selected template so no Angular installation is needed.
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /templates[\\/]v1/);
+    assert.doesNotMatch(result.stderr, /SyntaxError/);
+});
+
+test('reports inside a watched demo do not retrigger tests or hide real source edits', () => {
+    const dir = join(root, 'src/demos/markdown-playground');
+    const selection = testSelection(['--watch', '--output-file=' + join(dir, 'reports/results.xml')]);
+    const options = selection.forProject({ slug: 'markdown-playground' });
+    const output = join(dir, 'reports/demo-markdown-playground');
+    assert.deepEqual(options, ['--output-file=' + join(output, 'results.xml')]);
+    assert.ok(selection.isReport(join(dir, 'reports')));
+    assert.ok(selection.isReport(output));
+    assert.ok(selection.isReport(join(output, 'results.xml')));
+    assert.ok(!selection.isReport(join(dir, 'article-grid.component.spec.ts')));
 });
