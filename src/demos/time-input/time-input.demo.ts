@@ -23,7 +23,7 @@ import { SceneState, initialState, posterState, showsVerdict, verdict } from './
 import { scriptFor } from './scenes/scripts';
 import { SceneComponent } from './scenes/scene.component';
 import { StageComponent } from './stage/stage.component';
-import type { Target } from '../../stage/measure';
+import type { Target } from './animation/measure';
 
 /** Выбор, который лежит в URL. */
 export interface Selection {

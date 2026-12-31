@@ -1,0 +1,10 @@
+{
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/example/non-modal-window", "destination": "/demo/non-modal-window/index.html" },
+    { "source": "/demo/:slug", "destination": "/index.html" }
+  ]
+}

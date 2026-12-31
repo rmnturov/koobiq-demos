@@ -51,13 +51,13 @@ import {
   viewChild,
 } from '@angular/core';
 import type { Signal } from '@angular/core';
-import { KeyState, Stopped } from '../../../stage/act';
-import { arcKeyframes, moveMs } from '../../../stage/arc';
-import { CLOCK_HOST, createClock } from '../../../stage/clock';
-import { CursorComponent } from '../../../stage/cursor.component';
-import { KeycapsComponent } from '../../../stage/keycaps.component';
-import { segmentAt } from '../../timepicker/time-input/time-input.edit';
-import { maskPlaceholder } from '../../timepicker/time-input/time-input.format';
+import { KeyState, Stopped } from '../animation/act';
+import { arcKeyframes, moveMs } from '../animation/arc';
+import { CLOCK_HOST, createClock } from '../animation/clock';
+import { CursorComponent } from '../animation/cursor.component';
+import { KeycapsComponent } from '../animation/keycaps.component';
+import { segmentAt } from '../internal/time-input.edit';
+import { maskPlaceholder } from '../internal/time-input.format';
 import { CaseAction, CompareCase } from '../cases';
 import { NewState, newBlur, newEmpty, newPaste, newStep, newType } from '../models/new-field';
 import {

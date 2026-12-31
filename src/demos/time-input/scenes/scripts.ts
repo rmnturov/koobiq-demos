@@ -1,6 +1,6 @@
 import { FieldModel } from '../models/field-models';
 import { Scenario, isTyping } from '../scenarios/scenarios';
-import { Script } from '../../../stage/act';
+import { Script } from '../animation/act';
 import { PASTE_TIMES, pasteScript } from './paste.scene';
 import { SceneState } from './scene-state';
 import { TYPE_INTERVAL, typeScript } from './type.scene';

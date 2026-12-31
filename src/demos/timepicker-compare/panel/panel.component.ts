@@ -18,8 +18,8 @@ import { ErrorStateMatcher } from '@koobiq/components/core';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqInputModule } from '@koobiq/components/input';
-import { segmentAt, segmentSpans } from '../../timepicker/time-input/time-input.edit';
-import { HourCycle, TimeFormat } from '../../timepicker/time-input/time-input.types';
+import { segmentAt, segmentSpans } from '../internal/time-input.edit';
+import { HourCycle, TimeFormat } from '../internal/time-input.types';
 
 /** Точность координат каретки: субпиксель с запасом, без мусора float-арифметики. */
 const PRECISION = 100;

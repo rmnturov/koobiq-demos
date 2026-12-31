@@ -1,7 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
-import { installFocusLayout } from '../drilldown-menu/testing/focus-layout';
+import { installFocusLayout } from './internal/focus-layout';
 import { GridTabExit } from './grid-tab-exit';
 
 @Component({

@@ -8,21 +8,21 @@
  * форматирования этот файл не повторяет.
  */
 
-import { insertText, segmentAt, segmentSpans } from '../../timepicker/time-input/time-input.edit';
-import { errorText, formValue, formatTime } from '../../timepicker/time-input/time-input.format';
-import { incrementValue } from '../../timepicker/time-input/time-input.increment';
+import { insertText, segmentAt, segmentSpans } from '../internal/time-input.edit';
+import { errorText, formValue, formatTime } from '../internal/time-input.format';
+import { incrementValue } from '../internal/time-input.increment';
 import {
   completeView,
   parseView,
   pasteOutcome,
-} from '../../timepicker/time-input/time-input.parse';
+} from '../internal/time-input.parse';
 import {
   HourCycle,
   Segment,
   Selection,
   TimeFormat,
   TimeValue,
-} from '../../timepicker/time-input/time-input.types';
+} from '../internal/time-input.types';
 
 export interface NewState {
   /** Что видно в поле: маска нового поля, а не текст, который набрал пользователь. */

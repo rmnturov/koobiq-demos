@@ -1,6 +1,6 @@
 import { MODELS, modelById, typingState } from '../models/field-models';
 import { SCENARIOS } from '../scenarios/scenarios';
-import { Act, Script } from '../../../stage/act';
+import { Act, Script } from '../animation/act';
 import { SceneState, TYPE_CAPTIONS, initialState } from './scene-state';
 import { TYPE_INTERVAL, pasteScript, scriptFor, typeScript } from './scripts';
 

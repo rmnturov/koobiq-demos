@@ -1,9 +1,9 @@
 import { FieldModel } from '../models/field-models';
 import { Scenario } from '../scenarios/scenarios';
-import { Script } from '../../../stage/act';
+import { Script } from '../animation/act';
 import { CAPTIONS, SceneState } from './scene-state';
 
-import type { Target } from '../../../stage/measure';
+import type { Target } from '../animation/measure';
 
 /**
  * Куда уходит мышь, когда рука переходит на клавиши: чуть правее поля, внутри

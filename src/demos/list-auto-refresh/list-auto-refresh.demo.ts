@@ -21,11 +21,11 @@ import { KbqListModule } from '@koobiq/components/list';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { KbqTopBarModule } from '@koobiq/components/top-bar';
 
-import { AutoRefreshController } from '../grid-auto-refresh/auto-refresh-controller';
-import { REFRESH_INTERVALS } from '../grid-auto-refresh/demo-url-settings';
-import { SEVERITY_LABELS, STATUS_LABELS } from '../grid-auto-refresh/incident-model';
-import { IncidentServer } from '../grid-auto-refresh/incident-server';
-import { NewRecordsNotice } from '../grid-auto-refresh/new-records-notice';
+import { AutoRefreshController } from './internal/auto-refresh-controller';
+import { REFRESH_INTERVALS } from './internal/demo-url-settings';
+import { SEVERITY_LABELS, STATUS_LABELS } from './internal/incident-model';
+import { IncidentServer } from './internal/incident-server';
+import { NewRecordsNotice } from './internal/new-records-notice';
 
 @Component({
   selector: 'list-auto-refresh-demo',

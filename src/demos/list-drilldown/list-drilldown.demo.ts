@@ -11,7 +11,7 @@ import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
 import { KbqToggleModule } from '@koobiq/components/toggle';
 import { KbqTopBarModule } from '@koobiq/components/top-bar';
 
-import { SEVERITY_LABELS, STATUS_LABELS, type Incident } from '../grid-auto-refresh/incident-model';
+import { SEVERITY_LABELS, STATUS_LABELS, type Incident } from './internal/incident-model';
 import { DrilldownList } from './drilldown-list';
 import {
   createListEntries,

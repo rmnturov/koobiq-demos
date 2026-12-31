@@ -1,4 +1,4 @@
-import { segmentAt } from '../timepicker/time-input/time-input.edit';
+import { segmentAt } from './internal/time-input.edit';
 import { CASES, CaseOutcome, CompareCase, casesOf } from './cases';
 import { NewState, newEmpty, newPaste, newStep, newType } from './models/new-field';
 import {

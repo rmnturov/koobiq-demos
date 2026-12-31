@@ -6,8 +6,8 @@ import { KbqFormFieldModule } from '@koobiq/components/form-field';
 import { KbqTimepickerModule, TimeFormats } from '@koobiq/components/timepicker';
 import { KbqToolTipModule } from '@koobiq/components/tooltip';
 
-import { TimeInputDirective } from '../../timepicker/time-input/time-input.directive';
-import type { TimeFormat } from '../../timepicker/time-input/time-input.types';
+import { TimeInputDirective } from '../internal/time-input.directive';
+import type { TimeFormat } from '../internal/time-input.types';
 
 /**
  * Значение старого таймпикера — Luxon `DateTime`. Пакет `luxon` в проекте без типов,

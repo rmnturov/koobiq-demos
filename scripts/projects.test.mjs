@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+import { unzipSync } from 'fflate';
+import { archive, project, readCatalog, root } from './projects.mjs';
+
+const demos = readCatalog();
+
+test('every demo, including hidden ones, has a unique catalog entry', () => {
+    const folders = readdirSync(join(root, 'src/demos'), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name);
+    assert.deepEqual(demos.map((demo) => demo.slug).sort(), folders.sort());
+    assert.ok(demos.find((demo) => demo.slug === 'time-input')?.hidden);
+});
+
+test('catalog compilation does not include demo code', () => {
+    const { files } = project();
+    assert.ok(files['src/demos/catalog.json']);
+    assert.ok(!files['src/demos/example/entry.ts']);
+    assert.ok(!files['src/demos/metadata.json']);
+});
+
+test('only the selected metadata and implementation enter the build', () => {
+    const demo = demos.find((demo) => demo.slug === 'hello');
+    const { files } = project(demo);
+    assert.deepEqual(JSON.parse(files['src/demos/metadata.json']), demo);
+    assert.ok(!files['src/demos/catalog.json']);
+    assert.ok(!Object.keys(files).some((name) => name.includes('timepicker')));
+    assert.throws(() => project({ slug: '../outside' }));
+});
+
+for (const demo of demos) {
+    test(demo.slug + ' ZIP is a complete project with pinned dependencies', () => {
+        const app = project(demo);
+        const zip = unzipSync(archive(app));
+        const get = (name) => Buffer.from(zip[demo.slug + '/' + name]);
+        const pkg = JSON.parse(get('package.json'));
+        const lock = JSON.parse(get('package-lock.json'));
+        for (const [name, version] of Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })) {
+            assert.equal(lock.packages['node_modules/' + name].version, version, name);
+        }
+        for (const file of ['angular.json', 'src/main.ts', 'src/styles.scss', 'src/demos/example/entry.ts']) {
+            assert.deepEqual(get(file), app.files[file]);
+        }
+        assert.ok(!Object.keys(zip).some((name) => /\/(node_modules|dist|\.angular)\//.test(name)));
+        assert.equal(pkg.scripts.start, 'ng serve');
+    });
+}

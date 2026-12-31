@@ -4,9 +4,9 @@ import { By } from '@angular/platform-browser';
 import { SCENARIOS } from '../scenarios/scenarios';
 import { SceneComponent } from '../scenes/scene.component';
 import { SceneState } from '../scenes/scene-state';
-import { Script, Stopped } from '../../../stage/act';
-import { CLOCK_HOST, ClockHost } from '../../../stage/clock';
-import { Rect } from '../../../stage/measure';
+import { Script, Stopped } from '../animation/act';
+import { CLOCK_HOST, ClockHost } from '../animation/clock';
+import { Rect } from '../animation/measure';
 import { StageComponent } from './stage.component';
 
 const initial: SceneState = { field: { value: '', error: null, hint: null }, focused: false, selection: null, toast: null, caption: '' };

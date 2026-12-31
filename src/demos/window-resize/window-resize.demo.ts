@@ -21,7 +21,7 @@ import { KbqInputModule } from '@koobiq/components/input';
 import { KbqMarkdown } from '@koobiq/components/markdown';
 import { KbqSelectModule } from '@koobiq/components/select';
 import { KbqToggleModule } from '@koobiq/components/toggle';
-import { WindowBounds } from '../non-modal-window/window-bounds';
+import { WindowBounds } from './internal/window-bounds';
 import { MarkdownExampleSlots } from './markdown-example-slots';
 import { ResizeModalExample } from './resize-modal-example';
 import { ResizePopoverExample } from './resize-popover-example';

@@ -1,6 +1,6 @@
 import { modelById, typingState } from '../models/field-models';
 import { Scenario } from '../scenarios/scenarios';
-import { Script } from '../../../stage/act';
+import { Script } from '../animation/act';
 import { BLUR_CLICK, MOUSE_ASIDE } from './paste.scene';
 import { SceneState, TYPE_CAPTIONS } from './scene-state';
 
