@@ -15,8 +15,8 @@ function normalize(value) {
     return path.replaceAll('\\', '/').replace(/^\.\//, '').replace(/\/$/, '');
 }
 
-function matches(paths, pattern) {
-    return paths.some((file) => file.startsWith(pattern + '/') || matchesGlob(file, pattern));
+function matches(file, pattern) {
+    return file.startsWith(pattern + '/') || matchesGlob(file, pattern);
 }
 
 // Match repository paths before translating to the isolated Angular workspace.
@@ -55,8 +55,9 @@ export function testSelection(args) {
 
     // Discover specs without reading any package.json or assembling a workspace.
     function forProject({ slug } = {}) {
+        const projectDir = slug ? 'src/demos/' + slug : 'catalog';
         const specs = globSync('**/*.spec.ts', {
-            cwd: slug ? join(root, 'src/demos', slug) : join(root, 'catalog'),
+            cwd: join(root, projectDir),
             exclude: ['**/node_modules/**', '**/dist/**'],
         });
         if (!specs.length) return;
@@ -64,14 +65,11 @@ export function testSelection(args) {
         if (include.length || exclude.length) {
             for (const spec of specs) {
                 const name = spec.replaceAll('\\', '/');
-                const path = slug ? 'src/demos/' + slug + '/' + name : name;
-                const paths = [path, path.replace(/^src\//, '')];
-                if (!slug) paths.push('catalog/' + path);
-                if (exclude.some((pattern) => matches(paths, pattern))) continue;
+                const path = projectDir + '/' + name;
+                if (exclude.some((pattern) => matches(path, pattern))) continue;
                 // Angular also accepts the exact source file next to a spec.
-                const included = (pattern) =>
-                    matches(paths, pattern) ||
-                    paths.some((file) => file.replace(/\.spec\.ts$/, '.ts') === pattern);
+                const source = path.replace(/\.spec\.ts$/, '.ts');
+                const included = (pattern) => matches(path, pattern) || source === pattern;
                 if (include.length && !include.some(included)) continue;
                 options.push('--include=' + (slug ? 'src/demos/example/' : '') + name);
             }

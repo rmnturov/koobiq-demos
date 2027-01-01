@@ -47,6 +47,21 @@ test('a repository spec path selects only its demo and maps to the workspace', (
     ]);
 });
 
+test('excluding the demo directory keeps the entire catalog including its registry', () => {
+    const { forProject } = testSelection(['--include=catalog', '--exclude=src/demos']);
+    const all = testSelection(['--include=catalog']).forProject(catalog);
+    assert.ok(all.includes('--include=src/demos/demos.registry.spec.ts'));
+    assert.deepEqual(forProject(catalog), all);
+});
+
+test('selecting the demo directory or its glob never selects the catalog registry', () => {
+    for (const pattern of ['src/demos', 'src/demos/**/*.spec.ts']) {
+        const { forProject } = testSelection(['--include=' + pattern]);
+        assert.equal(forProject(catalog), undefined);
+        assert.ok(forProject(markdown).includes('--include=src/demos/example/article-grid.component.spec.ts'));
+    }
+});
+
 test('repeated includes can select demo globs and catalog tests together', () => {
     const { forProject } = testSelection([
         '--include',
