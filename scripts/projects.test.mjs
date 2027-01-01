@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { unzipSync } from 'fflate';
-import { archive, copyBuild, project, readCatalog, retainRecentBuilds, root, runNpm } from './projects.mjs';
+import { archive, copyBuild, prefixInlineCssUrls, project, readCatalog, retainRecentBuilds, root, runNpm } from './projects.mjs';
 
 const demos = readCatalog();
 
@@ -40,6 +40,16 @@ test('build output keeps Angular licenses when present and supports development 
     copyBuild(dist, join(dir, 'production'));
     assert.equal(readFileSync(join(dir, 'production/3rdpartylicenses.txt'), 'utf8'), 'license text');
     assert.equal(readFileSync(join(dir, 'production/index.html'), 'utf8'), 'app');
+});
+
+test('inline critical CSS URLs resolve inside the demo deploy path', () => {
+    const html =
+        '<style>@font-face{src:url("./media/Inter-Regular.woff2?v=4.1")}@font-face{src:url(\'./media/kbq-icons.woff2\')}</style>';
+    assert.equal(
+        prefixInlineCssUrls(html, '/demo/hello/'),
+        '<style>@font-face{src:url("/demo/hello/media/Inter-Regular.woff2?v=4.1")}@font-face{src:url(\'/demo/hello/media/kbq-icons.woff2\')}</style>',
+    );
+    assert.equal(prefixInlineCssUrls(html, '/'), html.replaceAll('./media/', '/media/'));
 });
 
 test('every demo, including hidden ones, has a unique catalog entry', () => {

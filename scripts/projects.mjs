@@ -170,11 +170,18 @@ export function copyBuild(dist, destination) {
     if (existsSync(join(dist, licenses))) cpSync(join(dist, licenses), join(destination, licenses));
 }
 
+// Inline critical CSS keeps relative ./media URLs that would otherwise resolve against <base href="/">.
+export function prefixInlineCssUrls(html, prefix) {
+    return html.replace(/url\(\s*(['"]?)\.\/([^)'"]*)\1\s*\)/g, (_, quote, path) =>
+        `url(${quote}${prefix}${path}${quote})`,
+    );
+}
+
 export async function compile({ slug, files }, mode = 'production', extra = []) {
     const names = Object.keys(files).sort();
     const prefix = slug ? '/demo/' + slug + '/' : '/';
     const builds = join(cache, mode, slug ? 'demo-' + slug : 'catalog');
-    const output = join(builds, digest(files, names, [mode, prefix, 'with-licenses']));
+    const output = join(builds, digest(files, names, [mode, prefix, 'with-licenses-inline-css-urls']));
     const test = mode === 'test';
     if (!test && existsSync(join(output, 'index.html'))) {
         retainRecentBuilds(output);
@@ -192,6 +199,10 @@ export async function compile({ slug, files }, mode = 'production', extra = []) 
             ? ['test', '--watch=false', ...extra]
             : ['build', '--configuration', mode, '--deploy-url', prefix, '--output-path', 'dist'];
         await run(process.execPath, [join(modules, '@angular/cli/bin/ng.js'), ...args], tmp);
+        if (!test) {
+            const indexPath = join(tmp, 'dist', 'browser', 'index.html');
+            writeFileSync(indexPath, prefixInlineCssUrls(readFileSync(indexPath, 'utf8'), prefix));
+        }
         if (!test && !existsSync(output)) {
             mkdirSync(builds, { recursive: true });
             // The system temp directory and the build cache can be on different volumes.
