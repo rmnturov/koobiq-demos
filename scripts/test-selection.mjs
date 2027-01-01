@@ -66,11 +66,11 @@ export function testSelection(args) {
             for (const spec of specs) {
                 const name = spec.replaceAll('\\', '/');
                 const path = projectDir + '/' + name;
-                if (exclude.some((pattern) => matches(path, pattern))) continue;
-                // Angular also accepts the exact source file next to a spec.
+                // Filters may target either the spec or the source file next to it.
                 const source = path.replace(/\.spec\.ts$/, '.ts');
-                const included = (pattern) => matches(path, pattern) || source === pattern;
-                if (include.length && !include.some(included)) continue;
+                const selected = (pattern) => matches(path, pattern) || matches(source, pattern);
+                if (exclude.some(selected)) continue;
+                if (include.length && !include.some(selected)) continue;
                 options.push('--include=' + (slug ? 'src/demos/example/' : '') + name);
             }
             if (options.length === extra.length) return;

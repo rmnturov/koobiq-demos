@@ -22,8 +22,11 @@ async function fixture(t, build, load) {
         rmSync(dir, { recursive: true, force: true });
     });
     await once(server, 'listening');
-    const get = (path) =>
-        fetch('http://127.0.0.1:' + server.address().port + path, { signal: AbortSignal.timeout(5000) });
+    const get = (path, init = {}) =>
+        fetch('http://127.0.0.1:' + server.address().port + path, {
+            signal: AbortSignal.timeout(5000),
+            ...init,
+        });
     function subscribe(html) {
         const match = html.match(/new WebSocket\("([^"]+)"\)/);
         assert.ok(match, 'page subscribes to live reload');
@@ -82,6 +85,19 @@ test('a save before WebSocket connects is replayed to the stale page', async (t)
     const html = await (await get('/demo/hello')).text();
     invalidate('hello');
     await expectReload(subscribe(html));
+});
+
+test('demo URLs with trailing slashes redirect to the canonical path', async (t) => {
+    const { get } = await fixture(t);
+    for (const [input, expected] of [
+        ['/demo/hello/', '/demo/hello'],
+        ['/demo/hello/?theme=dark', '/demo/hello?theme=dark'],
+        ['/example/non-modal-window/', '/example/non-modal-window'],
+    ]) {
+        const response = await get(input, { redirect: 'manual' });
+        assert.equal(response.status, 308);
+        assert.equal(response.headers.get('location'), expected);
+    }
 });
 
 test('the 500 page stays subscribed and the next save restores the demo', async (t) => {

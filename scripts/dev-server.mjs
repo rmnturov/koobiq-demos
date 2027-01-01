@@ -105,6 +105,11 @@ export function createDevServer(build = (demo) => compile(project(demo), 'develo
         res.send(html.replace('</body>', reload + '</body>'));
     }
 
+    app.use((req, res, next) => {
+        if (req.path === '/' || !req.path.endsWith('/')) return next();
+        const target = req.path.replace(/\/+$/, '') || '/';
+        res.redirect(308, target + req.url.slice(req.path.length));
+    });
     app.get('/', (_, res) => render(res));
     app.get('/demo/:slug', (req, res) => render(res, req.params.slug));
     app.get('/example/non-modal-window', (_, res) => render(res, 'non-modal-window'));

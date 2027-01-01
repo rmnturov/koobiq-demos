@@ -92,12 +92,17 @@ test('source paths select the companion spec and exclusions apply to original pa
     assert.deepEqual(testSelection(['--include', source]).forProject(markdown), [
         '--include=src/demos/example/article-grid.component.spec.ts',
     ]);
-    const { forProject } = testSelection([
-        '--include=src/demos/markdown-playground/**/*.spec.ts',
-        '--exclude',
-        source.replace('.ts', '.spec.ts'),
+    assert.deepEqual(testSelection(['--include=src/demos/markdown-playground/*.component.ts']).forProject(markdown), [
+        '--include=src/demos/example/article-grid.component.spec.ts',
     ]);
-    assert.deepEqual(forProject(markdown), ['--include=src/demos/example/markdown-playground.demo.spec.ts']);
+    for (const excludedPath of [source, source.replace('.ts', '.spec.ts')]) {
+        const { forProject } = testSelection([
+            '--include=src/demos/markdown-playground/**/*.spec.ts',
+            '--exclude',
+            excludedPath,
+        ]);
+        assert.deepEqual(forProject(markdown), ['--include=src/demos/example/markdown-playground.demo.spec.ts']);
+    }
     const excluded = testSelection(['--exclude=src/demos/markdown-playground', '--exclude=catalog/**']);
     assert.equal(excluded.forProject(markdown), undefined);
     assert.equal(excluded.forProject(catalog), undefined);
