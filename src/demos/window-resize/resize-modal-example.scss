@@ -26,6 +26,11 @@ dialog {
   overflow: visible;
   background: transparent;
 
+  // The dialog keeps its original bounds while the window moves inside it.
+  &:focus-visible {
+    outline: none;
+  }
+
   &.top-centered {
     inset-block: 0;
     inset-inline: 0;
