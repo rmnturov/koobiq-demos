@@ -105,11 +105,20 @@ describe('window resize article examples', () => {
       'resize-maximize',
       'resize-move',
     ]);
-    expect(withFeature((window) => window.maximizeOnDoubleClick())).toEqual(['resize-maximize']);
-    expect(withFeature((window) => window.expandOnDoubleClick())).toEqual(['resize-double-click']);
+    expect(withFeature((window) => window.maximizeOnDoubleClick())).toEqual([
+      'resize-maximize',
+      'resize-move',
+    ]);
+    expect(withFeature((window) => window.expandOnDoubleClick())).toEqual([
+      'resize-double-click',
+      'resize-move',
+    ]);
     const root: HTMLElement = fixture.nativeElement;
-    expect(root.querySelector('#resize-move .handle, #resize-maximize .handle')).toBeNull();
-    expect(root.querySelectorAll('#resize-edges .handle')).toHaveLength(4);
+    expect(root.querySelector('#resize-maximize .handle')).toBeNull();
+    for (const id of ['resize-edges', 'resize-move']) {
+      expect(root.querySelectorAll(`#${id} .show-hit-areas .handle`)).toHaveLength(8);
+      expect(root.querySelectorAll(`#${id} .handle--diagonal`)).toHaveLength(4);
+    }
     expect(root.querySelectorAll('#resize-corner .handle')).toHaveLength(1);
     expect(root.querySelectorAll('#resize-custom-grip .handle')).toHaveLength(1);
   });
