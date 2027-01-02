@@ -16,7 +16,6 @@
           [boundsInset]="config().boundsInset"
           [maximizeOnDoubleClick]="!!config().maximizeOnDoubleClick"
           [frameless]="!!config().imageAspectRatio"
-          [aspectRatio]="config().imageAspectRatio"
           [class.photo-window]="!!config().imageAspectRatio"
           [cornerTemplate]="config().roundedGrip ? roundedGrip : undefined"
           [style.--corner-art-size.px]="config().roundedGrip ? 20 : null"
@@ -39,13 +38,13 @@
                 <p>Размер · {{ size.width }} × {{ size.height }} px</p>
               }
             </div>
-          } @else if (options().zones === 'off') {
+          } @else if (config().movable) {
             <div class="example-text kbq-text-normal">
-              @if (config().maximizeOnDoubleClick) {
+              @if (config().maximizeOnDoubleClick && options().zones === 'off') {
                 <p>Дважды кликните по шапке, чтобы развернуть окно или вернуть прежний размер.</p>
                 <p>Потяните шапку развёрнутого окна вниз, чтобы переместить его.</p>
               } @else {
-                <p>Потяните за шапку, чтобы переместить окно в пределах рамки.</p>
+                <p>Потяните за шапку, чтобы переместить окно. Меняйте размер за края и углы.</p>
               }
             </div>
           } @else {
