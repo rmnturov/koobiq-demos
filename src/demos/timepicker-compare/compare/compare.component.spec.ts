@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { CLOCK_HOST, ClockHost } from '../../../stage/clock';
+import { CLOCK_HOST, ClockHost } from '../animation/clock';
 import { CASES, CompareCase, casesOf } from '../cases';
 import { PanelComponent } from '../panel/panel.component';
 import { CompareComponent } from './compare.component';

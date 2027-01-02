@@ -3,8 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { KbqFormFieldModule } from '@koobiq/components/form-field';
-import { TimeInputDirective } from '../../timepicker/time-input/time-input.directive';
-import { HourCycle, TimeFormat } from '../../timepicker/time-input/time-input.types';
+import { TimeInputDirective } from '../internal/time-input.directive';
+import { HourCycle, TimeFormat } from '../internal/time-input.types';
 import { NewState, newBlur, newEmpty, newPaste, newStep, newType } from './new-field';
 
 const FORMAT: TimeFormat = 'HH:mm';

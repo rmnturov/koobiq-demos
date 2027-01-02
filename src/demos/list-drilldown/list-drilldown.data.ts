@@ -1,4 +1,4 @@
-import { createIncident, type Incident } from '../grid-auto-refresh/incident-model';
+import { createIncident, type Incident } from './internal/incident-model';
 
 export interface ListEntry {
   readonly id: string;

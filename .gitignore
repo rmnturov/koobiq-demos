@@ -2,6 +2,7 @@ node_modules
 dist
 .angular
 .DS_Store
-public/downloads
+.new-demo-*
 .claude/settings.local.json
 .superpowers
+/test-results/

@@ -1,0 +1,38 @@
+<div
+  kbq-button-group
+  class="new-records"
+  [class.new-records-contrast-fade]="appearance() === 'contrast-fade'"
+  [class.new-records-theme]="appearance() === 'theme'"
+  [class.new-records-theme-fade]="
+    appearance() === 'theme-fade' || appearance() === 'theme-fade-shadow'
+  "
+  [class.new-records-theme-fade-shadow]="appearance() === 'theme-fade-shadow'"
+  [class.new-records-visible]="visible()"
+  [class.new-records-instant]="instantExit()"
+  [attr.inert]="visible() ? null : ''"
+  [attr.aria-hidden]="!visible()"
+  [color]="'contrast'"
+  [kbqStyle]="'transparent'"
+  aria-label="Новые инциденты"
+>
+  <button
+    kbq-button
+    type="button"
+    class="new-records-show"
+    [attr.aria-label]="'Показать: ' + noticeText()"
+    (click)="showRecords.emit($event)"
+  >
+    <i kbq-icon="kbq-arrow-up_16" kbqButtonPrefix></i>
+    <incident-notice-text [text]="noticeText()" [active]="visible()" />
+  </button>
+  <button
+    kbq-button
+    type="button"
+    class="new-records-close"
+    aria-label="Скрыть уведомление о новых записях"
+    (mousedown)="$event.preventDefault()"
+    (click)="dismiss.emit($event)"
+  >
+    <i kbq-icon="kbq-xmark_16"></i>
+  </button>
+</div>

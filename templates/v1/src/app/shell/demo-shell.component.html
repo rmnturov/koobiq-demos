@@ -1,0 +1,75 @@
+<header class="header" [class.header--under-windows]="demo()?.slug === 'non-modal-window'">
+    <kbq-top-bar [withShadow]="pageScrolled()">
+        <div class="header__start" kbqTopBarContainer placement="start">
+            <nav class="header__trail" kbq-breadcrumbs size="big" wrapMode="wrap">
+                @if (!demo()?.standalone) {
+                    <kbq-breadcrumb-item text="Демки" routerLink="/" />
+                }
+                @if (demo(); as demo) {
+                    <kbq-breadcrumb-item [text]="demo.title" />
+                }
+            </nav>
+            @if (demo()) {
+                <div class="header__actions">
+                    <a
+                        aria-label="Код в GitHub"
+                        kbq-button
+                        kbqTooltip="Код в GitHub"
+                        [color]="KbqComponentColors.Contrast"
+                        [href]="repoUrl()"
+                        [kbqPlacement]="PopUpPlacements.Bottom"
+                        [kbqStyle]="KbqButtonStyles.Transparent"
+                        [kbqTooltipArrow]="false"
+                        rel="noopener noreferrer"
+                        target="_blank"
+                    >
+                        <i kbq-icon="kbq-github_16"></i>
+                    </a>
+                    @if (!demo()?.standalone) {
+                        <a
+                            aria-label="Скачать ZIP"
+                            download
+                            kbq-button
+                            kbqTooltip="Скачать ZIP"
+                            [color]="KbqComponentColors.Contrast"
+                            [href]="zipPath()"
+                            [kbqPlacement]="PopUpPlacements.Bottom"
+                            [kbqStyle]="KbqButtonStyles.Transparent"
+                            [kbqTooltipArrow]="false"
+                        >
+                            <i kbq-icon="kbq-arrow-down-to-bracket_16"></i>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+        <div class="header__end" kbqTopBarContainer placement="end">
+            <app-theme-toggle />
+            @if (demo()) {
+                <button
+                    aria-label="Сброс примера"
+                    kbq-button
+                    kbqTooltip="Вернуть пример в начальное состояние"
+                    type="button"
+                    [color]="KbqComponentColors.Contrast"
+                    [kbqPlacement]="PopUpPlacements.TopRight"
+                    [kbqStyle]="KbqButtonStyles.Transparent"
+                    [kbqTooltipArrow]="false"
+                    (click)="resetDemo()"
+                >
+                    <i kbq-icon="kbq-arrow-rotate-right_16"></i>
+                </button>
+            }
+        </div>
+    </kbq-top-bar>
+</header>
+<kbq-scrollbar
+    #pageScrollbar
+    class="content"
+    kbqScrollbarMode="hover"
+    (scroll)="pageScrolled.set(pageScrollbar.getNativeElement().scrollTop > 0)"
+>
+    <main class="content__main">
+        <router-outlet />
+    </main>
+</kbq-scrollbar>

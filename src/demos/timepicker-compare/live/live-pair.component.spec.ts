@@ -5,7 +5,7 @@ import { KbqLuxonDateModule } from '@koobiq/angular-luxon-adapter/adapter';
 import { DateAdapter } from '@koobiq/components/core';
 import { KbqTimepicker } from '@koobiq/components/timepicker';
 
-import { TimeInputDirective } from '../../timepicker/time-input/time-input.directive';
+import { TimeInputDirective } from '../internal/time-input.directive';
 import { LivePairComponent, LuxonTime } from './live-pair.component';
 
 interface Rendered {

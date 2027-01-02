@@ -39,12 +39,12 @@ import {
     ViewEncapsulation
 } from '@angular/core';
 import { SceneState, initialState } from '../scenes/scene-state';
-import { Act, createAct, KeyState, Patch, Script, Stopped } from '../../../stage/act';
-import { CLOCK_HOST, createClock } from '../../../stage/clock';
-import { CursorComponent } from '../../../stage/cursor.component';
-import { Frame, frameFor } from '../../../stage/frame';
-import { KeycapsComponent } from '../../../stage/keycaps.component';
-import { CursorKind, Point, Target } from '../../../stage/measure';
+import { Act, createAct, KeyState, Patch, Script, Stopped } from '../animation/act';
+import { CLOCK_HOST, createClock } from '../animation/clock';
+import { CursorComponent } from '../animation/cursor.component';
+import { Frame, frameFor } from '../animation/frame';
+import { KeycapsComponent } from '../animation/keycaps.component';
+import { CursorKind, Point, Target } from '../animation/measure';
 
 /** Разрыв между проходами петли: гашение, подмена состояния, возврат курсора. */
 const FADE_MS = 180;

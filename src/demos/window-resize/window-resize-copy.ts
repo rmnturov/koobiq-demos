@@ -1,3 +1,4 @@
+import { demoLink } from '../demos.registry';
 import type { ResizeExampleConfig } from './resize-window-example';
 
 export const nonmodalText = `Потяните за шапку, чтобы переместить окно. Если включены стороны, верхняя кромка меняет высоту. Точные размеры можно задать по кнопке с шестерёнкой.`;
@@ -92,7 +93,7 @@ const nonmodalResizeSections: {
         id: 'resize-move',
         title: 'Перемещение',
         description:
-          'За свободную область заголовка окно перемещается в пределах рабочей области. Размер окна при этом не меняется. Перемещение нескольких окон можно проверить в демо [Немодальное окно](https://koobiq-demos.vercel.app/demo/non-modal-window).',
+          `За свободную область заголовка окно перемещается в пределах рабочей области. Размер окна при этом не меняется. Перемещение нескольких окон можно проверить в демо ${demoLink('Немодальное окно', 'non-modal-window')}.`,
         config: { options: { zones: 'off' }, movable: true, highlightToggle: true },
       },
     ],

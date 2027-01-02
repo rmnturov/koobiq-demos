@@ -10,7 +10,7 @@
  * на глаз.
  */
 
-import { HourCycle, TimeFormat } from '../timepicker/time-input/time-input.types';
+import { HourCycle, TimeFormat } from './internal/time-input.types';
 
 /** Секция страницы: ввод с клавиатуры или вставка из буфера. */
 export type CaseSection = 'type' | 'paste';

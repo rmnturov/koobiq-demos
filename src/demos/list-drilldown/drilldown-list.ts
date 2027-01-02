@@ -19,7 +19,7 @@ import { KbqButtonModule } from '@koobiq/components/button';
 import { KbqIconModule } from '@koobiq/components/icon';
 import { KbqListModule, type KbqListSelectionChange } from '@koobiq/components/list';
 import { KbqScrollbarViewport } from '@koobiq/components/scrollbar';
-import { DrilldownTransition } from '../drilldown-menu/menu/drilldown-menu-transition';
+import { DrilldownTransition } from './internal/drilldown-menu-transition';
 import type { ListEntry } from './list-drilldown.data';
 
 interface ListScreen {
